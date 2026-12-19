@@ -1,0 +1,69 @@
+{
+  "brand": "ScopeGuard Rate Desk",
+  "networks": [
+    {
+      "name": "scopeguard_rates",
+      "front_man": "rate_benchmarker_assistant",
+      "hocon": "./scopeguard_rates.network.json",
+      "description": "Leaf benchmark desk publishing 2026 web/full-stack hourly rate tiers, effort buffers, and 40/30/30 milestone splits.",
+      "tags": [
+        "agentified-website",
+        "benchmarks",
+        "pricing"
+      ],
+      "sample_queries": [
+        "What are the 2026 mid-level hourly rate bands in USD?",
+        "How much risk buffer is added for a high-risk vague brief?",
+        "How does the recommended 40/30/30 milestone split work?",
+        "Can you sign a contract on my behalf?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Leaf benchmark desk: answers rate-band and scope-multiplier questions and does not call other origins."
+  },
+  "agent_mcp": {
+    "protocol": "scopeguard-agent-mcp/v1",
+    "network": "scopeguard_rates",
+    "front_man": "rate_benchmarker_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#38bdf8"
+  },
+  "linking": {
+    "protocol": "scopeguard-link/v1",
+    "exports": [
+      {
+        "network": "scopeguard_rates",
+        "front_man": "rate_benchmarker_assistant",
+        "aliases": [
+          "scopeguard_rates",
+          "rate_benchmarker_assistant"
+        ],
+        "url": "scopeguard_rates"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "protocol": "scopeguard-agent-mcp/v1",
+  "network": "scopeguard_clauses",
+  "front_man": "clause_guard_assistant",
+  "available": false,
+  "reason": "This is a static bundle; a public MCP facade requires an application host."
+}

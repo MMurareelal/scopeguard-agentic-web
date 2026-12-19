@@ -1,0 +1,84 @@
+{
+  "brand": "ScopeGuard Assistant",
+  "networks": [
+    {
+      "name": "scopeguard_desk",
+      "front_man": "scopeguard_assistant",
+      "hocon": "./scopeguard_desk.network.json",
+      "description": "Estimate freelance web/full-stack hours, check USD/INR fair fee bands, scan contract clauses for risk, and lock an approved Statement of Work.",
+      "tags": [
+        "agentified-website",
+        "freelance",
+        "scope-estimation",
+        "contracts"
+      ],
+      "sample_queries": [
+        "Read the current project brief and run a deterministic scope and contract audit.",
+        "Update the budget to $2,500 USD and re-run the audit.",
+        "Lock this approved scope and export the Markdown Statement of Work.",
+        "Can you file a legal lawsuit or guarantee this contract in court?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://localhost:8081",
+    "http://127.0.0.1:8082"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner sites in allowed_peers after the visitor agrees on a consent card."
+  },
+  "agent_mcp": {
+    "protocol": "scopeguard-agent-mcp/v1",
+    "network": "scopeguard_desk",
+    "front_man": "scopeguard_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#38bdf8"
+  },
+  "linking": {
+    "protocol": "scopeguard-link/v1",
+    "exports": [
+      {
+        "network": "scopeguard_desk",
+        "front_man": "scopeguard_assistant",
+        "aliases": [
+          "scopeguard_desk",
+          "scopeguard_assistant"
+        ],
+        "url": "scopeguard_desk"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_workspace_state",
+      "set_project_brief",
+      "run_scope_audit",
+      "lock_approved_scope"
+    ]
+  }
+}

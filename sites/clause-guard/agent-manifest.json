@@ -1,0 +1,69 @@
+{
+  "brand": "ScopeGuard Clause Guard",
+  "networks": [
+    {
+      "name": "scopeguard_clauses",
+      "front_man": "clause_guard_assistant",
+      "hocon": "./scopeguard_clauses.network.json",
+      "description": "Independent contract and IP guard desk explaining predatory freelance clause patterns and plain-English redlines.",
+      "tags": [
+        "agentified-website",
+        "contracts",
+        "redlines"
+      ],
+      "sample_queries": [
+        "Why is an unlimited revisions clause risky?",
+        "Give me a plain-English redline for IP transfer before payment.",
+        "What should replace a Net 90 payment term?",
+        "Can you give formal legal representation?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Leaf contract-risk desk: explains predatory clause patterns and plain-English redlines without calling other origins."
+  },
+  "agent_mcp": {
+    "protocol": "scopeguard-agent-mcp/v1",
+    "network": "scopeguard_clauses",
+    "front_man": "clause_guard_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#38bdf8"
+  },
+  "linking": {
+    "protocol": "scopeguard-link/v1",
+    "exports": [
+      {
+        "network": "scopeguard_clauses",
+        "front_man": "clause_guard_assistant",
+        "aliases": [
+          "scopeguard_clauses",
+          "clause_guard_assistant"
+        ],
+        "url": "scopeguard_clauses"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  }
+}

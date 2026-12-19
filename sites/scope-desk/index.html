@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScopeGuard — Open Agentic Freelance Scope &amp; Contract Desk</title>
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">SG</span>
+        <div>
+          <h1>ScopeGuard</h1>
+          <p class="subtitle">Open Agentic Web &middot; Deterministic Scope, Pricing &amp; Clause Guard</p>
+        </div>
+      </div>
+      <nav class="peer-nav" aria-label="Connected peer agentic websites">
+        <a id="peer-rates-link" href="../rate-benchmarker/" class="pill">Peer 1: Rate Desk</a>
+        <a id="peer-clauses-link" href="../clause-guard/" class="pill">Peer 2: Clause Guard</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container layout">
+    <section class="panel input-panel">
+      <div class="panel-header">
+        <h2>1. Project Brief &amp; Terms</h2>
+        <div class="preset-row">
+          <button type="button" class="btn btn-ghost" id="preset-risky">Load Risky Brief</button>
+          <button type="button" class="btn btn-ghost" id="preset-clean">Load Clean Brief</button>
+        </div>
+      </div>
+
+      <label for="project-title">Project Title</label>
+      <input id="project-title" type="text" placeholder="e.g., SaaS Analytics Portal &amp; Stripe Billing" />
+
+      <label for="project-brief">Client Project Brief</label>
+      <textarea id="project-brief" rows="5" placeholder="Paste the client's project description, deliverables, timeline, and stack..."></textarea>
+
+      <div class="row-2">
+        <div>
+          <label for="experience-level">Rate Benchmark Tier</label>
+          <select id="experience-level">
+            <option value="junior">Junior ($25–$45/hr)</option>
+            <option value="mid" selected>Mid-Level ($45–$85/hr)</option>
+            <option value="senior">Senior ($85–$140/hr)</option>
+          </select>
+        </div>
+        <div>
+          <label for="budget-usd">Client Offered Budget (USD)</label>
+          <input id="budget-usd" type="number" min="0" step="100" placeholder="e.g., 1500" />
+        </div>
+      </div>
+
+      <label for="contract-text">Contract / SOW Clause Text (optional)</label>
+      <textarea id="contract-text" rows="5" placeholder="Paste payment terms, IP ownership, revision rules, or termination clauses..."></textarea>
+
+      <div class="action-bar">
+        <button type="button" class="btn btn-primary" id="run-audit">Run Deterministic Audit</button>
+        <button type="button" class="btn btn-secondary" id="lock-scope-btn">Lock &amp; Export SOW</button>
+      </div>
+      <p class="hint">
+        All scope math, fee bands, and clause flags run <strong>100% locally in your browser</strong> using the open
+        <code>default-web-dev.json</code> rule pack — zero LLM hallucinations, zero API key required.
+      </p>
+    </section>
+
+    <section class="panel results-panel" aria-live="polite">
+      <div class="panel-header">
+        <h2>2. Audit Results</h2>
+        <span id="overall-badge" class="status-badge neutral">Awaiting Audit</span>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Estimated Effort</span>
+          <strong id="kpi-hours">—</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Fair Fee (USD)</span>
+          <strong id="kpi-fee-usd">—</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Fair Fee (INR)</span>
+          <strong id="kpi-fee-inr">—</strong>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Combined Risk</span>
+          <strong id="kpi-risk">—</strong>
+        </div>
+      </div>
+
+      <div id="budget-alert" class="callout hidden"></div>
+
+      <div class="result-section">
+        <h3>Detected Feature Modules</h3>
+        <ul id="modules-list" class="clean-list"><li class="muted">Run an audit to inspect detected modules.</li></ul>
+      </div>
+
+      <div class="result-section">
+        <h3>Scope-Creep Signals</h3>
+        <ul id="scope-risks-list" class="clean-list"><li class="muted">No signals scanned yet.</li></ul>
+      </div>
+
+      <div class="result-section">
+        <h3>Contract Clause Flags &amp; Plain-English Redlines</h3>
+        <div id="clause-findings-list"><p class="muted">Paste contract text above to check for predatory clauses.</p></div>
+      </div>
+
+      <div class="result-section">
+        <h3>Recommended 40 / 30 / 30 Milestone Schedule</h3>
+        <ul id="milestones-list" class="clean-list"><li class="muted">Generated from your fair fee floor.</li></ul>
+      </div>
+    </section>
+  </main>
+
+  <section class="container panel agent-panel" id="assistant-section">
+    <div class="panel-header">
+      <h2>3. Open Agentic Assistant</h2>
+      <span class="status-badge neutral">BYOK / Mozilla Otari Ready</span>
+    </div>
+    <p class="hint">
+      This page exposes deterministic <code>website_*</code> actions via <code>./site-actions.js</code> and links to
+      Peer 1 (<strong>Rate &amp; Complexity Desk</strong>) and Peer 2 (<strong>Contract &amp; IP Guard</strong>) under
+      a closed <code>peer_policy</code> with explicit user consent cards. Once you copy the official
+      <code>cognizant-ai-labs/agentic-web</code> browser runtime into <code>./runtime/</code> and run
+      <code>build_network.mjs</code>, the live BYOK / Otari chat widget mounts here automatically.
+    </p>
+  </section>
+
+  <dialog id="confirm-lock-dialog" class="modal">
+    <form method="dialog">
+      <h3>Confirm Irreversible Action: Lock Scope &amp; Export SOW</h3>
+      <p id="confirm-lock-summary"></p>
+      <div class="modal-actions">
+        <button value="cancel" class="btn btn-ghost">Cancel</button>
+        <button value="confirm" class="btn btn-primary" id="confirm-lock-yes">Lock &amp; Download Markdown SOW</button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer class="container footer">
+    <p>ScopeGuard &middot; MIT License &middot; Built for the Open Agentic Web Challenge (2026–27). Not legal advice.</p>
+  </footer>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

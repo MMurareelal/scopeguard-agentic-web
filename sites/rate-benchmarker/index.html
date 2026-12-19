@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScopeGuard Rate Desk — Open Rate &amp; Complexity Benchmarker</title>
+  <link rel="stylesheet" href="../scope-desk/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">R1</span>
+        <div>
+          <h1>ScopeGuard Rate Desk</h1>
+          <p class="subtitle">Peer 1 &middot; Leaf Open Agentic Benchmark Reference</p>
+        </div>
+      </div>
+      <nav class="peer-nav">
+        <a href="../scope-desk/" class="pill">&larr; Back to Scope Desk</a>
+        <a href="../clause-guard/" class="pill">Peer 2: Clause Guard</a>
+      </nav>
+    </div>
+  </header>
+  <main class="container" style="margin-top:22px;">
+    <section class="panel">
+      <h2>2026 Web &amp; Full-Stack Freelance Benchmarks</h2>
+      <p class="hint">Published directly from <code>packages/scopeguard-rules/rule-packs/default-web-dev.json</code>.</p>
+      <div id="rates-table-box" style="margin-top:14px;">Loading rule pack…</div>
+    </section>
+  </main>
+  <script type="module">
+    const res = await fetch("../../packages/scopeguard-rules/rule-packs/default-web-dev.json");
+    const pack = await res.json();
+    const rows = pack.featureModules.map(
+      (m) => `<tr><td><strong>${m.label}</strong></td><td>${m.hoursMin}–${m.hoursMax} hrs</td><td>${m.keywords.slice(0, 5).join(", ")}</td></tr>`
+    ).join("");
+    document.getElementById("rates-table-box").innerHTML = `
+      <p><strong>Hourly Tiers (USD):</strong> Junior $${pack.hourlyRatesUsd.junior.min}–$${pack.hourlyRatesUsd.junior.max}/hr &middot;
+      Mid $${pack.hourlyRatesUsd.mid.min}–$${pack.hourlyRatesUsd.mid.max}/hr &middot;
+      Senior $${pack.hourlyRatesUsd.senior.min}–$${pack.hourlyRatesUsd.senior.max}/hr</p>
+      <table style="width:100%; border-collapse:collapse; font-size:0.88rem;">
+        <thead><tr style="text-align:left; border-bottom:1px solid var(--border);"><th style="padding:8px 4px;">Module</th><th style="padding:8px 4px;">Baseline Hours</th><th style="padding:8px 4px;">Trigger Keywords</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>`;
+  </script>
+</body>
+</html>

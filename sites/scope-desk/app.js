@@ -1,0 +1,228 @@
+import { analyzeScope } from "../../packages/scopeguard-rules/scope-rules.js";
+import { scanContractClauses } from "../../packages/scopeguard-rules/clause-rules.js";
+
+const RULE_PACK_URL = "../../packages/scopeguard-rules/rule-packs/default-web-dev.json";
+
+const PRESETS = {
+  risky: {
+    title: "Quick E-Commerce Store & AI Chat",
+    brief:
+      "Need a simple app just like Amazon with ecommerce cart, auth login, Stripe payments, admin dashboard, AI chatbot, and more. Must be done ASAP this week with unlimited revisions and pay at the end after launch.",
+    level: "mid",
+    budgetUsd: 800,
+    contract:
+      "Contractor will provide unlimited revisions until Client is completely satisfied. All IP vests immediately upon creation. Invoices are payable Net 90 days. Client may terminate at any time without liability upon cancellation. Contractor shall not work for any competitor for 12 months after termination."
+  },
+  clean: {
+    title: "SaaS Billing Portal v1",
+    brief:
+      "Build a responsive landing page, auth login with roles, PostgreSQL database CRUD backend, Stripe subscription billing, and Vercel deployment with QA testing.",
+    level: "mid",
+    budgetUsd: 6500,
+    contract:
+      "40% upfront deposit, 30% staging demo, 30% on delivery. Includes two revision rounds per milestone; out-of-scope requests require a written change order. Payment Net 14 with 1.5% monthly late fee. IP transfers strictly upon full receipt of payment."
+  }
+};
+
+let rulePack = null;
+let lastAudit = null;
+
+const el = (id) => document.getElementById(id);
+
+function fmtUsd(n) {
+  return `$${Number(n).toLocaleString("en-US")}`;
+}
+function fmtInr(n) {
+  return `₹${Number(n).toLocaleString("en-IN")}`;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function buildMarkdownSow(audit) {
+  const lines = [
+    `# Statement of Work — ${audit.title || "Untitled Project"}`,
+    "",
+    `- **Generated:** ${new Date().toISOString().slice(0, 10)}`,
+    `- **Rule Pack:** \`${audit.scope.rulePackId}\``,
+    `- **Estimated Effort:** ${audit.scope.estimatedHours.min}–${audit.scope.estimatedHours.max} hrs`,
+    `- **Fair Fee Range:** ${fmtUsd(audit.scope.fairFeeUsd.min)}–${fmtUsd(audit.scope.fairFeeUsd.max)} (${fmtInr(audit.scope.fairFeeInr.min)}–${fmtInr(audit.scope.fairFeeInr.max)})`,
+    `- **Combined Risk Score:** ${audit.combinedRisk}/100 (${audit.combinedLevel})`,
+    "",
+    "## Included Modules",
+    ...audit.scope.detectedModules.map((m) => `- ${m.label} (${m.hoursMin}–${m.hoursMax} hrs)`),
+    "",
+    "## Recommended Milestones",
+    ...audit.scope.recommendedMilestones.map((m) => `- ${m.name} — ${m.sharePct}% (${fmtUsd(m.amountUsd)} at floor)`),
+    "",
+    "## Clause Redlines to Request"
+  ];
+  if (audit.clauses.findings.length === 0) {
+    lines.push("- No high-risk clauses flagged in pasted text.");
+  } else {
+    for (const f of audit.clauses.findings) {
+      lines.push(`- **${f.title} (${f.severity.toUpperCase()}):** ${f.redline}`);
+    }
+  }
+  return lines.join("\n");
+}
+
+export function runAuditFromInputs() {
+  const title = el("project-title").value.trim() || "Untitled Project";
+  const brief = el("project-brief").value;
+  const level = el("experience-level").value;
+  const budgetUsd = el("budget-usd").value ? Number(el("budget-usd").value) : null;
+  const contractText = el("contract-text").value;
+
+  const scope = analyzeScope(brief, { level, budgetUsd }, rulePack);
+  const clauses = scanContractClauses(contractText, rulePack);
+  const combinedRisk = Math.min(100, Math.round(scope.riskScore * 0.5 + clauses.clauseRiskScore * 0.5));
+  const combinedLevel = combinedRisk >= 50 ? "HIGH" : combinedRisk >= 25 ? "MEDIUM" : "LOW";
+
+  lastAudit = { title, brief, contractText, scope, clauses, combinedRisk, combinedLevel };
+  renderAudit(lastAudit);
+  return lastAudit;
+}
+
+function renderAudit(audit) {
+  const badge = el("overall-badge");
+  badge.textContent = `${audit.combinedLevel} RISK (${audit.combinedRisk}/100)`;
+  badge.className = `status-badge ${audit.combinedLevel.toLowerCase()}`;
+
+  el("kpi-hours").textContent = `${audit.scope.estimatedHours.min}–${audit.scope.estimatedHours.max} hrs`;
+  el("kpi-fee-usd").textContent = `${fmtUsd(audit.scope.fairFeeUsd.min)}–${fmtUsd(audit.scope.fairFeeUsd.max)}`;
+  el("kpi-fee-inr").textContent = `${fmtInr(audit.scope.fairFeeInr.min)}–${fmtInr(audit.scope.fairFeeInr.max)}`;
+  el("kpi-risk").textContent = `${audit.combinedRisk}/100`;
+
+  const budgetAlert = el("budget-alert");
+  if (audit.scope.budgetUsd !== null) {
+    budgetAlert.textContent = audit.scope.budgetAssessment;
+    budgetAlert.classList.remove("hidden");
+  } else {
+    budgetAlert.classList.add("hidden");
+  }
+
+  const modList = el("modules-list");
+  modList.innerHTML = audit.scope.detectedModules.length
+    ? audit.scope.detectedModules
+        .map((m) => `<li><strong>${escapeHtml(m.label)}</strong>: ${m.hoursMin}–${m.hoursMax} hrs</li>`)
+        .join("")
+    : `<li class="muted">Enter a project brief above to detect feature modules.</li>`;
+
+  const riskList = el("scope-risks-list");
+  riskList.innerHTML = audit.scope.riskSignals.length
+    ? audit.scope.riskSignals
+        .map((s) => `<li><strong>${escapeHtml(s.label)}</strong> (+${s.weight} risk) — ${escapeHtml(s.advice)}</li>`)
+        .join("")
+    : `<li class="muted">No scope-creep signals flagged in brief.</li>`;
+
+  const clauseBox = el("clause-findings-list");
+  if (!audit.contractText.trim()) {
+    clauseBox.innerHTML = `<p class="muted">Paste contract text above to check for predatory clauses.</p>`;
+  } else if (audit.clauses.findings.length === 0 && audit.clauses.missingProtections.length === 0) {
+    clauseBox.innerHTML = `<p class="muted">No risky clauses or missing protections flagged.</p>`;
+  } else {
+    const cards = audit.clauses.findings
+      .map(
+        (f) => `
+          <div class="finding-card ${f.severity}">
+            <strong>${escapeHtml(f.title)}</strong> (${f.severity.toUpperCase()})
+            <div>${escapeHtml(f.explanation)}</div>
+            <div class="finding-redline">Suggested redline: ${escapeHtml(f.redline)}</div>
+          </div>`
+      )
+      .join("");
+    const missing = audit.clauses.missingProtections.length
+      ? `<ul class="clean-list">${audit.clauses.missingProtections.map((m) => `<li>${escapeHtml(m)}</li>`).join("")}</ul>`
+      : "";
+    clauseBox.innerHTML = cards + missing;
+  }
+
+  el("milestones-list").innerHTML = audit.scope.recommendedMilestones
+    .map((m) => `<li><strong>${escapeHtml(m.name)}</strong> — ${m.sharePct}% (${fmtUsd(m.amountUsd)} at floor)</li>`)
+    .join("");
+}
+
+function downloadMarkdown(filename, content) {
+  const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// Public API exposed to ./site-actions.js for the Open Agentic Web runtime
+window.ScopeGuardApp = {
+  getWorkspaceState() {
+    return {
+      title: el("project-title").value,
+      brief: el("project-brief").value,
+      level: el("experience-level").value,
+      budgetUsd: el("budget-usd").value ? Number(el("budget-usd").value) : null,
+      contractText: el("contract-text").value,
+      peerUrls: {
+        rateBenchmarker: el("peer-rates-link").href,
+        clauseGuard: el("peer-clauses-link").href
+      },
+      lastAudit
+    };
+  },
+  setProjectBrief({ title, brief, level, budgetUsd, contractText }) {
+    if (typeof title === "string") el("project-title").value = title;
+    if (typeof brief === "string") el("project-brief").value = brief;
+    if (typeof level === "string") el("experience-level").value = level;
+    if (budgetUsd !== undefined && budgetUsd !== null) el("budget-usd").value = String(budgetUsd);
+    if (typeof contractText === "string") el("contract-text").value = contractText;
+    return this.getWorkspaceState();
+  },
+  analyzeScopeAndClauses() {
+    return runAuditFromInputs();
+  },
+  lockAndExportSow() {
+    const audit = lastAudit || runAuditFromInputs();
+    const md = buildMarkdownSow(audit);
+    downloadMarkdown("scopeguard-sow.md", md);
+    return { exported: true, filename: "scopeguard-sow.md", combinedRisk: audit.combinedRisk };
+  }
+};
+
+async function init() {
+  const res = await fetch(RULE_PACK_URL);
+  rulePack = await res.json();
+
+  el("preset-risky").addEventListener("click", () => {
+    window.ScopeGuardApp.setProjectBrief(PRESETS.risky);
+    runAuditFromInputs();
+  });
+  el("preset-clean").addEventListener("click", () => {
+    window.ScopeGuardApp.setProjectBrief(PRESETS.clean);
+    runAuditFromInputs();
+  });
+  el("run-audit").addEventListener("click", runAuditFromInputs);
+
+  const dialog = el("confirm-lock-dialog");
+  el("lock-scope-btn").addEventListener("click", () => {
+    const audit = lastAudit || runAuditFromInputs();
+    el("confirm-lock-summary").textContent =
+      `Lock "${audit.title}" (${audit.scope.estimatedHours.min}–${audit.scope.estimatedHours.max} hrs, ${fmtUsd(audit.scope.fairFeeUsd.min)}–${fmtUsd(audit.scope.fairFeeUsd.max)}) and download scopeguard-sow.md?`;
+    dialog.showModal();
+  });
+  dialog.addEventListener("close", () => {
+    if (dialog.returnValue === "confirm") {
+      window.ScopeGuardApp.lockAndExportSow();
+    }
+  });
+
+  // Load the risky preset on first visit so judges see live results immediately
+  window.ScopeGuardApp.setProjectBrief(PRESETS.risky);
+  runAuditFromInputs();
+}
+
+init();

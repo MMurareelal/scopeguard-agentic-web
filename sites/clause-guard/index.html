@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ScopeGuard Clause Guard — Contract &amp; IP Risk Reference</title>
+  <link rel="stylesheet" href="../scope-desk/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-badge">C2</span>
+        <div>
+          <h1>ScopeGuard Clause Guard</h1>
+          <p class="subtitle">Peer 2 &middot; Leaf Contract &amp; IP Redline Reference</p>
+        </div>
+      </div>
+      <nav class="peer-nav">
+        <a href="../scope-desk/" class="pill">&larr; Back to Scope Desk</a>
+        <a href="../rate-benchmarker/" class="pill">Peer 1: Rate Desk</a>
+      </nav>
+    </div>
+  </header>
+  <main class="container" style="margin-top:22px;">
+    <section class="panel">
+      <h2>Predatory Clause Catalog &amp; Plain-English Redlines</h2>
+      <p class="hint">Educational templates only — not legal advice. Fork <code>default-web-dev.json</code> to customize for your jurisdiction or trade.</p>
+      <div id="clauses-box" style="margin-top:14px;">Loading rule pack…</div>
+    </section>
+  </main>
+  <script type="module">
+    const res = await fetch("../../packages/scopeguard-rules/rule-packs/default-web-dev.json");
+    const pack = await res.json();
+    document.getElementById("clauses-box").innerHTML = pack.clauseRules.map((c) => `
+      <div class="finding-card ${c.severity}">
+        <strong>${c.title}</strong> (${c.severity.toUpperCase()} &middot; +${c.points} pts)
+        <div>${c.explanation}</div>
+        <div class="finding-redline">Redline: ${c.redline}</div>
+      </div>`).join("");
+  </script>
+</body>
+</html>
