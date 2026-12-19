@@ -16,7 +16,7 @@
     "code": {
       "type": "string",
       "pattern": "^[A-Z][A-Z0-9_]*$",
-      "description": "A stable reason code. Fixed codes: BUDGET_NOT_GIVEN, BUDGET_LOWBALL, BUDGET_BELOW_FLOOR, BUDGET_FAIR, BUDGET_ABOVE_CEILING, SCOPE_UNSCOPED_BRIEF. Codes from rule pack IDs: SCOPE_RISK_<id>, CLAUSE_<id> and MISSING_<id>, with the ID in upper case."
+      "description": "A stable reason code. Fixed codes: BUDGET_NOT_GIVEN, BUDGET_NO_BRIEF, BUDGET_LOWBALL, BUDGET_BELOW_FLOOR, BUDGET_FAIR, BUDGET_ABOVE_CEILING, BUDGET_CHECK_FIGURE, BUDGET_OVERPRICED, SCOPE_UNSCOPED_BRIEF. Codes from rule pack IDs: SCOPE_RISK_<id>, CLAUSE_<id> and MISSING_<id>, with the ID in upper case."
     },
     "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
     "questionCode": { "type": "string", "pattern": "^ASK_[A-Z0-9_]+$", "description": "ASK_ and a module or signal ID in upper case, such as ASK_AUTH or ASK_VAGUE_SCOPE." },
@@ -121,7 +121,7 @@
             "missingInfo": { "type": "array", "items": { "$ref": "#/$defs/question" }, "description": "Questions whose answers would tighten the estimate, most useful first." },
             "answered": { "type": "array", "items": { "$ref": "#/$defs/answer" }, "description": "The answers that were applied." },
             "ignoredAnswers": { "type": "array", "items": { "type": "object", "required": ["code", "choice"] }, "description": "Answers that matched no open question or option, such as for a feature the brief doesn't mention." },
-            "budgetStatus": { "enum": ["none", "lowball", "tight", "fair", "above"] },
+            "budgetStatus": { "enum": ["none", "no_brief", "lowball", "tight", "fair", "above", "check"], "description": "check: more than 3x the fair ceiling, often a typo or a brief that leaves most of the work out." },
             "estimatedHours": { "type": "object", "required": ["min", "max", "likely"] },
             "fairFeeUsd": { "type": "object", "required": ["min", "max", "likely"] }
           }

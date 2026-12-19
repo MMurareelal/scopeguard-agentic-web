@@ -131,16 +131,26 @@ test("a fair budget with a risky clause is negotiate, not decline", () => {
 });
 
 test("every budget status maps to its code", () => {
-  const cases = { none: undefined, lowball: 800, tight: null, fair: null, above: 1e7 };
+  const cases = { none: undefined, lowball: 800, tight: null, fair: null, above: null, check: 1e7 };
   const base = analyzeScope(CLEAN_BRIEF, { level: "mid" }, pack).fairFeeUsd;
   cases.tight = Math.floor(base.min * 0.9);
   cases.fair = base.likely;
-  const expected = { none: "BUDGET_NOT_GIVEN", lowball: "BUDGET_LOWBALL", tight: "BUDGET_BELOW_FLOOR", fair: "BUDGET_FAIR", above: "BUDGET_ABOVE_CEILING" };
+  cases.above = base.max * 2;
+  const expected = {
+    none: "BUDGET_NOT_GIVEN", lowball: "BUDGET_LOWBALL", tight: "BUDGET_BELOW_FLOOR", fair: "BUDGET_FAIR",
+    above: "BUDGET_ABOVE_CEILING", check: "BUDGET_CHECK_FIGURE",
+  };
   for (const [status, budgetUsd] of Object.entries(cases)) {
     const scope = analyzeScope(CLEAN_BRIEF, { level: "mid", budgetUsd }, pack);
     assert.equal(scope.budgetStatus, status);
     assert.equal(scopeFindings(scope)[0].code, expected[status]);
   }
+});
+
+test("a budget with no brief is reported as such, not as missing", () => {
+  const scope = analyzeScope("", { budgetUsd: 5000 }, pack);
+  assert.equal(scope.budgetStatus, "no_brief");
+  assert.equal(scopeFindings(scope)[0].code, CODES.BUDGET_NO_BRIEF);
 });
 
 test("a brief with no known feature is flagged SCOPE_UNSCOPED_BRIEF", () => {

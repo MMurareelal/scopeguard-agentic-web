@@ -31,21 +31,48 @@ export function wholeWordRegex(term, isRegex = false) {
   return new RegExp(`(?<![\\p{L}\\p{N}])(?:${body})${plural}(?![\\p{L}\\p{N}])`, "giu");
 }
 
+// "Out of scope: a, b, c" rules out the whole list, however long, up to the sentence end.
+const LIST_NEGATION_RE = /\b(?:out of scope|not in scope|not included|excluded|exclusions|excluding|not needed|not required)\s*:/i;
+
+// "Payments are not needed", "a mobile app is not required": a negation just after the term.
+const TRAILING_NEGATION_RE =
+  /^\W*(?:\S+\s+){0,3}?(?:(?:is|are|will|would|should)\s+)?(?:not|\w+n't)\s+(?:be\s+)?(?:needed|required|necessary|included|wanted|in scope|part of)\b|^\W*(?:\S+\s+){0,3}?(?:is|are)\s+out of scope\b/i;
+
+// How far past the match (in characters) a trailing negation is looked for.
+const TRAILING_WINDOW_CHARS = 60;
+
 /**
- * Returns true when a negation word appears within a few words before `index`,
- * without crossing a sentence boundary.
+ * Returns true when the match at `index` is ruled out: a negation word sits within a few
+ * words before it ("no payments"), it is listed after "Out of scope:", or a negation
+ * follows it ("payments are not needed"). Never crosses a sentence boundary, and "but"
+ * starts a new clause, so "No rush, but we need payments" still counts payments.
  *
  * :param text: The full text being scanned.
  * :param index: The start index of the match.
+ * :param length: The length of the match, to look just past it. Optional.
  * :returns: Whether the match is negated.
  */
-export function isNegated(text, index) {
+export function isNegated(text, index, length = 0) {
   const before = text.slice(Math.max(0, index - 120), index);
   const sentenceStart = Math.max(before.lastIndexOf("."), before.lastIndexOf("\n"), before.lastIndexOf(";"));
-  const clause = sentenceStart >= 0 ? before.slice(sentenceStart + 1) : before;
-  const words = clause.trim().split(/\s+/).filter(Boolean);
+  const sentence = sentenceStart >= 0 ? before.slice(sentenceStart + 1) : before;
+  if (LIST_NEGATION_RE.test(sentence)) {
+    return true;
+  }
+  const contrast = [...sentence.matchAll(/\bbut\b/gi)].pop();
+  const clause = contrast ? sentence.slice(contrast.index + contrast[0].length) : sentence;
+  const words = clause.replace(/\bnot only\b/gi, " ").trim().split(/\s+/).filter(Boolean);
   const window = words.slice(-NEGATION_WINDOW_WORDS).join(" ");
-  return NEGATION_RE.test(window);
+  if (NEGATION_RE.test(window)) {
+    return true;
+  }
+  if (length > 0) {
+    const after = text.slice(index + length, index + length + TRAILING_WINDOW_CHARS).split(/[.;!?\n,]|\bbut\b/i)[0];
+    if (TRAILING_NEGATION_RE.test(after)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 /**
@@ -54,15 +81,15 @@ export function isNegated(text, index) {
  * :param text: The text to scan.
  * :param terms: Keywords or regex sources to look for.
  * :param options: `{ isRegex }` — treat terms as regex source.
- * :returns: `{ term, index, snippet }` for the first live match, or null.
+ * :returns: `{ term, index, text, snippet }` for the first live match, or null.
  */
 export function findMatch(text, terms, { isRegex = false } = {}) {
   for (const term of terms || []) {
     const re = wholeWordRegex(term, isRegex);
     let m;
     while ((m = re.exec(text)) !== null) {
-      if (!isNegated(text, m.index)) {
-        return { term, index: m.index, snippet: snippetAround(text, m.index, m[0].length) };
+      if (!isNegated(text, m.index, m[0].length)) {
+        return { term, index: m.index, text: m[0], snippet: snippetAround(text, m.index, m[0].length) };
       }
       if (m[0].length === 0) re.lastIndex += 1;
     }
@@ -92,9 +119,18 @@ export function snippetAround(text, index, length, pad = 40) {
 }
 
 /**
+ * The longest sentence sentenceAround quotes whole. A longer one, such as contract text
+ * pasted with no full stops or line breaks, is cut to this many characters around the
+ * match, so each finding stays small and a shared scan stays under the runtime's 64 KB
+ * limit on action results.
+ */
+export const MAX_SENTENCE_CHARS = 400;
+
+/**
  * Returns the whole sentence or clause that contains `index`, so a redline can quote the
  * text it replaces. Sentences end at ". ", "; ", "! ", "? " or a line break; a decimal
- * point such as "1.5%" does not end one.
+ * point such as "1.5%" does not end one. A sentence longer than MAX_SENTENCE_CHARS is cut
+ * around `index`, with "…" where it was cut.
  *
  * :param text: The full text.
  * :param index: An index inside the sentence.
@@ -112,6 +148,11 @@ export function sentenceAround(text, index) {
       end = m[0] === "\n" ? m.index : m.index + 1;
       break;
     }
+  }
+  if (end - start > MAX_SENTENCE_CHARS) {
+    const from = Math.max(start, Math.min(index - MAX_SENTENCE_CHARS / 2, end - MAX_SENTENCE_CHARS));
+    const to = from + MAX_SENTENCE_CHARS;
+    return `${from > start ? "…" : ""}${text.slice(from, to).replace(/\s+/g, " ").trim()}${to < end ? "…" : ""}`;
   }
   return text.slice(start, end).replace(/\s+/g, " ").trim();
 }

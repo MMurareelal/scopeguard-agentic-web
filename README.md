@@ -18,8 +18,9 @@ It helps solo developers, freelancers, and clients catch **scope creep, under-pr
 - `sites/scope-desk/` — Main site (`fairscope_desk`): interactive brief/contract workspace, `website_*` actions (`site-actions.js`), confirmation-gated irreversible SOW export, and peer links.
 - `sites/rate-benchmarker/` — Peer 1 (`fairscope_rates`): closed leaf benchmark desk publishing 2026 USD/INR rate tiers and module hour ranges.
 - `sites/clause-guard/` — Peer 2 (`fairscope_clauses`): closed leaf contract-risk desk with plain-English redlines.
-- `tests/rules.test.mjs` — Automated Node.js 22+ tests (`npm test`).
+- `tests/` — Automated Node.js 22+ tests for the rules engine, site actions, counter-proposal, benchmarks and SOW integrity (`npm test`).
 - `docs/DEVPOST_SUBMISSION.md` — Draft Devpost write-up and sub-2-minute video narration script.
+- `docs/AGENTIC_WEBSITES_ENTRY.md` — Draft rows for the community `agentic_websites.md` list.
 - `vercel.json` & `_headers` — Pre-configured `Access-Control-Allow-Origin: *` headers for public agent files.
 
 ## Quick Start (Local Testing)
@@ -31,9 +32,10 @@ Requires **Node.js 22+**.
    npm test
    ```
 
-2. **Copy the unmodified official browser runtime** from `cognizant-ai-labs/agentic-web`:
+2. **Copy the unmodified official browser runtime** from `cognizant-ai-labs/agentic-web`, at the commit CI pins (`b33d11b`), so your copy matches what CI checks:
    ```bash
    git clone https://github.com/cognizant-ai-labs/agentic-web ../agentic-web
+   git -C ../agentic-web checkout b33d11b22326668f030ab7496083980b0b6fc5db
    for site in scope-desk rate-benchmarker clause-guard; do
      rm -rf "sites/$site/runtime"
      cp -R ../agentic-web/skills/agentify-website/runtime "sites/$site/runtime"

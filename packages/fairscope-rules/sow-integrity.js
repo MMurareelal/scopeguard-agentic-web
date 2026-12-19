@@ -21,14 +21,15 @@ export const MAX_SOW_CHARS = 50000;
 
 /**
  * Put text in one canonical form before hashing, so a file that only went through a
- * different editor or operating system still verifies: Unicode NFC, LF line endings, no
- * trailing spaces on a line, and no blank lines at either end.
+ * different editor or operating system still verifies: no byte-order mark, Unicode NFC, LF
+ * line endings, no trailing spaces on a line, and no blank lines at either end.
  *
  * :param text: The text.
  * :return: The canonical text.
  */
 export function canonicalize(text) {
   return String(text)
+    .replace(/^\uFEFF/, "")
     .normalize("NFC")
     .replace(/\r\n?/g, "\n")
     .split("\n")
@@ -88,23 +89,35 @@ export async function sealSow(body, { lockedAt, rulePackId } = {}) {
     lockedAt: lockedAt || null,
     covers: "Everything above the receipt marker, after canonicalization.",
   };
-  const document = [
-    sealed,
-    "",
+  const document = [sealed, "", receiptBlock(hex), ""].join("\n");
+  return { document, receipt };
+}
+
+/**
+ * The receipt sealSow writes below the sealed text, starting with RECEIPT_MARKER.
+ * verifySow checks that the text below the marker is exactly this, so nothing can be
+ * added under the receipt and passed off as part of the SOW.
+ *
+ * :param hex: The full hash.
+ * :return: The receipt text, without a trailing newline.
+ */
+export function receiptBlock(hex) {
+  return [
     RECEIPT_MARKER,
     "## Integrity Receipt",
     "",
     `- **${ALGORITHM}:** \`${hex}\``,
-    `- **Short code:** \`${receipt.shortCode}\``,
+    `- **Short code:** \`${shortCode(hex)}\``,
     "",
     "The hash covers everything above the receipt marker. Any edit to that text changes it.",
     "Keep the short code apart from this file (for example in the email that sends it), and",
     "check it at https://fairscope-scope-desk.vercel.app/ under \"Verify a Locked SOW\".",
     "This is a checksum, not a digital signature.",
-    "",
   ].join("\n");
-  return { document, receipt };
 }
+
+/** The fewest hex characters of a kept code that verify compares: a whole short code. */
+export const MIN_KEPT_CODE_HEX = 12;
 
 /**
  * Verify a sealed SOW: recompute the hash of the text above the marker and compare it with
@@ -150,10 +163,25 @@ export async function verifySow(documentText, expectedCode) {
         : "The receipt has no readable hash, so the SOW cannot be confirmed.",
     };
   }
+  if (canonicalize(text.slice(at)) !== receiptBlock(actual)) {
+    return {
+      ...result,
+      status: "edited",
+      message: "Text was added or changed below the Integrity Receipt. The hash does not cover it, so it is not part of the locked SOW.",
+    };
+  }
 
-  const kept = typeof expectedCode === "string" ? expectedCode.trim().toLowerCase() : "";
+  // People copy codes with or without the dashes, in either case, or the whole hash:
+  // compare the hex digits only, as a prefix of the hash, at least a whole short code long.
+  const kept = typeof expectedCode === "string" ? expectedCode.toLowerCase().replace(/[^0-9a-f]/g, "") : "";
+  if (typeof expectedCode === "string" && expectedCode.trim() && kept.length < MIN_KEPT_CODE_HEX) {
+    return {
+      ok: false,
+      reason: `The code you kept should have at least ${MIN_KEPT_CODE_HEX} hex digits, like 3f9a-1c2e-77b0. Copy the whole short code or the full SHA-256.`,
+    };
+  }
   if (kept) {
-    const matchesKept = kept.length === 64 ? kept === actual : kept === shortCode(actual);
+    const matchesKept = kept.length <= actual.length && actual.startsWith(kept);
     if (!matchesKept) {
       return {
         ...result,

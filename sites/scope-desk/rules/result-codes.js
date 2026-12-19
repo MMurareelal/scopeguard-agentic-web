@@ -31,6 +31,8 @@ export const CODES = Object.freeze({
   BUDGET_FAIR: "BUDGET_FAIR",
   BUDGET_ABOVE_CEILING: "BUDGET_ABOVE_CEILING",
   BUDGET_OVERPRICED: "BUDGET_OVERPRICED",
+  BUDGET_CHECK_FIGURE: "BUDGET_CHECK_FIGURE",
+  BUDGET_NO_BRIEF: "BUDGET_NO_BRIEF",
   SCOPE_UNSCOPED_BRIEF: "SCOPE_UNSCOPED_BRIEF"
 });
 
@@ -47,7 +49,10 @@ const BUDGET_FINDINGS = {
   lowball: { code: CODES.BUDGET_LOWBALL, severity: "critical" },
   tight: { code: CODES.BUDGET_BELOW_FLOOR, severity: "warning" },
   fair: { code: CODES.BUDGET_FAIR, severity: "info" },
-  above: { code: CODES.BUDGET_ABOVE_CEILING, severity: "info" }
+  above: { code: CODES.BUDGET_ABOVE_CEILING, severity: "info" },
+  // More than 3x the ceiling: often a typo, or a brief that leaves out most of the work.
+  check: { code: CODES.BUDGET_CHECK_FIGURE, severity: "warning" },
+  no_brief: { code: CODES.BUDGET_NO_BRIEF, severity: "info" }
 };
 
 const CLAUSE_SEVERITY = { high: "critical", medium: "warning", low: "info" };
