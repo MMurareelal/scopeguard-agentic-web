@@ -1,68 +1,137 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-site="clauses">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="description" content="Scan freelance contract clauses for risky terms and get plain-English redlines. Runs in your browser. Not legal advice." />
   <title>ScopeGuard Clause Guard — Contract &amp; IP Risk Reference</title>
+  <link rel="stylesheet" href="./scopeguard.css" />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./assistant.css" />
   <script type="module" src="./site.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <div class="brand">
-        <span class="brand-badge">C2</span>
-        <div>
-          <h1>ScopeGuard Clause Guard</h1>
-          <p class="subtitle">Peer 2 &middot; Open Agentic Contract &amp; IP Redline Reference</p>
+  <a class="skip-link" href="#scanner">Skip to the clause scanner</a>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="./" aria-label="ScopeGuard Clause Guard, home">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Z"/><path d="M14 3v5h5M9 13h6M9 17h3"/></svg>
+        </span>
+        <span>
+          <span class="brand__name">ScopeGuard</span>
+          <span class="brand__site">Clause Guard</span>
+        </span>
+      </a>
+      <nav class="network-nav" aria-label="ScopeGuard network">
+        <span class="network-nav__label">Network</span>
+        <div class="network-switch">
+          <a href="https://scopeguard-scope-desk.vercel.app/"><span class="dot dot--desk" aria-hidden="true"></span>Scope Desk</a>
+          <a href="https://scopeguard-rate-benchmarker.vercel.app/"><span class="dot dot--rates" aria-hidden="true"></span>Rate Desk</a>
+          <a href="./" aria-current="page"><span class="dot dot--clauses" aria-hidden="true"></span>Clause Guard</a>
         </div>
-      </div>
-      <nav class="peer-nav">
-        <a href="https://scopeguard-scope-desk.vercel.app/" class="pill">&larr; Back to Scope Desk</a>
-        <a href="https://scopeguard-rate-benchmarker.vercel.app/" class="pill">Peer 1: Rate Desk</a>
       </nav>
     </div>
   </header>
-  <main class="container" style="margin-top:22px;">
-    <section class="panel">
-      <h2>Scan Contract Text</h2>
-      <p class="hint">Paste payment, IP, revision and termination clauses. The scan runs in your browser; nothing is sent or stored.
-        Leave out names and personal details. Educational templates only — not legal advice.</p>
-      <label for="contract-input" class="hint">Contract or SOW clauses</label>
-      <textarea id="contract-input" rows="6" style="width:100%; margin-top:6px;" placeholder="e.g. Contractor will provide unlimited revisions until Client is completely satisfied. Invoices are payable Net 90 days."></textarea>
-      <p><button id="scan-button" class="btn btn-primary" type="button">Scan clauses</button></p>
-      <div id="scan-result" role="status"></div>
+
+  <div class="container">
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="hero__eyebrow">Clause Guard &middot; contract &amp; IP risk reference</p>
+      <h1 id="hero-title" class="hero__title">Spot the clause that costs you, and the line to ask for instead.</h1>
+      <p class="hero__lede">
+        Paste payment, IP, revision and termination clauses. Clause Guard flags risky terms and missing protections,
+        and gives a plain-English redline for each.
+      </p>
+      <div class="hero__meta cluster">
+        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Runs in your browser; nothing sent or stored</span>
+        <span class="chip">Educational templates only — not legal advice</span>
+      </div>
     </section>
-    <section class="panel">
-      <h2>Predatory Clause Catalog &amp; Plain-English Redlines</h2>
-      <p class="hint">Fork <code>default-web-dev.json</code> (<a href="./rules/default-web-dev.json">raw JSON</a>) to customize for your jurisdiction or trade.</p>
-      <div id="clauses-box" style="margin-top:14px;">Loading rule pack…</div>
+  </div>
+
+  <main id="scanner" class="container">
+    <section class="card scan-panel" aria-labelledby="scan-heading">
+      <div class="section-head">
+        <div class="section-head__title">
+          <span class="section-head__step">01</span>
+          <h2 id="scan-heading">Scan contract text</h2>
+        </div>
+        <p class="section-head__desc">Leave out names and personal details — the clauses are all the scan needs.</p>
+      </div>
+      <div class="scan-layout">
+        <div>
+          <div class="field">
+            <label for="contract-input">Contract or SOW clauses</label>
+            <textarea id="contract-input" rows="9" placeholder="e.g. Contractor will provide unlimited revisions until Client is completely satisfied. Invoices are payable Net 90 days."></textarea>
+          </div>
+          <div class="action-bar">
+            <button id="scan-button" class="btn btn-primary" type="button">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+              Scan clauses
+            </button>
+            <button id="example-button" class="btn btn-ghost" type="button">Load an example</button>
+          </div>
+        </div>
+        <div id="scan-result" class="scan-result" role="status">
+          <p class="scan-empty">Results appear here: a clause risk score, each risky clause with its redline, and any protections the contract leaves out.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card page-section" aria-labelledby="catalog-heading">
+      <div class="section-head">
+        <div class="section-head__title">
+          <span class="section-head__step">02</span>
+          <h2 id="catalog-heading">Risky clause catalog</h2>
+        </div>
+        <span id="catalog-count" class="count"></span>
+        <p class="section-head__desc">Every clause the scan looks for, with plain-English redlines. Fork
+          <code>default-web-dev.json</code> (<a href="./rules/default-web-dev.json">raw JSON</a>) to customize it
+          for your jurisdiction or trade.</p>
+      </div>
+      <div id="clauses-box" class="catalog-grid"><p class="skeleton">Loading rule pack…</p></div>
+    </section>
+
+    <section class="card page-section assistant" id="assistant" aria-labelledby="assistant-heading">
+      <div class="section-head">
+        <div class="section-head__title">
+          <span class="section-head__step">03</span>
+          <h2 id="assistant-heading">Ask Clause Guard</h2>
+        </div>
+        <span class="status-badge info">BYOK / Mozilla Otari</span>
+        <p class="section-head__desc">Ask why a clause is risky, get a plain-English redline, or paste clauses for the
+          assistant to scan. Scope Desk and other agent sites can ask too, with their visitor's permission.</p>
+      </div>
+      <p class="assistant-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/></svg>
+        <span>Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</span>
+      </p>
+      <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
     </section>
   </main>
 
-  <section class="container panel assistant" id="assistant" aria-labelledby="assistant-heading">
-    <h2 id="assistant-heading">Ask Clause Guard</h2>
-    <p>Ask why a clause is risky, get a plain-English redline, or paste clauses for the assistant to scan.
-      Scope Desk and other agent sites can ask too, with their visitor's permission.</p>
-    <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
-    <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
-    <div id="agent-app">
-      <div data-ns-slot="header"></div>
-      <div class="assistant-panels">
-        <div data-ns-slot="chat"></div>
-        <div data-ns-slot="agents"></div>
-      </div>
-      <div data-ns-slot="settings"></div>
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <p>ScopeGuard &middot; MIT License &middot; Built for the Open Agentic Web Challenge (2026–27). Not legal advice.</p>
+      <p>Part of the ScopeGuard network: <a href="https://scopeguard-scope-desk.vercel.app/">Scope Desk</a> &middot; <a href="https://scopeguard-rate-benchmarker.vercel.app/">Rate Desk</a></p>
     </div>
-  </section>
-
-  <footer class="container footer">
-    <p>ScopeGuard &middot; MIT License &middot; Built for the Open Agentic Web Challenge (2026–27). Not legal advice.</p>
   </footer>
 
   <script type="module">
     import { clauseCatalog, loadRulePack, scanContract } from "./clause-facts.js";
+
+    const EXAMPLE =
+      "Contractor will provide unlimited revisions until Client is completely satisfied. All IP vests immediately upon creation. Invoices are payable Net 90 days. Client may terminate at any time without liability upon cancellation.";
 
     const div = (className, text) => {
       const node = document.createElement("div");
@@ -70,11 +139,21 @@
       if (text !== undefined) node.textContent = text;
       return node;
     };
+    const span = (className, text) => {
+      const node = document.createElement("span");
+      node.className = className;
+      node.textContent = text;
+      return node;
+    };
     const findingCard = (title, severity, points, explanation, redline, evidence) => {
       const card = div(`finding-card ${severity}`);
+      const head = div("finding-card__head");
       const heading = document.createElement("strong");
       heading.textContent = title;
-      card.append(heading, ` (${severity.toUpperCase()} · +${points} pts)`, div("", explanation));
+      const tags = div("cluster");
+      tags.append(span("finding-card__meta", `+${points} pts`), span(`status-badge ${severity}`, severity));
+      head.append(heading, tags);
+      card.append(head, div("", explanation));
       if (evidence) card.append(div("muted", `Found in: “${evidence}”`));
       card.append(div("finding-redline", `Redline: ${redline}`));
       return card;
@@ -87,31 +166,63 @@
       const catalog = clauseCatalog(pack);
       box.replaceChildren(...catalog.riskyClauses.map((c) =>
         findingCard(c.title, c.severity, c.points, c.explanation, c.redline)));
+      document.getElementById("catalog-count").textContent = catalog.riskyClauses.length;
     } catch (error) {
-      box.textContent = "The rule pack could not be loaded.";
+      box.replaceChildren(div("callout tone-danger", "The rule pack could not be loaded."));
       console.error(error);
     }
 
     const result = document.getElementById("scan-result");
+    const input = document.getElementById("contract-input");
+    document.getElementById("example-button").addEventListener("click", () => {
+      input.value = EXAMPLE;
+      input.focus();
+    });
     document.getElementById("scan-button").addEventListener("click", () => {
       if (!pack) return;
-      const scan = scanContract(pack, document.getElementById("contract-input").value);
+      const scan = scanContract(pack, input.value);
       if (!scan.ok) {
-        result.replaceChildren(div("muted", scan.reason));
+        result.replaceChildren(div("callout tone-warn", scan.reason));
         return;
       }
-      const summary = document.createElement("p");
-      summary.textContent = `Clause risk ${scan.clauseRiskScore}/100 (${scan.riskLevel}). ${scan.disclaimer}`;
+      const level = scan.riskLevel.toLowerCase();
+      const summary = div(`score gauge`);
+      summary.dataset.level = level === "none" ? "low" : level;
+      summary.style.setProperty("--value", String(scan.clauseRiskScore));
+      const top = div("score__top");
+      const number = div("score__number");
+      const outOf = document.createElement("small");
+      outOf.textContent = "/100";
+      number.append(String(scan.clauseRiskScore), outOf);
+      const label = div("");
+      label.append(span("overline", "Clause risk"), number);
+      top.append(label, span(`status-badge ${level === "none" ? "low" : level}`, `${scan.riskLevel} risk`));
+      const track = div("gauge__track");
+      track.setAttribute("aria-hidden", "true");
+      track.append(div("gauge__fill"));
+      const scale = div("gauge__scale");
+      scale.setAttribute("aria-hidden", "true");
+      scale.append(span("", "Low"), span("", "Medium"), span("", "High"));
+      summary.append(top, track, scale);
+
       const cards = scan.findings.map((f) =>
         findingCard(f.title, f.severity, f.points, f.explanation, f.redline, f.evidence));
-      const missing = document.createElement("ul");
-      missing.className = "clean-list";
-      for (const message of scan.missingProtections) {
-        const item = document.createElement("li");
-        item.textContent = message;
-        missing.append(item);
+      const parts = [summary];
+      if (cards.length) parts.push(...cards);
+      else parts.push(div("callout tone-ok", "No risky clauses flagged."));
+      if (scan.missingProtections.length) {
+        const head = div("overline mt-4", "Missing protections");
+        const missing = document.createElement("ul");
+        missing.className = "clean-list";
+        for (const message of scan.missingProtections) {
+          const item = document.createElement("li");
+          item.textContent = message;
+          missing.append(item);
+        }
+        parts.push(head, missing);
       }
-      result.replaceChildren(summary, ...cards, missing);
+      parts.push(div("muted mt-4", scan.disclaimer));
+      result.replaceChildren(...parts);
     });
   </script>
 </body>

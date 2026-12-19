@@ -1,236 +1,360 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-site="desk">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="description" content="Check a freelance brief and contract before you sign: effort, fair fee, scope-creep signals and risky clauses, worked out in your browser." />
   <title>ScopeGuard — Open Agentic Freelance Scope &amp; Contract Desk</title>
+  <link rel="stylesheet" href="./scopeguard.css" />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./assistant.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="container topbar-inner">
-      <div class="brand">
-        <span class="brand-badge">SG</span>
-        <div>
-          <h1>ScopeGuard</h1>
-          <p class="subtitle">Open Agentic Web &middot; Deterministic Scope, Pricing &amp; Clause Guard</p>
+  <a class="skip-link" href="#workspace">Skip to the workspace</a>
+
+  <header class="site-header">
+    <div class="container site-header__inner">
+      <a class="brand" href="./" aria-label="ScopeGuard Scope Desk, home">
+        <span class="brand__mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/><path d="m8.8 12.2 2.3 2.3 4.3-4.6"/></svg>
+        </span>
+        <span>
+          <span class="brand__name">ScopeGuard</span>
+          <span class="brand__site">Scope Desk</span>
+        </span>
+      </a>
+      <nav class="network-nav" aria-label="ScopeGuard network">
+        <span class="network-nav__label">Network</span>
+        <div class="network-switch">
+          <a href="./" aria-current="page"><span class="dot dot--desk" aria-hidden="true"></span>Scope Desk</a>
+          <a id="peer-rates-link" href="https://scopeguard-rate-benchmarker.vercel.app/"><span class="dot dot--rates" aria-hidden="true"></span>Rate Desk</a>
+          <a id="peer-clauses-link" href="https://scopeguard-clause-guard.vercel.app/"><span class="dot dot--clauses" aria-hidden="true"></span>Clause Guard</a>
         </div>
-      </div>
-      <nav class="peer-nav" aria-label="Connected peer agentic websites">
-        <a id="peer-rates-link" href="https://scopeguard-rate-benchmarker.vercel.app/" class="pill">Peer 1: Rate Desk</a>
-        <a id="peer-clauses-link" href="https://scopeguard-clause-guard.vercel.app/" class="pill">Peer 2: Clause Guard</a>
-        <a id="partner-contractlens-link" href="https://zoupeng-ai.github.io/contractlens/" class="pill" rel="noopener" title="An independent contract auditor run by another team">Partner: ContractLens</a>
+        <a id="partner-contractlens-link" href="https://zoupeng-ai.github.io/contractlens/" class="partner-link" rel="noopener" title="An independent contract auditor run by another team">Partner: ContractLens
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+        </a>
       </nav>
     </div>
   </header>
 
-  <main class="container layout">
-    <section class="panel input-panel">
-      <div class="panel-header">
-        <h2>1. Project Brief &amp; Terms</h2>
-        <div class="preset-row">
-          <button type="button" class="btn btn-ghost" id="preset-risky">Load Risky Brief</button>
-          <button type="button" class="btn btn-ghost" id="preset-clean">Load Clean Brief</button>
+  <div class="container">
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="hero__eyebrow">Scope Desk &middot; for freelancers and their clients</p>
+      <h1 id="hero-title" class="hero__title">Check the brief and the contract before you sign.</h1>
+      <p class="hero__lede">
+        Paste a project brief and its terms. Scope Desk estimates the effort, prices a fair fee, flags scope creep
+        and risky clauses, drafts your counter-proposal and seals the agreed SOW.
+      </p>
+      <div class="hero__meta cluster">
+        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Runs in your browser</span>
+        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>No API key for the audit</span>
+        <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Open <code>default-web-dev.json</code> rule pack</span>
+        <span class="chip">Not legal advice</span>
+      </div>
+    </section>
+
+    <nav aria-label="Workflow">
+      <ol class="stepper">
+        <li><a href="#brief-heading">Brief &amp; terms</a></li>
+        <li><a href="#results-heading">Audit</a></li>
+        <li><a href="#counter-heading">Counter-proposal</a></li>
+        <li><a href="#verify-heading">Lock &amp; verify</a></li>
+        <li><a href="#assistant-heading">Assistant</a></li>
+      </ol>
+    </nav>
+  </div>
+
+  <main id="workspace" class="container workspace">
+    <section class="card input-panel" aria-labelledby="brief-heading">
+      <div class="section-head">
+        <div class="section-head__title">
+          <span class="section-head__step">01</span>
+          <h2 id="brief-heading">Brief &amp; terms</h2>
+        </div>
+        <div class="cluster preset-row">
+          <span class="overline">Try an example</span>
+          <button type="button" class="btn btn-sm btn-secondary" id="preset-risky">Risky brief</button>
+          <button type="button" class="btn btn-sm btn-secondary" id="preset-clean">Clean brief</button>
         </div>
       </div>
 
-      <label for="project-title">Project Title</label>
-      <input id="project-title" type="text" placeholder="e.g., SaaS Analytics Portal &amp; Stripe Billing" />
-
-      <label for="project-brief">Client Project Brief</label>
-      <textarea id="project-brief" rows="5" placeholder="Paste the client's project description, deliverables, timeline, and stack..."></textarea>
-
-      <div class="row-2">
-        <div>
-          <label for="experience-level">Rate Benchmark Tier</label>
-          <select id="experience-level">
-            <option value="junior">Junior ($25–$45/hr)</option>
-            <option value="mid" selected>Mid-Level ($45–$85/hr)</option>
-            <option value="senior">Senior ($85–$140/hr)</option>
-          </select>
+      <fieldset class="fieldset">
+        <legend>Project</legend>
+        <div class="field">
+          <label for="project-title">Project title</label>
+          <input id="project-title" type="text" placeholder="e.g. SaaS analytics portal &amp; Stripe billing" />
         </div>
-        <div>
-          <label for="budget-usd">Client Offered Budget (USD)</label>
-          <input id="budget-usd" type="number" min="0" step="100" placeholder="e.g., 1500" />
+        <div class="field">
+          <label for="project-brief">Client's project brief</label>
+          <textarea id="project-brief" rows="6" placeholder="Paste the client's description: deliverables, timeline, stack…"></textarea>
         </div>
-      </div>
+      </fieldset>
 
-      <label for="usd-to-inr">USD → INR Rate (optional)</label>
-      <input id="usd-to-inr" type="number" min="1" max="1000" step="0.01" placeholder="Leave empty to use the rule pack default" aria-describedby="usd-to-inr-hint" />
-      <p id="usd-to-inr-hint" class="hint">Enter today's rate for a current INR quote. Empty uses the rule pack's default.</p>
+      <fieldset class="fieldset">
+        <legend>Pricing</legend>
+        <div class="field-row">
+          <div class="field">
+            <label for="experience-level">Rate tier</label>
+            <select id="experience-level">
+              <option value="junior">Junior · $25–$45/hr</option>
+              <option value="mid" selected>Mid-level · $45–$85/hr</option>
+              <option value="senior">Senior · $85–$140/hr</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="budget-usd">Client's budget (USD)</label>
+            <input id="budget-usd" type="number" min="0" step="100" inputmode="numeric" placeholder="e.g. 1500" />
+          </div>
+        </div>
+        <div class="field">
+          <div class="field__label-row">
+            <label for="usd-to-inr">USD → INR rate</label>
+            <span class="field__optional">Optional</span>
+          </div>
+          <input id="usd-to-inr" type="number" min="1" max="1000" step="0.01" inputmode="decimal" placeholder="Leave empty to use the rule pack default" aria-describedby="usd-to-inr-hint" />
+          <p id="usd-to-inr-hint" class="field__hint">Enter today's rate for a current INR quote. Empty uses the rule pack's default.</p>
+        </div>
+      </fieldset>
 
-      <label for="contract-text">Contract / SOW Clause Text (optional)</label>
-      <textarea id="contract-text" rows="5" placeholder="Paste payment terms, IP ownership, revision rules, or termination clauses..."></textarea>
+      <fieldset class="fieldset">
+        <legend>Contract</legend>
+        <div class="field">
+          <div class="field__label-row">
+            <label for="contract-text">Contract or SOW clauses</label>
+            <span class="field__optional">Optional</span>
+          </div>
+          <textarea id="contract-text" rows="5" placeholder="Paste payment terms, IP ownership, revision rules or termination clauses…"></textarea>
+        </div>
+      </fieldset>
 
-      <div class="action-bar">
-        <button type="button" class="btn btn-primary" id="run-audit">Run Deterministic Audit</button>
-        <button type="button" class="btn btn-secondary" id="lock-scope-btn">Lock &amp; Export SOW</button>
+      <div class="action-bar input-actions">
+        <button type="button" class="btn btn-primary" id="run-audit">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+          Run audit
+        </button>
+        <button type="button" class="btn btn-secondary" id="lock-scope-btn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          Lock &amp; export SOW
+        </button>
       </div>
       <p class="hint">
-        All scope math, fee bands, and clause flags run <strong>100% locally in your browser</strong> using the open
-        <code>default-web-dev.json</code> rule pack — zero LLM hallucinations, zero API key required.
+        Scope math, fee bands and clause flags are worked out by fixed rules, not a language model, so the same
+        input always gives the same answer.
       </p>
     </section>
 
-    <section class="panel results-panel" aria-live="polite">
-      <div class="panel-header">
-        <h2>2. Audit Results</h2>
-        <span id="overall-badge" class="status-badge neutral">Awaiting Audit</span>
+    <section class="card results-panel" aria-labelledby="results-heading" aria-live="polite">
+      <div class="section-head">
+        <div class="section-head__title">
+          <span class="section-head__step">02</span>
+          <h2 id="results-heading">Audit report</h2>
+        </div>
+        <span id="overall-badge" class="status-badge neutral">Awaiting audit</span>
       </div>
 
-      <div class="kpi-grid">
-        <div class="kpi-card">
-          <span class="kpi-label">Estimated Effort</span>
-          <strong id="kpi-hours">—</strong>
+      <div class="verdict">
+        <div class="verdict__score">
+          <span class="overline">Combined risk</span>
+          <strong class="verdict__number"><span id="kpi-risk">—</span></strong>
         </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Fair Fee (USD)</span>
-          <strong id="kpi-fee-usd">—</strong>
+        <div id="risk-gauge" class="gauge verdict__gauge" aria-hidden="true">
+          <div class="gauge__track"><div class="gauge__fill"></div></div>
+          <div class="gauge__scale"><span>Low</span><span>Medium</span><span>High</span></div>
         </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Fair Fee (INR)</span>
-          <strong id="kpi-fee-inr">—</strong>
+      </div>
+
+      <div class="stat-grid stat-grid--3">
+        <div class="stat">
+          <span class="overline">Estimated effort</span>
+          <strong id="kpi-hours" class="stat__value">—</strong>
         </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Combined Risk</span>
-          <strong id="kpi-risk">—</strong>
+        <div class="stat">
+          <span class="overline">Fair fee · USD</span>
+          <strong id="kpi-fee-usd" class="stat__value">—</strong>
+        </div>
+        <div class="stat">
+          <span class="overline">Fair fee · INR</span>
+          <strong id="kpi-fee-inr" class="stat__value">—</strong>
         </div>
       </div>
 
       <p id="benchmark-note" class="muted benchmark-note"></p>
 
-      <div id="budget-alert" class="callout hidden"></div>
+      <div id="budget-alert" class="callout tone-warn hidden"></div>
 
-      <div class="result-section">
-        <h3>Detected Feature Modules</h3>
+      <div class="report-block">
+        <div class="report-block__head"><h3>Detected feature modules</h3><span id="modules-count" class="count"></span></div>
         <ul id="modules-list" class="clean-list"><li class="muted">Run an audit to inspect detected modules.</li></ul>
       </div>
 
-      <div class="result-section">
-        <h3>Scope-Creep Signals</h3>
+      <div class="report-block">
+        <div class="report-block__head"><h3>Scope-creep signals</h3><span id="scope-risks-count" class="count"></span></div>
         <ul id="scope-risks-list" class="clean-list"><li class="muted">No signals scanned yet.</li></ul>
       </div>
 
-      <div class="result-section">
-        <h3>Contract Clause Flags &amp; Plain-English Redlines</h3>
-        <div id="clause-findings-list"><p class="muted">Paste contract text above to check for predatory clauses.</p></div>
+      <div class="report-block">
+        <div class="report-block__head"><h3>Contract clause flags &amp; plain-English redlines</h3><span id="clause-count" class="count"></span></div>
+        <div id="clause-findings-list"><p class="muted">Paste contract text to check for predatory clauses.</p></div>
       </div>
 
-      <div class="result-section">
-        <h3>Recommended 40 / 30 / 30 Milestone Schedule</h3>
-        <ul id="milestones-list" class="clean-list"><li class="muted">Generated from your fair fee floor.</li></ul>
+      <div class="report-block">
+        <div class="report-block__head"><h3>Recommended 40 / 30 / 30 milestones</h3></div>
+        <ul id="milestones-list" class="clean-list milestones"><li class="muted">Generated from your fair fee floor.</li></ul>
       </div>
     </section>
   </main>
 
-  <section class="container panel counter-panel" id="counter-section" aria-labelledby="counter-heading">
-    <div class="panel-header">
-      <h2 id="counter-heading">3. Counter-Proposal</h2>
-      <span id="counter-badge" class="status-badge neutral">Not drafted</span>
-    </div>
-    <p class="hint">
-      Turns the audit into a ready-to-send reply: a phased v1 that fits the client's budget, a revised quote, and the
-      contract redlines as a diff. Deterministic, drafted in your browser, and it names nobody — add names when you send it.
-    </p>
-    <div class="action-bar">
-      <button type="button" class="btn btn-primary" id="draft-counter">Draft Counter-Proposal</button>
-      <button type="button" class="btn btn-secondary" id="copy-counter" disabled>Copy Message</button>
-      <button type="button" class="btn btn-secondary" id="download-counter" disabled>Download .md</button>
-    </div>
-    <p id="counter-status" class="muted" role="status"></p>
-    <div id="counter-output" class="hidden">
-      <div class="result-section">
-        <h3>Offer</h3>
-        <div id="counter-summary" class="callout"></div>
-        <table class="counter-table">
-          <thead><tr><th scope="col">Phase</th><th scope="col">Includes</th><th scope="col">Hours</th><th scope="col">Quote</th></tr></thead>
-          <tbody id="counter-phases"></tbody>
-        </table>
-      </div>
-      <div class="counter-grid">
-        <div class="result-section">
-          <h3><label for="counter-message">Message to the client (editable)</label></h3>
-          <textarea id="counter-message" rows="18"></textarea>
+  <div class="container">
+    <section class="card page-section counter-panel" id="counter-section" aria-labelledby="counter-heading">
+      <div class="section-head">
+        <div class="section-head__title">
+          <span class="section-head__step">03</span>
+          <h2 id="counter-heading">Counter-proposal</h2>
         </div>
-        <div class="result-section">
-          <h3>Contract Redlines</h3>
-          <pre id="counter-diff" class="redline-diff"></pre>
+        <span id="counter-badge" class="status-badge neutral">Not drafted</span>
+        <p class="section-head__desc">
+          Turns the audit into a ready-to-send reply: a phased v1 that fits the client's budget, a revised quote and
+          the contract redlines as a diff. Drafted in your browser by fixed rules, and it names nobody — add names
+          when you send it.
+        </p>
+      </div>
+      <div class="action-bar">
+        <button type="button" class="btn btn-primary" id="draft-counter">Draft counter-proposal</button>
+        <button type="button" class="btn btn-secondary" id="copy-counter" disabled>Copy message</button>
+        <button type="button" class="btn btn-secondary" id="download-counter" disabled>Download .md</button>
+        <p id="counter-status" class="muted counter-status" role="status"></p>
+      </div>
+      <div id="counter-output" class="hidden">
+        <div id="counter-summary" class="callout mt-6"></div>
+        <div class="table-wrap mt-4">
+          <table class="counter-table">
+            <thead><tr><th scope="col">Phase</th><th scope="col">Includes</th><th scope="col">Hours</th><th scope="col">Quote</th></tr></thead>
+            <tbody id="counter-phases"></tbody>
+          </table>
+        </div>
+        <div class="counter-grid mt-6">
+          <div>
+            <label for="counter-message" class="overline counter-label">Message to the client · editable</label>
+            <textarea id="counter-message" rows="18"></textarea>
+          </div>
+          <div>
+            <span class="overline counter-label">Contract redlines</span>
+            <pre id="counter-diff" class="redline-diff"></pre>
+          </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section class="container panel verify-panel" id="verify-section" aria-labelledby="verify-heading">
-    <div class="panel-header">
-      <h2 id="verify-heading">4. Verify a Locked SOW</h2>
-      <span class="status-badge neutral">SHA-256</span>
-    </div>
-    <p class="hint">
-      Locking adds an integrity receipt to <code>scopeguard-sow.md</code>: a SHA-256 hash of the SOW and a short code.
-      Send the short code to the other party separately from the file, for example in your email. Either of you can
-      then check here that the file was not edited. It runs in your browser; nothing is uploaded. A checksum, not a
-      digital signature.
-    </p>
-    <div id="receipt-box" class="callout verify-ok hidden">
-      <strong>Last locked SOW</strong> — short code <code id="receipt-code"></code>
-      <button type="button" class="btn btn-ghost" id="copy-receipt">Copy code</button>
-      <div class="muted">SHA-256 <code id="receipt-hash"></code> · locked <span id="receipt-time"></span></div>
-    </div>
-    <label for="verify-file">SOW file</label>
-    <input id="verify-file" type="file" accept=".md,.txt,text/markdown,text/plain" />
-    <label for="verify-text">Or paste the SOW text</label>
-    <textarea id="verify-text" rows="6" placeholder="Paste the whole scopeguard-sow.md, including its Integrity Receipt."></textarea>
-    <label for="verify-code">Short code you kept (optional, but needed to rule out a resealed file)</label>
-    <input id="verify-code" type="text" placeholder="e.g. 5834-4317-f34b" autocomplete="off" spellcheck="false" />
-    <div class="action-bar">
-      <button type="button" class="btn btn-primary" id="verify-btn">Verify SOW</button>
-    </div>
-    <div id="verify-result" role="status"></div>
-  </section>
-
-  <section class="container panel assistant" id="assistant-section" aria-labelledby="assistant-heading">
-    <div class="panel-header">
-      <h2 id="assistant-heading">5. Open Agentic Assistant</h2>
-      <span class="status-badge neutral">BYOK / Mozilla Otari Live</span>
-    </div>
-    <p class="hint">
-      Chat directly with <code>scopeguard_desk</code> to inspect this brief, run audits, draft a counter-proposal, verify a SOW, consult
-      <strong>Rate Desk</strong>, <strong>Clause Guard</strong> and <strong>ContractLens</strong>, another team's independent
-      contract auditor, for a second opinion (each after a consent card), or lock your
-      Statement of Work.
-    </p>
-    <p class="assistant-note">
-      Your messages and this page's data go only to the LLM provider you configure in AI model settings below. You
-      confirm anything irreversible before it runs.
-    </p>
-    <p id="assistant-status" role="status">
-      Connecting the assistant… If this message stays, the assistant could not load. You can still use the deterministic
-      audit directly above.
-    </p>
-    <div id="agent-app">
-      <div data-ns-slot="header"></div>
-      <div class="assistant-panels">
-        <div data-ns-slot="chat"></div>
-        <div data-ns-slot="agents"></div>
+    <section class="card page-section verify-panel" id="verify-section" aria-labelledby="verify-heading">
+      <div class="section-head">
+        <div class="section-head__title">
+          <span class="section-head__step">04</span>
+          <h2 id="verify-heading">Lock &amp; verify the SOW</h2>
+        </div>
+        <span class="status-badge info">SHA-256</span>
+        <p class="section-head__desc">
+          Locking adds an integrity receipt to <code>scopeguard-sow.md</code>: a SHA-256 hash of the SOW and a short
+          code. Send the short code to the other party separately from the file, for example in your email. Either of
+          you can then check here that the file was not edited. It runs in your browser; nothing is uploaded. A
+          checksum, not a digital signature.
+        </p>
       </div>
-      <div data-ns-slot="settings"></div>
-    </div>
-  </section>
 
-  <dialog id="confirm-lock-dialog" class="modal">
+      <div class="verify-layout">
+        <div>
+          <div id="receipt-box" class="receipt hidden">
+            <div class="receipt__head">
+              <span class="overline">Last locked SOW</span>
+              <button type="button" class="btn btn-sm btn-secondary" id="copy-receipt">Copy code</button>
+            </div>
+            <code id="receipt-code" class="receipt__code"></code>
+            <dl class="receipt__meta">
+              <dt>SHA-256</dt><dd><code id="receipt-hash" class="code-value"></code></dd>
+              <dt>Locked</dt><dd><span id="receipt-time" class="mono"></span></dd>
+            </dl>
+          </div>
+          <ol class="how-it-works" id="verify-steps">
+            <li><strong>Lock</strong> the audited scope with <em>Lock &amp; export SOW</em> in step 01.</li>
+            <li><strong>Send</strong> the file, and the short code separately.</li>
+            <li><strong>Verify</strong> the file here, with the code, before you start work.</li>
+          </ol>
+        </div>
+
+        <div class="verify-form">
+          <div class="field">
+            <label for="verify-file">SOW file</label>
+            <input id="verify-file" type="file" accept=".md,.txt,text/markdown,text/plain" />
+          </div>
+          <div class="field">
+            <label for="verify-text">Or paste the SOW text</label>
+            <textarea id="verify-text" rows="6" placeholder="Paste the whole scopeguard-sow.md, including its Integrity Receipt."></textarea>
+          </div>
+          <div class="field">
+            <label for="verify-code">Short code you kept</label>
+            <input id="verify-code" type="text" class="mono" placeholder="e.g. 5834-4317-f34b" autocomplete="off" spellcheck="false" aria-describedby="verify-code-hint" />
+            <p id="verify-code-hint" class="field__hint">Optional, but needed to rule out a resealed file.</p>
+          </div>
+          <div class="action-bar">
+            <button type="button" class="btn btn-primary" id="verify-btn">Verify SOW</button>
+          </div>
+          <div id="verify-result" role="status"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card page-section assistant" id="assistant-section" aria-labelledby="assistant-heading">
+      <div class="section-head">
+        <div class="section-head__title">
+          <span class="section-head__step">05</span>
+          <h2 id="assistant-heading">Assistant</h2>
+        </div>
+        <span class="status-badge info">BYOK / Mozilla Otari</span>
+        <p class="section-head__desc">
+          Chat with <code>scopeguard_desk</code> to inspect this brief, run audits, draft a counter-proposal, verify a
+          SOW or lock your Statement of Work. It can consult <strong>Rate Desk</strong>, <strong>Clause Guard</strong>
+          and <strong>ContractLens</strong>, another team's independent contract auditor, for a second opinion — each
+          after a consent card.
+        </p>
+      </div>
+      <p class="assistant-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/></svg>
+        <span>Your messages and this page's data go only to the LLM provider you configure in AI model settings below.
+        You confirm anything irreversible before it runs.</span>
+      </p>
+      <p id="assistant-status" role="status">
+        Connecting the assistant… If this message stays, the assistant could not load. You can still use the audit
+        above.
+      </p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+  </div>
+
+  <dialog id="confirm-lock-dialog" class="modal" aria-labelledby="confirm-lock-title">
     <form method="dialog">
-      <h3>Confirm Irreversible Action: Lock Scope &amp; Export SOW</h3>
+      <span class="overline">Can't be undone</span>
+      <h3 id="confirm-lock-title">Lock scope &amp; export the SOW?</h3>
       <p id="confirm-lock-summary"></p>
+      <p class="muted">The file gets a SHA-256 integrity receipt. Any later edit to it will fail verification.</p>
       <div class="modal-actions">
         <button value="cancel" class="btn btn-ghost">Cancel</button>
-        <button value="confirm" class="btn btn-primary" id="confirm-lock-yes">Lock &amp; Download Sealed SOW</button>
+        <button value="confirm" class="btn btn-primary" id="confirm-lock-yes">Lock &amp; download sealed SOW</button>
       </div>
     </form>
   </dialog>
 
-  <footer class="container footer">
-    <p>ScopeGuard &middot; MIT License &middot; Built for the Open Agentic Web Challenge (2026–27). Not legal advice.</p>
+  <footer class="site-footer">
+    <div class="container site-footer__inner">
+      <p>ScopeGuard &middot; MIT License &middot; Built for the Open Agentic Web Challenge (2026–27). Not legal advice.</p>
+      <p>Part of the ScopeGuard network: <a href="https://scopeguard-rate-benchmarker.vercel.app/">Rate Desk</a> &middot; <a href="https://scopeguard-clause-guard.vercel.app/">Clause Guard</a></p>
+    </div>
   </footer>
 
   <script type="module" src="./app.js"></script>
