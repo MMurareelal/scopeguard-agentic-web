@@ -1,8 +1,8 @@
 /**
- * ScopeGuard's scope check as a service: the estimate and clause scan run on text the
+ * Fairscope's scope check as a service: the estimate and clause scan run on text the
  * caller gives, not on this page's fields. Registered on the page (site-actions.js) and
  * shared with other agent sites (bridge/bridge-actions.js), so a marketplace or agency
- * site's assistant can check a brief or a contract with ScopeGuard's rules.
+ * site's assistant can check a brief or a contract with Fairscope's rules.
  * Changes nothing, stores nothing, and keeps no copy of the text it is given.
  */
 import { analyzeScope } from "./rules/scope-rules.js";
@@ -197,7 +197,7 @@ export function serviceActions({ fromPage } = {}) {
     {
       name: "draft_counter_proposal",
       description:
-        "Drafts a ready-to-send reply to the client: a phased v1 offer that fits their budget, a revised quote with 40/30/30 milestones, scope clarifications, and contract redlines as a diff, plus the protections to add. Deterministic, changes nothing and keeps no copy. On ScopeGuard Scope Desk's own page, leave out brief to draft from the page's fields and show it there. From another site, give the brief. Leave out names, emails and other personal details.",
+        "Drafts a ready-to-send reply to the client: a phased v1 offer that fits their budget, a revised quote with 40/30/30 milestones, scope clarifications, and contract redlines as a diff, plus the protections to add. Deterministic, changes nothing and keeps no copy. On Fairscope Scope Desk's own page, leave out brief to draft from the page's fields and show it there. From another site, give the brief. Leave out names, emails and other personal details.",
       effect: "read",
       inputSchema: {
         type: "object",
@@ -222,7 +222,7 @@ export function serviceActions({ fromPage } = {}) {
     {
       name: "verify_sow",
       description:
-        "Checks a sealed ScopeGuard Statement of Work: recomputes the SHA-256 of the text above its Integrity Receipt and compares it with the receipt and, if given, the short code the visitor kept. Reports intact, edited, code_mismatch or no_receipt. Changes nothing and keeps no copy. A checksum, not a digital signature.",
+        "Checks a sealed Fairscope Statement of Work: recomputes the SHA-256 of the text above its Integrity Receipt and compares it with the receipt and, if given, the short code the visitor kept. Reports intact, edited, code_mismatch or no_receipt. Changes nothing and keeps no copy. A checksum, not a digital signature.",
       effect: "read",
       inputSchema: {
         type: "object",

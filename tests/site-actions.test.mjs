@@ -4,18 +4,18 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { analyzeScope, BUFFER_RULES, MILESTONE_SPLIT } from "../packages/scopeguard-rules/scope-rules.js";
+import { analyzeScope, BUFFER_RULES, MILESTONE_SPLIT } from "../packages/fairscope-rules/scope-rules.js";
 import { rateTiers } from "../sites/rate-benchmarker/rate-facts.js";
 import { clauseCatalog, scanContract as clauseGuardScan, MAX_CONTRACT_CHARS } from "../sites/clause-guard/clause-facts.js";
 import { estimateScope, scanContract as deskScan, MAX_BRIEF_CHARS } from "../sites/scope-desk/scope-service.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const pack = JSON.parse(fs.readFileSync(path.join(root, "packages/scopeguard-rules/rule-packs/default-web-dev.json"), "utf8"));
+const pack = JSON.parse(fs.readFileSync(path.join(root, "packages/fairscope-rules/rule-packs/default-web-dev.json"), "utf8"));
 
 const SITES = [
-  { dir: "scope-desk", network: "scopeguard_desk" },
-  { dir: "rate-benchmarker", network: "scopeguard_rates" },
-  { dir: "clause-guard", network: "scopeguard_clauses" },
+  { dir: "scope-desk", network: "fairscope_desk" },
+  { dir: "rate-benchmarker", network: "fairscope_rates" },
+  { dir: "clause-guard", network: "fairscope_clauses" },
 ];
 
 /** Collect what a site's actions module registers. */
@@ -163,7 +163,7 @@ for (const site of SITES) {
 
 test("Scope Desk calls ContractLens, another team's site, and links to it on the page", () => {
   const dir = path.join(root, "sites/scope-desk");
-  const network = JSON.parse(fs.readFileSync(path.join(dir, "scopeguard_desk.hocon"), "utf8"));
+  const network = JSON.parse(fs.readFileSync(path.join(dir, "fairscope_desk.hocon"), "utf8"));
   assert.ok(network.tools[0].tools.includes("https://zoupeng-ai.github.io/contractlens/contractlens"));
   const html = fs.readFileSync(path.join(dir, "index.html"), "utf8");
   assert.match(html, /id="partner-contractlens-link" href="https:\/\/zoupeng-ai\.github\.io\/contractlens\/"/);

@@ -5,7 +5,7 @@
 import { serviceActions } from "../scope-service.js";
 
 /**
- * Shares ScopeGuard's scope check with every agent site, so a marketplace or agency
+ * Shares Fairscope's scope check with every agent site, so a marketplace or agency
  * site's assistant can check a brief or a contract.
  *
  * estimate_scope and scan_contract run the public rule pack on the text the caller sends

@@ -1,14 +1,14 @@
 {
-  "protocol": "scopeguard-link/v1",
+  "protocol": "fairscope-link/v1",
   "exports": [
     {
-      "network": "scopeguard_rates",
+      "network": "fairscope_rates",
       "front_man": "rate_benchmarker_assistant",
       "aliases": [
-        "scopeguard_rates",
+        "fairscope_rates",
         "rate_benchmarker_assistant"
       ],
-      "url": "scopeguard_rates"
+      "url": "fairscope_rates"
     }
   ],
   "imports": [],

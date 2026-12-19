@@ -38,7 +38,7 @@ jobs:
       - name: Generated network files are up to date
         run: |
           set -e
-          for pair in "scope-desk scopeguard_desk" "rate-benchmarker scopeguard_rates" "clause-guard scopeguard_clauses"; do
+          for pair in "scope-desk fairscope_desk" "rate-benchmarker fairscope_rates" "clause-guard fairscope_clauses"; do
             set -- $pair
             node .agentic-web/skills/agentify-website/scripts/build_network.mjs \
               "sites/$1/$2.hocon" --manifest "sites/$1/agent-manifest.json" --check

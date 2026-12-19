@@ -10,7 +10,7 @@ import {
   sha256Hex,
   shortCode,
   verifySow
-} from "../packages/scopeguard-rules/sow-integrity.js";
+} from "../packages/fairscope-rules/sow-integrity.js";
 import { serviceActions } from "../sites/scope-desk/scope-service.js";
 
 const BODY = "# Statement of Work — Quick Store\n\n- **Likely Fee:** $2,350 (₹217,140)\n- **Fair Fee Range:** $1,690–$4,030\n";

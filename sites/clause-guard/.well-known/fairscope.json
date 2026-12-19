@@ -1,14 +1,14 @@
 {
-  "protocol": "scopeguard-link/v1",
+  "protocol": "fairscope-link/v1",
   "exports": [
     {
-      "network": "scopeguard_clauses",
+      "network": "fairscope_clauses",
       "front_man": "clause_guard_assistant",
       "aliases": [
-        "scopeguard_clauses",
+        "fairscope_clauses",
         "clause_guard_assistant"
       ],
-      "url": "scopeguard_clauses"
+      "url": "fairscope_clauses"
     }
   ],
   "imports": [],

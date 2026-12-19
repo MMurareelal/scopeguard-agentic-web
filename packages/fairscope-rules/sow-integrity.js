@@ -12,7 +12,7 @@
  */
 
 /** Separates the sealed text from its receipt. Everything above it is hashed. */
-export const RECEIPT_MARKER = "<!-- scopeguard-receipt v1 -->";
+export const RECEIPT_MARKER = "<!-- fairscope-receipt v1 -->";
 
 export const ALGORITHM = "SHA-256";
 
@@ -77,7 +77,7 @@ export async function sealSow(body, { lockedAt, rulePackId } = {}) {
   }
   const lines = [canonicalize(body), "", `- **Locked at:** ${lockedAt || new Date().toISOString()}`];
   if (rulePackId) {
-    lines.push(`- **Sealed with:** ScopeGuard, rule pack \`${rulePackId}\``);
+    lines.push(`- **Sealed with:** Fairscope, rule pack \`${rulePackId}\``);
   }
   const sealed = canonicalize(lines.join("\n"));
   const hex = await sha256Hex(sealed);
@@ -99,7 +99,7 @@ export async function sealSow(body, { lockedAt, rulePackId } = {}) {
     "",
     "The hash covers everything above the receipt marker. Any edit to that text changes it.",
     "Keep the short code apart from this file (for example in the email that sends it), and",
-    "check it at https://scopeguard-scope-desk.vercel.app/ under \"Verify a Locked SOW\".",
+    "check it at https://fairscope-scope-desk.vercel.app/ under \"Verify a Locked SOW\".",
     "This is a checksum, not a digital signature.",
     "",
   ].join("\n");
@@ -128,7 +128,7 @@ export async function verifySow(documentText, expectedCode) {
     return {
       ok: true,
       status: "no_receipt",
-      message: "This text has no ScopeGuard integrity receipt, so it cannot be checked. Ask for the sealed scopeguard-sow.md file.",
+      message: "This text has no Fairscope integrity receipt, so it cannot be checked. Ask for the sealed fairscope-sow.md file.",
     };
   }
   const actual = await sha256Hex(canonicalize(text.slice(0, at)));

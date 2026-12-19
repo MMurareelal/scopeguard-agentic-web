@@ -13,7 +13,7 @@ export class AssistantMount {
   /**
    * The first chat message once the visitor has a key: what the assistant can do here.
    */
-  static GREETING = "I can explain ScopeGuard's 2026 hourly rate tiers in USD and INR, the baseline hours per feature, effort buffers and the 40/30/30 milestone split.";
+  static GREETING = "I can explain Fairscope's 2026 hourly rate tiers in USD and INR, the baseline hours per feature, effort buffers and the 40/30/30 milestone split.";
 
   /**
    * The confirmation dialog's words for each irreversible action. Name each button after

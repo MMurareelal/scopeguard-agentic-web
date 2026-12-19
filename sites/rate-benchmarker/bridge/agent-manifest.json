@@ -1,7 +1,7 @@
 {
   "networks": [
     {
-      "name": "scopeguard_rates"
+      "name": "fairscope_rates"
     }
   ],
   "actions": {

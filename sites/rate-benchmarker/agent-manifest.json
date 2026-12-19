@@ -1,11 +1,11 @@
 {
-  "brand": "ScopeGuard Rate Desk",
+  "brand": "Fairscope Rate Desk",
   "networks": [
     {
-      "name": "scopeguard_rates",
+      "name": "fairscope_rates",
       "front_man": "rate_benchmarker_assistant",
-      "hocon": "./scopeguard_rates.network.json",
-      "description": "Publishes ScopeGuard's 2026 web/full-stack hourly rate tiers (USD and INR), baseline hours per feature module, effort buffers and the 40/30/30 milestone split.",
+      "hocon": "./fairscope_rates.network.json",
+      "description": "Publishes Fairscope's 2026 web/full-stack hourly rate tiers (USD and INR), baseline hours per feature module, effort buffers and the 40/30/30 milestone split.",
       "tags": [
         "agentified-website",
         "benchmarks",
@@ -31,8 +31,8 @@
     "note": "Leaf benchmark desk: shares get_rate_tiers with any agent site and calls no other origins."
   },
   "agent_mcp": {
-    "protocol": "scopeguard-agent-mcp/v1",
-    "network": "scopeguard_rates",
+    "protocol": "fairscope-agent-mcp/v1",
+    "network": "fairscope_rates",
     "front_man": "rate_benchmarker_assistant",
     "available": false,
     "reason": "This is a static bundle; a public MCP facade requires an application host."
@@ -41,16 +41,16 @@
     "primary": "#38bdf8"
   },
   "linking": {
-    "protocol": "scopeguard-link/v1",
+    "protocol": "fairscope-link/v1",
     "exports": [
       {
-        "network": "scopeguard_rates",
+        "network": "fairscope_rates",
         "front_man": "rate_benchmarker_assistant",
         "aliases": [
-          "scopeguard_rates",
+          "fairscope_rates",
           "rate_benchmarker_assistant"
         ],
-        "url": "scopeguard_rates"
+        "url": "fairscope_rates"
       }
     ],
     "imports": [],

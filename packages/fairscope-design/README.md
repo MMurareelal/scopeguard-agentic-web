@@ -1,20 +1,20 @@
-# ScopeGuard Design System
+# Fairscope Design System
 
-One look for the three ScopeGuard sites. Plain CSS, no build step, no web fonts, no external requests.
+One look for the three Fairscope sites. Plain CSS, no build step, no web fonts, no external requests.
 
 | File | What it is |
 |---|---|
-| `scopeguard.css` | Tokens, base styles, layout helpers, components and utilities, in cascade layers. |
+| `fairscope.css` | Tokens, base styles, layout helpers, components and utilities, in cascade layers. |
 | `assistant.css` | Themes the official agent runtime (`runtime/ui.js`) with the same tokens. Unlayered, so it beats the runtime's injected styles. |
 | `styleguide.html` | Every component on one page, in all three site accents. Open it from this folder. |
 
-Each site serves identical copies as `./scopeguard.css` and `./assistant.css`, and keeps only its page layout in its own `styles.css`. `tests/regressions.test.mjs` fails when a copy drifts. After editing here:
+Each site serves identical copies as `./fairscope.css` and `./assistant.css`, and keeps only its page layout in its own `styles.css`. `tests/regressions.test.mjs` fails when a copy drifts. After editing here:
 
 ```bash
-for site in scope-desk rate-benchmarker clause-guard; do cp packages/scopeguard-design/{scopeguard,assistant}.css "sites/$site/"; done
+for site in scope-desk rate-benchmarker clause-guard; do cp packages/fairscope-design/{fairscope,assistant}.css "sites/$site/"; done
 ```
 
-Load order on every page: `scopeguard.css`, then `styles.css`, then `assistant.css`.
+Load order on every page: `fairscope.css`, then `styles.css`, then `assistant.css`.
 
 ## Principles
 

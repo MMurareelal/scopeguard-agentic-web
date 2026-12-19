@@ -13,7 +13,7 @@ export class AssistantMount {
     lock_approved_scope: {
       title: "Lock approved scope and export SOW?",
       sentence:
-        "ScopeGuard will lock the current audit summary, seal it with a SHA-256 integrity receipt, and download scopeguard-sow.md to your device.",
+        "Fairscope will lock the current audit summary, seal it with a SHA-256 integrity receipt, and download fairscope-sow.md to your device.",
       confirm: "Lock & download SOW",
       decline: "Keep editing",
     },
@@ -52,7 +52,7 @@ export class AssistantMount {
     } catch (error) {
       if (status) {
         status.textContent =
-          "The assistant could not load. You can still use the deterministic ScopeGuard audit directly above.";
+          "The assistant could not load. You can still use the deterministic Fairscope audit directly above.";
       }
       console.error("Assistant startup failed", error);
       return null;
@@ -146,13 +146,13 @@ export class AssistantMount {
   }
 
   static reviewDetails(action) {
-    if (action === "lock_approved_scope" && window.ScopeGuardApp) {
-      const state = window.ScopeGuardApp.getWorkspaceState();
+    if (action === "lock_approved_scope" && window.FairscopeApp) {
+      const state = window.FairscopeApp.getWorkspaceState();
       const audit = state.lastAudit;
       if (!audit) {
         return {
           Project: state.title || "Untitled Project",
-          File: "scopeguard-sow.md (sealed with a SHA-256 receipt)",
+          File: "fairscope-sow.md (sealed with a SHA-256 receipt)",
           Note: "Audit will run automatically before export.",
         };
       }
@@ -161,7 +161,7 @@ export class AssistantMount {
         "Estimated Effort": `${audit.scope.estimatedHours.min}–${audit.scope.estimatedHours.max} hrs`,
         "Fair Fee (USD)": `$${Number(audit.scope.fairFeeUsd.likely).toLocaleString("en-US")} likely ($${Number(audit.scope.fairFeeUsd.min).toLocaleString("en-US")}–$${Number(audit.scope.fairFeeUsd.max).toLocaleString("en-US")})`,
         "Combined Risk": `${audit.combinedRisk}/100 (${audit.combinedLevel})`,
-        File: "scopeguard-sow.md (sealed with a SHA-256 receipt)",
+        File: "fairscope-sow.md (sealed with a SHA-256 receipt)",
       };
     }
     return {};

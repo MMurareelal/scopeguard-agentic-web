@@ -100,7 +100,7 @@ export function runAuditFromInputs() {
   return lastAudit;
 }
 
-const RATE_DESK_URL = "https://scopeguard-rate-benchmarker.vercel.app/";
+const RATE_DESK_URL = "https://fairscope-rate-benchmarker.vercel.app/";
 
 function exchangeRateLabel(fx) {
   if (fx.source === "visitor") {
@@ -330,7 +330,7 @@ function downloadMarkdown(filename, content) {
 }
 
 // Public API exposed to ./site-actions.js for the Open Agentic Web runtime
-window.ScopeGuardApp = {
+window.FairscopeApp = {
   getWorkspaceState() {
     return {
       title: el("project-title").value,
@@ -369,12 +369,12 @@ window.ScopeGuardApp = {
       lockedAt: new Date().toISOString(),
       rulePackId: audit.scope.rulePackId
     });
-    downloadMarkdown("scopeguard-sow.md", sow);
+    downloadMarkdown("fairscope-sow.md", sow);
     lastReceipt = receipt;
     renderReceipt(receipt);
     return {
       exported: true,
-      filename: "scopeguard-sow.md",
+      filename: "fairscope-sow.md",
       combinedRisk: audit.combinedRisk,
       sha256: receipt.sha256,
       shortCode: receipt.shortCode,
@@ -397,11 +397,11 @@ async function init() {
   el("usd-to-inr").max = String(USD_TO_INR_LIMITS.max);
 
   el("preset-risky").addEventListener("click", () => {
-    window.ScopeGuardApp.setProjectBrief(PRESETS.risky);
+    window.FairscopeApp.setProjectBrief(PRESETS.risky);
     runAuditFromInputs();
   });
   el("preset-clean").addEventListener("click", () => {
-    window.ScopeGuardApp.setProjectBrief(PRESETS.clean);
+    window.FairscopeApp.setProjectBrief(PRESETS.clean);
     runAuditFromInputs();
   });
   el("run-audit").addEventListener("click", runAuditFromInputs);
@@ -416,20 +416,20 @@ async function init() {
     }
   });
   el("download-counter").addEventListener("click", () => {
-    downloadMarkdown("scopeguard-counter-proposal.md", counterMarkdown());
-    el("counter-status").textContent = "Downloaded scopeguard-counter-proposal.md.";
+    downloadMarkdown("fairscope-counter-proposal.md", counterMarkdown());
+    el("counter-status").textContent = "Downloaded fairscope-counter-proposal.md.";
   });
 
   const dialog = el("confirm-lock-dialog");
   el("lock-scope-btn").addEventListener("click", () => {
     const audit = lastAudit || runAuditFromInputs();
     el("confirm-lock-summary").textContent =
-      `Lock "${audit.title}" (${audit.scope.estimatedHours.min}–${audit.scope.estimatedHours.max} hrs, ${fmtUsd(audit.scope.fairFeeUsd.min)}–${fmtUsd(audit.scope.fairFeeUsd.max)}) and download scopeguard-sow.md?`;
+      `Lock "${audit.title}" (${audit.scope.estimatedHours.min}–${audit.scope.estimatedHours.max} hrs, ${fmtUsd(audit.scope.fairFeeUsd.min)}–${fmtUsd(audit.scope.fairFeeUsd.max)}) and download fairscope-sow.md?`;
     dialog.showModal();
   });
   dialog.addEventListener("close", () => {
     if (dialog.returnValue === "confirm") {
-      window.ScopeGuardApp.lockAndExportSow().catch((error) => {
+      window.FairscopeApp.lockAndExportSow().catch((error) => {
         el("receipt-box").classList.remove("hidden");
         el("receipt-code").textContent = "Not sealed";
         el("receipt-hash").textContent = error.message;
@@ -455,7 +455,7 @@ async function init() {
   el("verify-btn").addEventListener("click", runVerify);
 
   // Load the risky preset on first visit so judges see live results immediately
-  window.ScopeGuardApp.setProjectBrief(PRESETS.risky);
+  window.FairscopeApp.setProjectBrief(PRESETS.risky);
   runAuditFromInputs();
 }
 

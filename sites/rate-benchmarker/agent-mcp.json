@@ -1,6 +1,6 @@
 {
-  "protocol": "scopeguard-agent-mcp/v1",
-  "network": "scopeguard_rates",
+  "protocol": "fairscope-agent-mcp/v1",
+  "network": "fairscope_rates",
   "front_man": "rate_benchmarker_assistant",
   "available": false,
   "reason": "This is a static bundle; a public MCP facade requires an application host."

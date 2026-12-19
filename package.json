@@ -1,9 +1,9 @@
 {
-  "name": "scopeguard-agentic-web",
+  "name": "fairscope-agentic-web",
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "ScopeGuard: A 3-site Open Agentic Web mesh and deterministic rules engine for freelance scope estimation, fair pricing, and contract risk checks.",
+  "description": "Fairscope: A 3-site Open Agentic Web mesh and deterministic rules engine for freelance scope estimation, fair pricing, and contract risk checks.",
   "license": "MIT",
   "engines": {
     "node": ">=22.0.0"

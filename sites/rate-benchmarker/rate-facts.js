@@ -88,7 +88,7 @@ export function rateTiers(pack) {
     source: {
       page: PAGE_URL,
       rulePack: RULE_PACK_URL,
-      note: "ScopeGuard's own 2026 benchmark pack for solo web and full-stack freelancers. Not a live market quote.",
+      note: "Fairscope's own 2026 benchmark pack for solo web and full-stack freelancers. Not a live market quote.",
     },
   };
 }
@@ -103,7 +103,7 @@ export function rateTiersAction() {
   return {
     name: "get_rate_tiers",
     description:
-      "Reads ScopeGuard's 2026 freelance web/full-stack benchmarks: junior, mid and senior hourly rate tiers in USD and INR, baseline hours per feature module, effort buffers by scope risk, the 40/30/30 milestone split, and for each kind of number when it was set, how, and its sources (none means an estimate). Changes nothing. Call it before answering about rates, hours, buffers or milestones.",
+      "Reads Fairscope's 2026 freelance web/full-stack benchmarks: junior, mid and senior hourly rate tiers in USD and INR, baseline hours per feature module, effort buffers by scope risk, the 40/30/30 milestone split, and for each kind of number when it was set, how, and its sources (none means an estimate). Changes nothing. Call it before answering about rates, hours, buffers or milestones.",
     effect: "read",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     execute: async () => rateTiers(await loadRulePack()),

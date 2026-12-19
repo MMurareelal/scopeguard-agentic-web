@@ -1,6 +1,6 @@
 {
   "version": 1,
   "networks": {
-    "scopeguard_clauses": {}
+    "fairscope_clauses": {}
   }
 }

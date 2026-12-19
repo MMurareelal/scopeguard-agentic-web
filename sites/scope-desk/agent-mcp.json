@@ -1,7 +1,7 @@
 {
-  "protocol": "scopeguard-agent-mcp/v1",
-  "network": "scopeguard_desk",
-  "front_man": "scopeguard_assistant",
+  "protocol": "fairscope-agent-mcp/v1",
+  "network": "fairscope_desk",
+  "front_man": "fairscope_assistant",
   "available": false,
   "reason": "This is a static bundle; a public MCP facade requires an application host."
 }

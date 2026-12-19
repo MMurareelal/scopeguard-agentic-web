@@ -1,4 +1,4 @@
-# ScopeGuard — Pre-Judging Review Issues
+# Fairscope — Pre-Judging Review Issues
 
 Review date: 2026-12-19
 Reviewed commit: `770ca71`
@@ -52,7 +52,7 @@ official `cognizant-ai-labs/agentic-web` tooling (the same conformance script th
   4. Optionally share the read action through the bridge, so Scope Desk's agent gets the
      real data rather than an answer based only on the instructions.
   5. Rebuild with `build_network.mjs`, then re-run `check_site.mjs`.
-- **B. Submit only Scope Desk:** give only `https://scopeguard-scope-desk.vercel.app` as the
+- **B. Submit only Scope Desk:** give only `https://fairscope-scope-desk.vercel.app` as the
   submission URL and describe the other two as its partner sites.
 
 **Verify**
@@ -84,7 +84,7 @@ WARNING: partner_rules differs from templates/network.hocon. Copy it unchanged,
 with website_<read_action> replaced by the read action that gives the partner's link.
 ```
 
-Also, `cruse_rules` in `sites/scope-desk/scopeguard_desk.hocon` is shortened. It leaves out
+Also, `cruse_rules` in `sites/scope-desk/fairscope_desk.hocon` is shortened. It leaves out
 the template's component list (table, choice and form fields), so the model is more likely
 to produce `render_cruse` components with the wrong fields.
 
@@ -117,12 +117,12 @@ run on **Node 24**. Both work, since the tests pass on 22. Use one version in al
 
 ```bash
 npm test
-for p in "scope-desk scopeguard_desk" "rate-benchmarker scopeguard_rates" "clause-guard scopeguard_clauses"; do
+for p in "scope-desk fairscope_desk" "rate-benchmarker fairscope_rates" "clause-guard fairscope_clauses"; do
   set -- $p
   node ../agentic-web/skills/agentify-website/scripts/build_network.mjs \
     sites/$1/$2.hocon --manifest sites/$1/agent-manifest.json --check
 done
-CONFORMANCE_OTARI_API_KEY=<key> node ../agentic-web/conformance/check_site.mjs https://scopeguard-scope-desk.vercel.app/
-CONFORMANCE_OTARI_API_KEY=<key> node ../agentic-web/conformance/check_site.mjs https://scopeguard-rate-benchmarker.vercel.app/
-CONFORMANCE_OTARI_API_KEY=<key> node ../agentic-web/conformance/check_site.mjs https://scopeguard-clause-guard.vercel.app/
+CONFORMANCE_OTARI_API_KEY=<key> node ../agentic-web/conformance/check_site.mjs https://fairscope-scope-desk.vercel.app/
+CONFORMANCE_OTARI_API_KEY=<key> node ../agentic-web/conformance/check_site.mjs https://fairscope-rate-benchmarker.vercel.app/
+CONFORMANCE_OTARI_API_KEY=<key> node ../agentic-web/conformance/check_site.mjs https://fairscope-clause-guard.vercel.app/
 ```

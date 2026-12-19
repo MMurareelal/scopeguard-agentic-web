@@ -8,10 +8,10 @@
 import { serviceActions } from "./scope-service.js";
 
 function requireApp() {
-  if (!window.ScopeGuardApp) {
-    throw new Error("ScopeGuard page API is not initialized yet.");
+  if (!window.FairscopeApp) {
+    throw new Error("Fairscope page API is not initialized yet.");
   }
-  return window.ScopeGuardApp;
+  return window.FairscopeApp;
 }
 
 class SiteActions {
@@ -93,7 +93,7 @@ class SiteActions {
     return {
       name: "lock_approved_scope",
       description:
-        "Locks the approved scope summary, seals it with a SHA-256 integrity receipt, and downloads the Markdown Statement of Work (scopeguard-sow.md). Returns the receipt's short code. The browser asks the visitor to confirm before running.",
+        "Locks the approved scope summary, seals it with a SHA-256 integrity receipt, and downloads the Markdown Statement of Work (fairscope-sow.md). Returns the receipt's short code. The browser asks the visitor to confirm before running.",
       effect: "irreversible",
       inputSchema: {
         type: "object",

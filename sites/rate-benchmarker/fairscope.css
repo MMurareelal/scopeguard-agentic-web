@@ -1,9 +1,9 @@
 /*
- * ScopeGuard Design System — v1
+ * Fairscope Design System — v1
  *
  * One stylesheet shared by Scope Desk, Rate Desk and Clause Guard. The source of truth is
- * packages/scopeguard-design/scopeguard.css; each site serves an identical copy as
- * ./scopeguard.css (tests/regressions.test.mjs checks the copies).
+ * packages/fairscope-design/fairscope.css; each site serves an identical copy as
+ * ./fairscope.css (tests/regressions.test.mjs checks the copies).
  *
  * Idea: a contract on a desk. Paper surfaces, ink text, hairline rules, a serif for
  * headings that reads like a document, tabular mono for every number and hash, and one

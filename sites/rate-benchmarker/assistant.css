@@ -1,11 +1,11 @@
 /*
- * ScopeGuard Design System — agent runtime theme
+ * Fairscope Design System — agent runtime theme
  *
  * Themes the official cognizant-ai-labs/agentic-web runtime (runtime/ui.js) with the
- * ScopeGuard tokens from scopeguard.css. Unlayered on purpose: the runtime injects
+ * Fairscope tokens from fairscope.css. Unlayered on purpose: the runtime injects
  * unlayered styles, and these overrides must win over them. Keeps every focus, contrast
  * and consent-card rule from the upstream templates/assistant.css.
- * Source of truth: packages/scopeguard-design/assistant.css (copied into each site).
+ * Source of truth: packages/fairscope-design/assistant.css (copied into each site).
  */
 .assistant-note {
   display: flex;

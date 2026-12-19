@@ -1,10 +1,10 @@
 {
-  "brand": "ScopeGuard Assistant",
+  "brand": "Fairscope Assistant",
   "networks": [
     {
-      "name": "scopeguard_desk",
-      "front_man": "scopeguard_assistant",
-      "hocon": "./scopeguard_desk.network.json",
+      "name": "fairscope_desk",
+      "front_man": "fairscope_assistant",
+      "hocon": "./fairscope_desk.network.json",
       "description": "Estimate freelance web/full-stack hours, check USD/INR fair fee bands, scan contract clauses for risk, and lock an approved Statement of Work.",
       "tags": [
         "agentified-website",
@@ -28,19 +28,19 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
-    "https://scopeguard-rate-benchmarker.vercel.app",
-    "https://scopeguard-clause-guard.vercel.app",
+    "https://fairscope-rate-benchmarker.vercel.app",
+    "https://fairscope-clause-guard.vercel.app",
     "https://zoupeng-ai.github.io"
   ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees on a consent card: ScopeGuard's Rate Desk and Clause Guard, and ContractLens, an independent contract auditor run by another team."
+    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees on a consent card: Fairscope's Rate Desk and Clause Guard, and ContractLens, an independent contract auditor run by another team."
   },
   "agent_mcp": {
-    "protocol": "scopeguard-agent-mcp/v1",
-    "network": "scopeguard_desk",
-    "front_man": "scopeguard_assistant",
+    "protocol": "fairscope-agent-mcp/v1",
+    "network": "fairscope_desk",
+    "front_man": "fairscope_assistant",
     "available": false,
     "reason": "This is a static bundle; a public MCP facade requires an application host."
   },
@@ -48,16 +48,16 @@
     "primary": "#38bdf8"
   },
   "linking": {
-    "protocol": "scopeguard-link/v1",
+    "protocol": "fairscope-link/v1",
     "exports": [
       {
-        "network": "scopeguard_desk",
-        "front_man": "scopeguard_assistant",
+        "network": "fairscope_desk",
+        "front_man": "fairscope_assistant",
         "aliases": [
-          "scopeguard_desk",
-          "scopeguard_assistant"
+          "fairscope_desk",
+          "fairscope_assistant"
         ],
-        "url": "scopeguard_desk"
+        "url": "fairscope_desk"
       }
     ],
     "imports": [],
