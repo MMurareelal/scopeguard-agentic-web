@@ -5,12 +5,15 @@
  * site's assistant can check a brief or a contract with Fairscope's rules.
  * Changes nothing, stores nothing, and keeps no copy of the text it is given.
  */
-import { analyzeScope } from "./rules/scope-rules.js";
+import { analyzeScope, MAX_ANSWERS, USD_TO_INR_LIMITS } from "./rules/scope-rules.js";
 import { scanContractClauses } from "./rules/clause-rules.js";
 import { buildCounterProposal } from "./rules/counter-proposal.js";
 import { MAX_SOW_CHARS, verifySow } from "./rules/sow-integrity.js";
+import { clauseFindings, scopeFindings, verdictFor } from "./rules/result-codes.js";
+import { compareFingerprints, fingerprintResult, hashResult } from "./rules/fingerprint.js";
 
 export const RULE_PACK_URL = new URL("./rules/default-web-dev.json", import.meta.url).href;
+export const RESULT_SCHEMA_URL = new URL("./rules/result-v1.schema.json", import.meta.url).href;
 export const PAGE_URL = new URL("./", import.meta.url).href;
 
 /** The longest brief and contract text accepted, to keep partner calls small. */
@@ -19,6 +22,9 @@ export const MAX_CONTRACT_CHARS = 20000;
 export const MAX_TITLE_CHARS = 120;
 
 const LEVELS = ["junior", "mid", "senior"];
+
+/** The actions whose results carry a fingerprint and can be replayed. */
+export const REPLAYABLE_ACTIONS = Object.freeze(["estimate_scope", "scan_contract", "draft_counter_proposal"]);
 
 /**
  * Fetch the published rule pack.
@@ -54,6 +60,213 @@ function checkText(value, label, max) {
 }
 
 /**
+ * The budget and exchange rate as the engine reads them: a budget only when it is a number
+ * above 0, and a rate only inside USD_TO_INR_LIMITS. Anything else is left out, which means
+ * "not given" (for the rate: the rule pack's default, which the rule pack hash covers).
+ * Left out, not null, because action arguments can't carry null.
+ */
+function moneyInputs(args) {
+  const money = {};
+  const budget = Number(args.budgetUsd);
+  if (args.budgetUsd !== undefined && args.budgetUsd !== null && args.budgetUsd !== "" && Number.isFinite(budget) && budget > 0) {
+    money.budgetUsd = budget;
+  }
+  const rate = Number(args.usdToInr);
+  if (args.usdToInr !== undefined && args.usdToInr !== null && args.usdToInr !== "" && Number.isFinite(rate)
+      && rate >= USD_TO_INR_LIMITS.min && rate <= USD_TO_INR_LIMITS.max) {
+    money.usdToInr = rate;
+  }
+  return money;
+}
+
+/** The longest question code or choice ID accepted in an answer. */
+const MAX_ANSWER_CHARS = 64;
+
+/**
+ * Answers to clarifying questions, as the engine reads them: {code, choice} pairs with
+ * two short strings, the first answer per code, sorted by code so the same answers in
+ * any order give the same fingerprint. Left out when there are none.
+ *
+ * :return: {answers} or {} when none are given; {reason} when they can't be read.
+ */
+function answerInputs(args) {
+  if (args.answers === undefined || args.answers === null) return {};
+  if (!Array.isArray(args.answers) || args.answers.length > MAX_ANSWERS) {
+    return { reason: `answers must be a list of at most ${MAX_ANSWERS} {code, choice} pairs.` };
+  }
+  const byCode = new Map();
+  for (const a of args.answers) {
+    const ok = a && typeof a.code === "string" && typeof a.choice === "string"
+      && a.code.length <= MAX_ANSWER_CHARS && a.choice.length <= MAX_ANSWER_CHARS;
+    if (!ok) {
+      return { reason: "Each answer needs a code (such as ASK_AUTH) and a choice from that question's options." };
+    }
+    const code = a.code.trim();
+    if (!byCode.has(code)) byCode.set(code, a.choice.trim());
+  }
+  const answers = [...byCode].sort(([x], [y]) => (x < y ? -1 : x > y ? 1 : 0)).map(([code, choice]) => ({ code, choice }));
+  return answers.length ? { answers } : {};
+}
+
+/** The answers argument, for every action that estimates a brief. */
+export const ANSWERS_SCHEMA = {
+  type: "array",
+  maxItems: MAX_ANSWERS,
+  description: "Answers to questions from an earlier result's missingInfo, to narrow the estimate: each {code, choice}.",
+  items: {
+    type: "object",
+    additionalProperties: false,
+    properties: {
+      code: { type: "string", maxLength: MAX_ANSWER_CHARS, description: "The question's code, such as ASK_AUTH." },
+      choice: { type: "string", maxLength: MAX_ANSWER_CHARS, description: "One of that question's option choices." },
+    },
+    required: ["code", "choice"],
+  },
+};
+
+/**
+ * Each replayable action's inputs, normalized to exactly what the engine uses: text
+ * trimmed, defaults filled in, and values the engine ignores set to null. Two calls whose
+ * normalized inputs are equal always give the same result, so the fingerprint hashes these.
+ * Each returns {inputs} or {reason} when the input is refused.
+ */
+const NORMALIZE = {
+  estimate_scope(args) {
+    const brief = checkText(args.brief, "project brief", MAX_BRIEF_CHARS);
+    if (brief.reason) return { reason: brief.reason };
+    if (args.level !== undefined && !LEVELS.includes(args.level)) {
+      return { reason: `level must be one of ${LEVELS.join(", ")}.` };
+    }
+    const answers = answerInputs(args);
+    if (answers.reason) return { reason: answers.reason };
+    return { inputs: { brief: brief.text, level: args.level || "mid", ...moneyInputs(args), ...answers } };
+  },
+  scan_contract(args) {
+    const contract = checkText(args.contractText, "contract text", MAX_CONTRACT_CHARS);
+    if (contract.reason) return { reason: contract.reason };
+    return { inputs: { contractText: contract.text } };
+  },
+  draft_counter_proposal(args) {
+    const scope = NORMALIZE.estimate_scope(args);
+    if (scope.reason) return scope;
+    let contractText = "";
+    if (args.contractText !== undefined && String(args.contractText).trim()) {
+      const contract = checkText(args.contractText, "contract text", MAX_CONTRACT_CHARS);
+      if (contract.reason) return { reason: contract.reason };
+      contractText = contract.text;
+    }
+    const title = typeof args.title === "string" ? args.title.trim().slice(0, MAX_TITLE_CHARS) : "";
+    return { inputs: { ...scope.inputs, contractText, title } };
+  },
+};
+
+/** Each replayable action, run on normalized inputs. Pure. */
+const RUN = {
+  estimate_scope(pack, inputs) {
+    const scope = analyzeScope(inputs.brief, inputs, pack);
+    const flags = scopeFindings(scope);
+    return {
+      ok: true,
+      rulePackId: scope.rulePackId,
+      experienceLevel: scope.experienceLevel,
+      verdict: verdictFor(flags),
+      flags,
+      detectedModules: scope.detectedModules.map((m) => ({
+        label: m.label,
+        hoursMin: m.hoursMin,
+        hoursMax: m.hoursMax,
+        answer: m.answer || null,
+        evidence: m.evidence || "",
+      })),
+      riskSignals: scope.riskSignals.map((s) => ({
+        label: s.label,
+        weight: s.weight,
+        evidence: s.evidence,
+        advice: s.advice,
+      })),
+      riskScore: scope.riskScore,
+      riskLevel: scope.riskLevel,
+      bufferMultiplier: scope.bufferMultiplier,
+      estimatedHours: scope.estimatedHours,
+      hourlyRateUsd: scope.hourlyRateUsd,
+      fairFeeUsd: scope.fairFeeUsd,
+      fairFeeInr: scope.fairFeeInr,
+      usdToInr: scope.usdToInr,
+      exchangeRate: scope.exchangeRate,
+      budgetUsd: scope.budgetUsd,
+      budgetStatus: scope.budgetStatus,
+      budgetAssessment: scope.budgetAssessment,
+      missingInfo: scope.missingInfo,
+      answered: scope.answered,
+      ignoredAnswers: scope.ignoredAnswers,
+      milestoneBasis: scope.milestoneBasis,
+      recommendedMilestones: scope.recommendedMilestones,
+      resultSchema: RESULT_SCHEMA_URL,
+      source: PAGE_URL,
+    };
+  },
+  scan_contract(pack, inputs) {
+    const clauses = scanContractClauses(inputs.contractText, pack);
+    const flags = clauseFindings(clauses);
+    return {
+      ok: true,
+      disclaimer: "Educational templates, not legal advice.",
+      ...clauses,
+      verdict: verdictFor(flags),
+      flags,
+      resultSchema: RESULT_SCHEMA_URL,
+      source: PAGE_URL,
+    };
+  },
+  draft_counter_proposal(pack, inputs) {
+    const clauses = inputs.contractText ? scanContractClauses(inputs.contractText, pack) : null;
+    const scope = analyzeScope(inputs.brief, inputs, pack);
+    const flags = [...scopeFindings(scope), ...(clauses ? clauseFindings(clauses) : [])];
+    return {
+      ...buildCounterProposal({ scope, clauses, title: inputs.title }),
+      verdict: verdictFor(flags),
+      flags,
+      resultSchema: RESULT_SCHEMA_URL,
+      source: PAGE_URL,
+    };
+  },
+};
+
+/**
+ * Run a replayable action without a fingerprint. Pure, so tests and the page can call it.
+ *
+ * :param action: One of REPLAYABLE_ACTIONS.
+ * :param pack: The rule pack object.
+ * :param args: The action's arguments.
+ * :return: {result, inputs}; result is {ok: false, reason} when the input is refused, and
+ *   inputs is then null.
+ */
+export function runAction(action, pack, args = {}) {
+  const normalized = NORMALIZE[action](args || {});
+  if (normalized.reason) {
+    return { result: { ok: false, reason: normalized.reason }, inputs: null };
+  }
+  return { result: RUN[action](pack, normalized.inputs), inputs: normalized.inputs };
+}
+
+/**
+ * Run a replayable action and add its fingerprint, as the shared actions do.
+ *
+ * :param action: One of REPLAYABLE_ACTIONS.
+ * :param pack: The rule pack object.
+ * :param args: The action's arguments.
+ * :return: A promise of the result, with "fingerprint" and "replayInputs" when it ran.
+ */
+export async function runWithFingerprint(action, pack, args = {}) {
+  const { result, inputs } = runAction(action, pack, args);
+  if (!result.ok) {
+    return result;
+  }
+  const fingerprint = await fingerprintResult({ action, inputs, rulePack: pack, result });
+  return { ...result, fingerprint, replayInputs: inputs };
+}
+
+/**
  * Estimate hours, a fair fee and milestones for a project brief. Pure, so tests can call it.
  *
  * :param pack: The rule pack object.
@@ -61,45 +274,7 @@ function checkText(value, label, max) {
  * :return: The estimate, or {ok: false, reason} when the input is refused.
  */
 export function estimateScope(pack, args = {}) {
-  const brief = checkText(args.brief, "project brief", MAX_BRIEF_CHARS);
-  if (brief.reason) {
-    return { ok: false, reason: brief.reason };
-  }
-  if (args.level !== undefined && !LEVELS.includes(args.level)) {
-    return { ok: false, reason: `level must be one of ${LEVELS.join(", ")}.` };
-  }
-  const scope = analyzeScope(brief.text, { level: args.level || "mid", budgetUsd: args.budgetUsd, usdToInr: args.usdToInr }, pack);
-  return {
-    ok: true,
-    rulePackId: scope.rulePackId,
-    experienceLevel: scope.experienceLevel,
-    detectedModules: scope.detectedModules.map((m) => ({
-      label: m.label,
-      hoursMin: m.hoursMin,
-      hoursMax: m.hoursMax,
-      evidence: m.evidence || "",
-    })),
-    riskSignals: scope.riskSignals.map((s) => ({
-      label: s.label,
-      weight: s.weight,
-      evidence: s.evidence,
-      advice: s.advice,
-    })),
-    riskScore: scope.riskScore,
-    riskLevel: scope.riskLevel,
-    bufferMultiplier: scope.bufferMultiplier,
-    estimatedHours: scope.estimatedHours,
-    hourlyRateUsd: scope.hourlyRateUsd,
-    fairFeeUsd: scope.fairFeeUsd,
-    fairFeeInr: scope.fairFeeInr,
-    usdToInr: scope.usdToInr,
-    exchangeRate: scope.exchangeRate,
-    budgetUsd: scope.budgetUsd,
-    budgetAssessment: scope.budgetAssessment,
-    milestoneBasis: scope.milestoneBasis,
-    recommendedMilestones: scope.recommendedMilestones,
-    source: PAGE_URL,
-  };
+  return runAction("estimate_scope", pack, args).result;
 }
 
 /**
@@ -110,16 +285,7 @@ export function estimateScope(pack, args = {}) {
  * :return: The scan, or {ok: false, reason} when the input is refused.
  */
 export function scanContract(pack, args = {}) {
-  const contract = checkText(args.contractText, "contract text", MAX_CONTRACT_CHARS);
-  if (contract.reason) {
-    return { ok: false, reason: contract.reason };
-  }
-  return {
-    ok: true,
-    disclaimer: "Educational templates, not legal advice.",
-    ...scanContractClauses(contract.text, pack),
-    source: PAGE_URL,
-  };
+  return runAction("scan_contract", pack, args).result;
 }
 
 /**
@@ -131,25 +297,67 @@ export function scanContract(pack, args = {}) {
  * :return: The counter-proposal, or {ok: false, reason} when the input is refused.
  */
 export function draftCounterProposal(pack, args = {}) {
-  const brief = checkText(args.brief, "project brief", MAX_BRIEF_CHARS);
-  if (brief.reason) {
-    return { ok: false, reason: brief.reason };
-  }
-  if (args.level !== undefined && !LEVELS.includes(args.level)) {
-    return { ok: false, reason: `level must be one of ${LEVELS.join(", ")}.` };
-  }
-  let clauses = null;
-  if (args.contractText !== undefined && String(args.contractText).trim()) {
-    const contract = checkText(args.contractText, "contract text", MAX_CONTRACT_CHARS);
-    if (contract.reason) {
-      return { ok: false, reason: contract.reason };
-    }
-    clauses = scanContractClauses(contract.text, pack);
-  }
-  const title = typeof args.title === "string" ? args.title.trim().slice(0, MAX_TITLE_CHARS) : "";
-  const scope = analyzeScope(brief.text, { level: args.level || "mid", budgetUsd: args.budgetUsd, usdToInr: args.usdToInr }, pack);
-  return { ...buildCounterProposal({ scope, clauses, title }), source: PAGE_URL };
+  return runAction("draft_counter_proposal", pack, args).result;
 }
+
+/**
+ * Run a result's inputs again and check the result is the same.
+ *
+ * In code, give the whole result as received: an edit to any of it then shows as
+ * result_differs. As a website action, give its fingerprint and replayInputs (action
+ * arguments must have fixed fields), and compare the returned result with the one shown.
+ *
+ * :param pack: The rule pack object this site serves now.
+ * :param args: action, plus either result (the whole result, with its fingerprint and
+ *   replayInputs) or fingerprint and inputs.
+ * :return: A promise of {ok, status, message, expected, actual, result}. status is
+ *   "reproduced", "result_differs", "inputs_differ", "rule_pack_differs" or
+ *   "engine_differs"; result is the freshly computed result for the inputs.
+ */
+export async function replayResult(pack, args = {}) {
+  const action = args.action;
+  if (!REPLAYABLE_ACTIONS.includes(action)) {
+    return { ok: false, reason: `action must be one of ${REPLAYABLE_ACTIONS.join(", ")}.` };
+  }
+  const given = args.result && typeof args.result === "object" ? args.result : null;
+  const kept = given ? given.fingerprint : args.fingerprint;
+  if (!kept || typeof kept !== "object") {
+    return { ok: false, reason: "Give the whole result as you received it, or its fingerprint and inputs." };
+  }
+  // With the whole result, hash what it says now, so an edit to it shows as result_differs.
+  const expected = given ? { ...kept, resultSha256: await hashResult(given) } : kept;
+  if (!/^[0-9a-f]{64}$/i.test(String(expected.resultSha256 || ""))) {
+    return { ok: false, reason: "The fingerprint has no resultSha256." };
+  }
+  const inputs = (given ? given.replayInputs : args.inputs) || args.inputs;
+  if (!inputs || typeof inputs !== "object") {
+    return { ok: false, reason: "Give the inputs: the result's replayInputs, unchanged." };
+  }
+  const run = await runWithFingerprint(action, pack, inputs);
+  if (!run.ok) {
+    return { ok: false, reason: `The inputs were refused: ${run.reason}` };
+  }
+  const status = compareFingerprints(expected, run.fingerprint);
+  const { fingerprint, replayInputs, ...result } = run;
+  return {
+    ok: true,
+    status,
+    message: given || status !== "reproduced" ? REPLAY_MESSAGES[status] : REPLAY_MESSAGES.reproduced_fingerprint,
+    expected,
+    actual: fingerprint,
+    result,
+    source: PAGE_URL,
+  };
+}
+
+const REPLAY_MESSAGES = {
+  reproduced: "Same engine, same rule pack, same inputs, same result: the result is exactly what Fairscope gives.",
+  reproduced_fingerprint: "The fingerprint matches these inputs. The result below is what Fairscope gives for them: compare it with the result you were shown, and treat any difference as an edit.",
+  result_differs: "Same engine, rule pack and inputs, but a different result: the result was edited after Fairscope gave it.",
+  inputs_differ: "These inputs are not the ones the fingerprint covers. Send the result's replayInputs unchanged.",
+  rule_pack_differs: "The rule pack has changed since this result was made, so it can't be reproduced here. Its rulePackSha256 names the pack it used.",
+  engine_differs: "The engine has a new version since this result was made, so it can't be reproduced here.",
+};
 
 /**
  * The read actions both the page and the bridge register. The bridge adds its own
@@ -164,7 +372,7 @@ export function serviceActions({ fromPage } = {}) {
     {
       name: "estimate_scope",
       description:
-        "Estimates a freelance web/full-stack project from the brief you give (not this page's fields): detected feature modules, scope-creep risk signals, hours, a likely fee with its USD/INR range, a verdict on the offered budget, and 40/30/30 milestones. Deterministic, changes nothing and keeps no copy. Leave out names, emails and other personal details.",
+        "Estimates a freelance web/full-stack project from the brief you give (not this page's fields): detected feature modules, scope-creep risk signals, hours, a likely fee with its USD/INR range, a verdict on the offered budget, and 40/30/30 milestones. missingInfo lists questions whose answers narrow the fee range, most useful first: ask the visitor, then call again with answers. Deterministic, changes nothing and keeps no copy. Every result has verdict (accept, negotiate or decline, with reasonCodes), flags with stable codes, and a fingerprint that replay_result can check. Leave out names, emails and other personal details.",
       effect: "read",
       inputSchema: {
         type: "object",
@@ -174,15 +382,16 @@ export function serviceActions({ fromPage } = {}) {
           level: { type: "string", enum: LEVELS, description: "The freelancer's experience tier. Default mid." },
           budgetUsd: { type: "number", minimum: 0, description: "The client's offered budget in USD, if known." },
           usdToInr: { type: "number", minimum: 1, maximum: 1000, description: "The USD to INR rate to use for INR figures. Default: the rule pack's." },
+          answers: ANSWERS_SCHEMA,
         },
         required: ["brief"],
       },
-      execute: async (args) => estimateScope(await loadRulePack(), args || {}),
+      execute: async (args) => runWithFingerprint("estimate_scope", await loadRulePack(), args || {}),
     },
     {
       name: "scan_contract",
       description:
-        "Scans the contract or SOW text you give (not this page's field) for risky clauses and missing protections, with the matching text, a plain-English explanation and a redline for each, and a 0-100 clause risk score. Deterministic, changes nothing and keeps no copy. Leave out names, emails and other personal details.",
+        "Scans the contract or SOW text you give (not this page's field) for risky clauses and missing protections, with the matching text, a plain-English explanation and a redline for each, and a 0-100 clause risk score. Deterministic, changes nothing and keeps no copy. Every result has verdict (accept, negotiate or decline, with reasonCodes), flags with stable codes, and a fingerprint that replay_result can check. Leave out names, emails and other personal details.",
       effect: "read",
       inputSchema: {
         type: "object",
@@ -192,12 +401,12 @@ export function serviceActions({ fromPage } = {}) {
         },
         required: ["contractText"],
       },
-      execute: async (args) => scanContract(await loadRulePack(), args || {}),
+      execute: async (args) => runWithFingerprint("scan_contract", await loadRulePack(), args || {}),
     },
     {
       name: "draft_counter_proposal",
       description:
-        "Drafts a ready-to-send reply to the client: a phased v1 offer that fits their budget, a revised quote with 40/30/30 milestones, scope clarifications, and contract redlines as a diff, plus the protections to add. Deterministic, changes nothing and keeps no copy. On Fairscope Scope Desk's own page, leave out brief to draft from the page's fields and show it there. From another site, give the brief. Leave out names, emails and other personal details.",
+        "Drafts a ready-to-send reply to the client: a phased v1 offer that fits their budget, a revised quote with 40/30/30 milestones, scope clarifications, and contract redlines as a diff, plus the protections to add. Deterministic, changes nothing and keeps no copy. Every result has verdict (accept, negotiate or decline, with reasonCodes), flags with stable codes, and a fingerprint that replay_result can check. On Fairscope Scope Desk's own page, leave out brief to draft from the page's fields and show it there. From another site, give the brief. Leave out names, emails and other personal details.",
       effect: "read",
       inputSchema: {
         type: "object",
@@ -209,6 +418,7 @@ export function serviceActions({ fromPage } = {}) {
           usdToInr: { type: "number", minimum: 1, maximum: 1000, description: "The USD to INR rate to use for INR figures. Default: the rule pack's." },
           contractText: { type: "string", description: "The contract or SOW clauses to redline, if any.", maxLength: MAX_CONTRACT_CHARS },
           title: { type: "string", description: "A short project title for the message.", maxLength: MAX_TITLE_CHARS },
+          answers: ANSWERS_SCHEMA,
         },
       },
       execute: async (args) => {
@@ -216,7 +426,7 @@ export function serviceActions({ fromPage } = {}) {
         if (!given.brief && fromPage) {
           return fromPage();
         }
-        return draftCounterProposal(await loadRulePack(), given);
+        return runWithFingerprint("draft_counter_proposal", await loadRulePack(), given);
       },
     },
     {
@@ -234,6 +444,49 @@ export function serviceActions({ fromPage } = {}) {
         required: ["sowText"],
       },
       execute: async (args) => verifySow(args?.sowText, args?.expectedCode),
+    },
+    {
+      name: "replay_result",
+      description:
+        "Checks a result from estimate_scope, scan_contract or draft_counter_proposal: runs its replayInputs again under this site's engine and rule pack and compares fingerprints. Reports reproduced, result_differs, inputs_differ, rule_pack_differs or engine_differs, and returns the freshly computed result: compare it with the one you were shown. Changes nothing and keeps no copy. A content hash anyone can recompute, not a signature.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          action: { type: "string", enum: [...REPLAYABLE_ACTIONS], description: "The action that gave the result." },
+          fingerprint: {
+            type: "object",
+            additionalProperties: false,
+            description: "The result's fingerprint, unchanged.",
+            properties: {
+              engineVersion: { type: "string", maxLength: 32 },
+              schemaVersion: { type: "integer", minimum: 1 },
+              rulePackId: { type: "string", maxLength: 120 },
+              rulePackSha256: { type: "string", minLength: 64, maxLength: 64 },
+              inputSha256: { type: "string", minLength: 64, maxLength: 64 },
+              resultSha256: { type: "string", minLength: 64, maxLength: 64 },
+            },
+            required: ["resultSha256"],
+          },
+          inputs: {
+            type: "object",
+            additionalProperties: false,
+            description: "The result's replayInputs, unchanged.",
+            properties: {
+              brief: { type: "string", maxLength: MAX_BRIEF_CHARS },
+              level: { type: "string", enum: LEVELS },
+              budgetUsd: { type: "number", minimum: 0 },
+              usdToInr: { type: "number", minimum: 1, maximum: 1000 },
+              contractText: { type: "string", maxLength: MAX_CONTRACT_CHARS },
+              title: { type: "string", maxLength: MAX_TITLE_CHARS },
+              answers: ANSWERS_SCHEMA,
+            },
+          },
+        },
+        required: ["action", "fingerprint", "inputs"],
+      },
+      execute: async (args) => replayResult(await loadRulePack(), args || {}),
     },
   ];
 }

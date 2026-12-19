@@ -13,7 +13,7 @@ It helps solo developers, freelancers, and clients catch **scope creep, under-pr
 
 ## Repository Layout
 
-- `packages/fairscope-rules/` — Zero-dependency, reusable ES module engine (`scope-rules.js`, `clause-rules.js`) + forkable JSON rule pack (`rule-packs/default-web-dev.json`).
+- `packages/fairscope-rules/` — Zero-dependency, reusable ES module engine (`scope-rules.js`, `clause-rules.js`, `result-codes.js`, `fingerprint.js`) + forkable JSON rule pack (`rule-packs/default-web-dev.json`) + the result schema (`result-v1.schema.json`).
 - `packages/fairscope-design/` — Shared design system (`fairscope.css`, `assistant.css`, `styleguide.html`); each site serves identical copies. See its README.
 - `sites/scope-desk/` — Main site (`fairscope_desk`): interactive brief/contract workspace, `website_*` actions (`site-actions.js`), confirmation-gated irreversible SOW export, and peer links.
 - `sites/rate-benchmarker/` — Peer 1 (`fairscope_rates`): closed leaf benchmark desk publishing 2026 USD/INR rate tiers and module hour ranges.
@@ -75,11 +75,32 @@ Each site shares read-only actions through its action bridge with every agent si
 
 | Site | Network URL | Shared reads |
 |---|---|---|
-| Scope Desk | `https://fairscope-scope-desk.vercel.app/fairscope_desk` | `estimate_scope` (brief, level, budgetUsd), `scan_contract` (contractText), `draft_counter_proposal` (brief, level, budgetUsd, contractText, title), `verify_sow` (sowText, expectedCode) |
+| Scope Desk | `https://fairscope-scope-desk.vercel.app/fairscope_desk` | `estimate_scope` (brief, level, budgetUsd, answers), `scan_contract` (contractText), `draft_counter_proposal` (brief, level, budgetUsd, contractText, title, answers), `verify_sow` (sowText, expectedCode), `replay_result` (action, fingerprint, inputs) |
 | Rate Desk | `https://fairscope-rate-benchmarker.vercel.app/fairscope_rates` | `get_rate_tiers` |
 | Clause Guard | `https://fairscope-clause-guard.vercel.app/fairscope_clauses` | `get_clause_catalog`, `scan_contract` (contractText) |
 
 Send briefs and clauses without names, emails or other personal details.
+
+### Typed results and replay
+
+`estimate_scope`, `scan_contract` and `draft_counter_proposal` return results that an agent can act on without reading prose. Clause Guard's `scan_contract` gives the same `verdict` and `flags`.
+
+- **`verdict`:** `recommendation` is `accept`, `negotiate` or `decline`, with the `reasonCodes` that decided it. `decline` means the offered budget is under 75% of the fair floor. `negotiate` means any other critical or warning flag.
+- **`flags`:** everything the rules flagged, each with a stable `code`, a `severity` (`critical`, `warning` or `info`), a message and the text that triggered it. Codes come from the rule pack's IDs: `BUDGET_LOWBALL`, `SCOPE_RISK_VAGUE_SCOPE`, `CLAUSE_PREMATURE_IP_TRANSFER`, `MISSING_CHANGE_ORDERS`, and so on.
+- **`fingerprint`:** the engine version, plus SHA-256 hashes of the rule pack, the inputs and the result. **`replayInputs`** are the inputs exactly as the engine used them.
+- **`replay_result`:** send it a result's `fingerprint` and `replayInputs`. It runs them again and reports `reproduced`, `result_differs`, `inputs_differ`, `rule_pack_differs` or `engine_differs`. It also returns the freshly computed result, so you can compare it with the one you were shown. In code, `replayResult` also takes the whole result and catches any edit to it.
+
+### Questions that narrow the price
+
+When a brief leaves a feature open, `estimate_scope` returns `missingInfo`: questions sorted by how much answering each one can narrow the fee range (`narrowsBandByUpToUsd`).
+
+- **`choose` questions** come from the rule pack: every feature module has a `clarify` question whose options split its hours, such as "How do users sign in, and how many roles are there?" for `ASK_AUTH`. Send the answer back as `answers: [{ "code": "ASK_AUTH", "choice": "email_one_role" }]`. The module then uses that option's hours, and the question leaves the list.
+- **`edit_brief` questions** come from vague wording, a rushed deadline or a brief with no known feature. Answer them by rewriting the brief.
+- The result lists the answers it applied in `answered`. Answers that matched no open question or option are listed in `ignoredAnswers`.
+
+Answers count as inputs, so they're part of the fingerprint, and `replay_result` takes them too. On Scope Desk, the audit report asks the same questions with a dropdown each, and the locked SOW records the answers under "Scope Assumptions".
+
+The shape is published as JSON Schema at `/rules/result-v1.schema.json` (source: `packages/fairscope-rules/result-v1.schema.json`). A fingerprint is a content hash anyone can recompute, not a signature: a site with no backend can't keep a signing key secret.
 
 ## License
 

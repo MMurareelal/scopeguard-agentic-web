@@ -184,6 +184,17 @@
       <div id="budget-alert" class="callout tone-warn hidden"></div>
 
       <div class="report-block">
+        <div class="report-block__head"><h3>Verdict for agents</h3><span id="verdict-badge" class="status-badge neutral">—</span></div>
+        <p id="verdict-summary" class="muted">Run an audit to see the verdict and reason codes an agent gets.</p>
+        <ul id="verdict-codes" class="chip-row" aria-label="Reason codes"></ul>
+      </div>
+
+      <div class="report-block">
+        <div class="report-block__head"><h3>Questions that narrow the price</h3><span id="questions-count" class="count"></span></div>
+        <ul id="questions-list" class="clean-list question-list"><li class="muted">Run an audit to see what to ask the client.</li></ul>
+      </div>
+
+      <div class="report-block">
         <div class="report-block__head"><h3>Detected feature modules</h3><span id="modules-count" class="count"></span></div>
         <ul id="modules-list" class="clean-list"><li class="muted">Run an audit to inspect detected modules.</li></ul>
       </div>

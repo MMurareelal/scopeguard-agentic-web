@@ -5,6 +5,7 @@
  * copy of any contract text it is given.
  */
 import { PROTECTION_CHECKS, scanContractClauses } from "./rules/clause-rules.js";
+import { clauseFindings, verdictFor } from "./rules/result-codes.js";
 
 export const RULE_PACK_URL = new URL("./rules/default-web-dev.json", import.meta.url).href;
 export const PAGE_URL = new URL("./", import.meta.url).href;
@@ -67,7 +68,10 @@ export function scanContract(pack, contractText) {
   if (text.length > MAX_CONTRACT_CHARS) {
     return { ok: false, reason: `The text is ${text.length} characters; the scan takes at most ${MAX_CONTRACT_CHARS}. Send the payment, IP, revision and termination clauses only.` };
   }
-  return { ok: true, disclaimer: DISCLAIMER, ...scanContractClauses(text, pack) };
+  const clauses = scanContractClauses(text, pack);
+  // The same reason codes and verdict as Scope Desk's scan_contract.
+  const flags = clauseFindings(clauses);
+  return { ok: true, disclaimer: DISCLAIMER, ...clauses, verdict: verdictFor(flags), flags };
 }
 
 /**
@@ -89,7 +93,7 @@ export function clauseActions() {
     {
       name: "scan_contract",
       description:
-        "Scans contract or SOW text for risky clauses and missing protections with Clause Guard's deterministic rules, and returns each finding with the matching text, explanation and redline, plus a 0-100 clause risk score. Changes nothing and keeps no copy of the text. Leave out names, emails, addresses and other personal details.",
+        "Scans contract or SOW text for risky clauses and missing protections with Clause Guard's deterministic rules, and returns each finding with the matching text, explanation and redline, plus a 0-100 clause risk score, a verdict (accept or negotiate, with reasonCodes) and flags with stable codes such as CLAUSE_PREMATURE_IP_TRANSFER. Changes nothing and keeps no copy of the text. Leave out names, emails, addresses and other personal details.",
       effect: "read",
       inputSchema: {
         type: "object",

@@ -5,7 +5,7 @@
  * called as `website_<name>`.
  */
 
-import { serviceActions } from "./scope-service.js";
+import { ANSWERS_SCHEMA, serviceActions } from "./scope-service.js";
 
 function requireApp() {
   if (!window.FairscopeApp) {
@@ -51,7 +51,7 @@ class SiteActions {
     return {
       name: "set_project_brief",
       description:
-        "Updates the visible project title, brief, experience tier, offered budget (USD), USD to INR rate, and/or contract text fields on this page. Reversible write.",
+        "Updates the visible project title, brief, experience tier, offered budget (USD), USD to INR rate, contract text and/or answers to the audit's questions on this page. answers replaces the page's answers; an empty list clears them. Reversible write.",
       effect: "write",
       inputSchema: {
         type: "object",
@@ -68,6 +68,7 @@ class SiteActions {
             description: "The visitor's USD to INR rate for INR quotes. 0 clears it and uses the rule pack default.",
           },
           contractText: { type: "string" },
+          answers: ANSWERS_SCHEMA,
         },
       },
       execute: (args) => requireApp().setProjectBrief(args || {}),

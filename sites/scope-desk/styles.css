@@ -191,3 +191,22 @@
 }
 .hero { padding-block: var(--space-8) var(--space-6); }
 .preset-row { grid-column: 1 / -1; }
+
+/* Verdict for agents: the reason codes as a wrapping row of chips */
+.chip-row {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.chip-row:empty { display: none; }
+.chip-row code { font-size: inherit; }
+
+/* Questions that narrow the price: one question per row, its choices in a select */
+.question-list .question {
+  display: grid;
+  gap: var(--space-2);
+}
+.question-list .question select { width: 100%; }

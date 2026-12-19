@@ -1,5 +1,6 @@
-import { analyzeScope, USD_TO_INR_LIMITS } from "./rules/scope-rules.js";
+import { analyzeScope, USD_TO_INR_LIMITS, questionCode } from "./rules/scope-rules.js";
 import { scanContractClauses } from "./rules/clause-rules.js";
+import { clauseFindings, scopeFindings, verdictFor } from "./rules/result-codes.js";
 import { buildCounterProposal } from "./rules/counter-proposal.js";
 import { sealSow, verifySow } from "./rules/sow-integrity.js";
 
@@ -30,6 +31,12 @@ let rulePack = null;
 let lastAudit = null;
 let lastProposal = null;
 let lastReceipt = null;
+/** The visitor's answers to the audit's questions: question code to choice. */
+let pageAnswers = new Map();
+
+function answersList() {
+  return [...pageAnswers].map(([code, choice]) => ({ code, choice }));
+}
 
 const el = (id) => document.getElementById(id);
 
@@ -67,6 +74,9 @@ function buildMarkdownSow(audit) {
     "## Included Modules",
     ...audit.scope.detectedModules.map((m) => `- ${m.label} (${m.hoursMin}–${m.hoursMax} hrs)`),
     "",
+    ...(audit.scope.answered.length
+      ? ["## Scope Assumptions", ...audit.scope.answered.map((a) => `- **${a.about}:** ${a.label}`), ""]
+      : []),
     "## Recommended Milestones",
     ...audit.scope.recommendedMilestones.map((m) => `- ${m.name} — ${m.sharePct}% (${fmtUsd(m.amountUsd)} ${milestoneBasisLabel(audit)})`),
     "",
@@ -90,12 +100,16 @@ export function runAuditFromInputs() {
   const usdToInr = el("usd-to-inr").value ? Number(el("usd-to-inr").value) : null;
   const contractText = el("contract-text").value;
 
-  const scope = analyzeScope(brief, { level, budgetUsd, usdToInr }, rulePack);
+  const scope = analyzeScope(brief, { level, budgetUsd, usdToInr, answers: answersList() }, rulePack);
   const clauses = scanContractClauses(contractText, rulePack);
   const combinedRisk = Math.min(100, Math.round(scope.riskScore * 0.5 + clauses.clauseRiskScore * 0.5));
   const combinedLevel = combinedRisk >= 50 ? "HIGH" : combinedRisk >= 25 ? "MEDIUM" : "LOW";
 
-  lastAudit = { title, brief, contractText, scope, clauses, combinedRisk, combinedLevel };
+  // The same reason codes and verdict the shared actions give other agents.
+  const flags = [...scopeFindings(scope), ...(contractText.trim() ? clauseFindings(clauses) : [])];
+  const verdict = verdictFor(flags);
+
+  lastAudit = { title, brief, contractText, scope, clauses, combinedRisk, combinedLevel, flags, verdict };
   renderAudit(lastAudit);
   return lastAudit;
 }
@@ -137,6 +151,87 @@ function setStat(id, value, sub) {
   el(id).replaceChildren(value, small);
 }
 
+const VERDICT_TONES = { accept: "low", negotiate: "medium", decline: "high" };
+
+/** Show the verdict and reason codes an agent would get for these inputs. */
+function renderVerdict(verdict) {
+  const badge = el("verdict-badge");
+  badge.textContent = verdict.recommendation.toUpperCase();
+  badge.className = `status-badge ${VERDICT_TONES[verdict.recommendation]}`;
+  el("verdict-summary").textContent = verdict.summary;
+  const codes = verdict.reasonCodes.map((code) => {
+    const chip = document.createElement("li");
+    chip.className = "chip";
+    const text = document.createElement("code");
+    text.textContent = code;
+    chip.append(text);
+    return chip;
+  });
+  el("verdict-codes").replaceChildren(...codes);
+}
+
+/**
+ * Show the questions that would tighten the estimate. Each feature with answer choices
+ * gets a select, answered or not, so an answer can be changed; questions answered by
+ * rewriting the brief are listed as text.
+ */
+function renderQuestions(scope) {
+  const open = new Map(scope.missingInfo.map((q) => [q.code, q]));
+  const packModules = new Map((rulePack.featureModules || []).map((m) => [m.id, m]));
+  const rows = [];
+  for (const mod of scope.detectedModules) {
+    const clarify = packModules.get(mod.id)?.clarify;
+    if (!clarify) continue;
+    const code = questionCode(mod.id);
+    rows.push({ code, about: mod.label, question: clarify.question, options: clarify.options, answer: mod.answer, gain: open.get(code)?.narrowsBandByUpToUsd ?? 0 });
+  }
+  rows.sort((a, b) => Number(Boolean(a.answer)) - Number(Boolean(b.answer)) || b.gain - a.gain);
+
+  const items = rows.map((row) => {
+    const li = document.createElement("li");
+    li.className = "question";
+    const label = document.createElement("label");
+    label.htmlFor = `answer-${row.code}`;
+    const strong = document.createElement("strong");
+    strong.textContent = row.about;
+    label.append(strong, ` — ${row.question}`);
+    const select = document.createElement("select");
+    select.id = `answer-${row.code}`;
+    select.dataset.code = row.code;
+    select.add(new Option("Not answered yet", ""));
+    for (const o of row.options) {
+      select.add(new Option(`${o.label} (${o.hoursMin}–${o.hoursMax} hrs)`, o.id));
+    }
+    select.value = row.answer?.choice || "";
+    const note = document.createElement("div");
+    note.className = "muted";
+    note.textContent = row.answer ? "Answered: the estimate uses this choice." : `Answering can narrow the fee range by up to ${fmtUsd(row.gain)}.`;
+    li.append(label, select, note);
+    return li;
+  });
+  for (const q of scope.missingInfo.filter((x) => x.kind === "edit_brief")) {
+    const li = document.createElement("li");
+    li.className = "question";
+    const strong = document.createElement("strong");
+    strong.textContent = q.about;
+    const note = document.createElement("div");
+    note.className = "muted";
+    note.textContent = q.narrowsBandByUpToUsd > 0
+      ? `Answer it in the brief. Removing this wording can narrow the range by up to ${fmtUsd(q.narrowsBandByUpToUsd)}.`
+      : "Answer it in the brief.";
+    li.append(strong, ` — ${q.question}`, note);
+    items.push(li);
+  }
+  el("questions-count").textContent = scope.missingInfo.length || "";
+  el("questions-list").replaceChildren(...items);
+  if (!items.length) {
+    const li = document.createElement("li");
+    li.className = "muted";
+    li.textContent = "Nothing to ask: no open questions for this brief.";
+    el("questions-list").replaceChildren(li);
+  }
+}
+
 function renderAudit(audit) {
   const badge = el("overall-badge");
   badge.textContent = `${audit.combinedLevel} RISK (${audit.combinedRisk}/100)`;
@@ -166,6 +261,9 @@ function renderAudit(audit) {
   } else {
     budgetAlert.classList.add("hidden");
   }
+
+  renderVerdict(audit.verdict);
+  renderQuestions(audit.scope);
 
   const modList = el("modules-list");
   modList.innerHTML = audit.scope.detectedModules.length
@@ -339,6 +437,7 @@ window.FairscopeApp = {
       budgetUsd: el("budget-usd").value ? Number(el("budget-usd").value) : null,
       usdToInr: el("usd-to-inr").value ? Number(el("usd-to-inr").value) : null,
       contractText: el("contract-text").value,
+      answers: answersList(),
       peerUrls: {
         rateBenchmarker: el("peer-rates-link").href,
         clauseGuard: el("peer-clauses-link").href,
@@ -347,7 +446,10 @@ window.FairscopeApp = {
       lastAudit
     };
   },
-  setProjectBrief({ title, brief, level, budgetUsd, usdToInr, contractText }) {
+  setProjectBrief({ title, brief, level, budgetUsd, usdToInr, contractText, answers }) {
+    if (Array.isArray(answers)) {
+      pageAnswers = new Map(answers.filter((a) => a && a.code && a.choice).map((a) => [String(a.code), String(a.choice)]));
+    }
     if (typeof title === "string") el("project-title").value = title;
     if (typeof brief === "string") el("project-brief").value = brief;
     if (typeof level === "string") el("experience-level").value = level;
@@ -396,12 +498,20 @@ async function init() {
   el("usd-to-inr").min = String(USD_TO_INR_LIMITS.min);
   el("usd-to-inr").max = String(USD_TO_INR_LIMITS.max);
 
+  el("questions-list").addEventListener("change", (event) => {
+    const code = event.target?.dataset?.code;
+    if (!code) return;
+    if (event.target.value) pageAnswers.set(code, event.target.value);
+    else pageAnswers.delete(code);
+    runAuditFromInputs();
+    el(`answer-${code}`)?.focus();
+  });
   el("preset-risky").addEventListener("click", () => {
-    window.FairscopeApp.setProjectBrief(PRESETS.risky);
+    window.FairscopeApp.setProjectBrief({ ...PRESETS.risky, answers: [] });
     runAuditFromInputs();
   });
   el("preset-clean").addEventListener("click", () => {
-    window.FairscopeApp.setProjectBrief(PRESETS.clean);
+    window.FairscopeApp.setProjectBrief({ ...PRESETS.clean, answers: [] });
     runAuditFromInputs();
   });
   el("run-audit").addEventListener("click", runAuditFromInputs);

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.0.0",
+  "schemaVersion": "1.1.0",
   "id": "web-dev-freelance-2026",
   "name": "Web & Full-Stack Freelance Benchmark Pack (2026)",
   "description": "Deterministic baseline hours, scope-creep risk multipliers, and USD/INR conversion benchmarks for solo web and full-stack projects. Fork and swap this JSON file to support design, video, mobile, or agency workflows.",
@@ -31,16 +31,16 @@
     "senior": { "min": 85, "max": 140 }
   },
   "featureModules": [
-    { "id": "landing_ui", "label": "Landing / Marketing UI", "keywords": ["landing", "marketing", "homepage", "portfolio", "responsive"], "hoursMin": 12, "hoursMax": 24 },
-    { "id": "auth", "label": "Auth & User Accounts", "keywords": ["auth", "login", "signup", "oauth", "sso", "roles", "rbac"], "hoursMin": 10, "hoursMax": 22 },
-    { "id": "payments", "label": "Payments & Billing", "keywords": ["stripe", "razorpay", "payment", "checkout", "subscription", "billing", "invoice"], "hoursMin": 16, "hoursMax": 36 },
-    { "id": "admin_dashboard", "label": "Admin Dashboard / CMS", "keywords": ["admin", "dashboard", "analytics", "cms", "panel", "moderation"], "hoursMin": 18, "hoursMax": 40 },
-    { "id": "api_integrations", "label": "3rd-Party API Integrations", "keywords": ["api", "webhook", "integration", "crm", "whatsapp", "slack", "zapier", "email"], "hoursMin": 10, "hoursMax": 26 },
-    { "id": "ai_features", "label": "AI / LLM Workflow", "keywords": ["ai", "llm", "agent", "rag", "chatbot", "voice", "openai", "gemini"], "hoursMin": 16, "hoursMax": 40 },
-    { "id": "database_crud", "label": "Database & Core CRUD", "keywords": ["database", "mongodb", "postgres", "supabase", "firebase", "crud", "backend"], "hoursMin": 14, "hoursMax": 30 },
-    { "id": "ecommerce", "label": "E-Commerce Catalog & Cart", "keywords": ["ecommerce", "e-commerce", "cart", "catalog", "inventory", "shopify", "store"], "hoursMin": 24, "hoursMax": 52 },
-    { "id": "realtime", "label": "Real-Time / Chat / Live Sync", "keywords": ["realtime", "real-time", "websocket", "chat", "notifications", "live"], "hoursMin": 16, "hoursMax": 34 },
-    { "id": "deployment_qa", "label": "Deployment, Testing & Handoff", "keywords": ["deploy", "vercel", "testing", "qa", "ci/cd", "launch"], "hoursMin": 8, "hoursMax": 16 }
+    { "id": "landing_ui", "label": "Landing / Marketing UI", "keywords": ["landing", "marketing", "homepage", "portfolio", "responsive"], "hoursMin": 12, "hoursMax": 24, "clarify": { "question": "How many pages, and is the design ready?", "options": [{"id": "one_page_design_ready", "label": "One page, design provided", "hoursMin": 12, "hoursMax": 15}, {"id": "few_pages", "label": "Up to 5 pages, light design work", "hoursMin": 15, "hoursMax": 19}, {"id": "custom_design", "label": "More pages, or a full custom design", "hoursMin": 19, "hoursMax": 24}] } },
+    { "id": "auth", "label": "Auth & User Accounts", "keywords": ["auth", "login", "signup", "oauth", "sso", "roles", "rbac"], "hoursMin": 10, "hoursMax": 22, "clarify": { "question": "How do users sign in, and how many roles are there?", "options": [{"id": "email_one_role", "label": "Email and password, one role", "hoursMin": 10, "hoursMax": 13}, {"id": "social_two_roles", "label": "Social or magic-link sign-in, up to 2 roles", "hoursMin": 13, "hoursMax": 17}, {"id": "sso_rbac", "label": "SSO, or custom roles and permissions", "hoursMin": 17, "hoursMax": 22}] } },
+    { "id": "payments", "label": "Payments & Billing", "keywords": ["stripe", "razorpay", "payment", "checkout", "subscription", "billing", "invoice"], "hoursMin": 16, "hoursMax": 36, "clarify": { "question": "What kind of payments?", "options": [{"id": "one_time", "label": "One-time checkout on a hosted payment page", "hoursMin": 16, "hoursMax": 21}, {"id": "subscriptions", "label": "Subscriptions with plans and a customer portal", "hoursMin": 21, "hoursMax": 28}, {"id": "complex_billing", "label": "Usage-based billing, invoices, tax or several currencies", "hoursMin": 28, "hoursMax": 36}] } },
+    { "id": "admin_dashboard", "label": "Admin Dashboard / CMS", "keywords": ["admin", "dashboard", "analytics", "cms", "panel", "moderation"], "hoursMin": 18, "hoursMax": 40, "clarify": { "question": "What must the admin area do?", "options": [{"id": "crud_screens", "label": "Manage records on a few screens", "hoursMin": 18, "hoursMax": 24}, {"id": "analytics", "label": "Charts, filters and exports", "hoursMin": 24, "hoursMax": 31}, {"id": "full_cms", "label": "A full CMS with roles, moderation and workflows", "hoursMin": 31, "hoursMax": 40}] } },
+    { "id": "api_integrations", "label": "3rd-Party API Integrations", "keywords": ["api", "webhook", "integration", "crm", "whatsapp", "slack", "zapier", "email"], "hoursMin": 10, "hoursMax": 26, "clarify": { "question": "How many outside services, and are their APIs well documented?", "options": [{"id": "one_documented", "label": "One service with a documented API", "hoursMin": 10, "hoursMax": 14}, {"id": "two_three", "label": "Two or three services, or webhooks both ways", "hoursMin": 14, "hoursMax": 19}, {"id": "many_or_legacy", "label": "More than three, or poorly documented APIs", "hoursMin": 19, "hoursMax": 26}] } },
+    { "id": "ai_features", "label": "AI / LLM Workflow", "keywords": ["ai", "llm", "agent", "rag", "chatbot", "voice", "openai", "gemini"], "hoursMin": 16, "hoursMax": 40, "clarify": { "question": "What should the AI do?", "options": [{"id": "single_prompt", "label": "One prompt-based feature, such as summaries or drafting", "hoursMin": 16, "hoursMax": 22}, {"id": "chatbot_docs", "label": "A chatbot over the client's own documents", "hoursMin": 22, "hoursMax": 30}, {"id": "agents_voice", "label": "Agents that take actions, or voice", "hoursMin": 30, "hoursMax": 40}] } },
+    { "id": "database_crud", "label": "Database & Core CRUD", "keywords": ["database", "mongodb", "postgres", "supabase", "firebase", "crud", "backend"], "hoursMin": 14, "hoursMax": 30, "clarify": { "question": "How many kinds of records, and is there existing data to move?", "options": [{"id": "few_entities", "label": "Up to 5 kinds of records", "hoursMin": 14, "hoursMax": 19}, {"id": "medium", "label": "6 to 12 kinds of records", "hoursMin": 19, "hoursMax": 24}, {"id": "large_or_migration", "label": "More than 12, or migrating existing data", "hoursMin": 24, "hoursMax": 30}] } },
+    { "id": "ecommerce", "label": "E-Commerce Catalog & Cart", "keywords": ["ecommerce", "e-commerce", "cart", "catalog", "inventory", "shopify", "store"], "hoursMin": 24, "hoursMax": 52, "clarify": { "question": "How big is the catalog, and what's special about it?", "options": [{"id": "small_catalog", "label": "Under 50 products, no variants", "hoursMin": 24, "hoursMax": 32}, {"id": "variants", "label": "Variants, discounts and shipping rules", "hoursMin": 32, "hoursMax": 41}, {"id": "marketplace", "label": "Several sellers, or complex inventory", "hoursMin": 41, "hoursMax": 52}] } },
+    { "id": "realtime", "label": "Real-Time / Chat / Live Sync", "keywords": ["realtime", "real-time", "websocket", "chat", "notifications", "live"], "hoursMin": 16, "hoursMax": 34, "clarify": { "question": "What has to update live?", "options": [{"id": "notifications", "label": "Notifications only", "hoursMin": 16, "hoursMax": 21}, {"id": "chat", "label": "One-to-one or group chat", "hoursMin": 21, "hoursMax": 27}, {"id": "collaboration", "label": "Live collaboration or presence across many users", "hoursMin": 27, "hoursMax": 34}] } },
+    { "id": "deployment_qa", "label": "Deployment, Testing & Handoff", "keywords": ["deploy", "vercel", "testing", "qa", "ci/cd", "launch"], "hoursMin": 8, "hoursMax": 16, "clarify": { "question": "What testing and handoff does the client expect?", "options": [{"id": "basic", "label": "Deploy to one host, manual testing", "hoursMin": 8, "hoursMax": 10}, {"id": "automated", "label": "Automated tests and CI", "hoursMin": 10, "hoursMax": 13}, {"id": "full_handoff", "label": "Staging, CI, docs and a handover session", "hoursMin": 13, "hoursMax": 16}] } }
   ],
   "scopeRiskSignals": [
     {
@@ -48,7 +48,8 @@
       "label": "Open-ended / vague scope wording",
       "weight": 20,
       "patterns": ["etc\\.", "and more", "simple app", "just like uber", "just like amazon", "all features", "whatever is needed", "as needed"],
-      "advice": "Replace open-ended phrases with a numbered list of explicit deliverables and an out-of-scope section."
+      "advice": "Replace open-ended phrases with a numbered list of explicit deliverables and an out-of-scope section.",
+      "question": "Which features are in v1? List each one; anything not listed is out of scope."
     },
     {
       "id": "unlimited_revisions",
@@ -62,7 +63,8 @@
       "label": "Aggressive timeline / rush delivery",
       "weight": 15,
       "patterns": ["asap", "urgent", "this week", "in 3 days", "in 5 days", "overnight", "rush"],
-      "advice": "Add a 20–35% rush multiplier and lock design/API inputs before the clock starts."
+      "advice": "Add a 20–35% rush multiplier and lock design/API inputs before the clock starts.",
+      "question": "What is the real deadline, and can it move if designs or API access arrive late?"
     },
     {
       "id": "free_discovery",

@@ -25,6 +25,45 @@ export const MILESTONE_SPLIT = Object.freeze([
 /** A visitor-entered USD to INR rate outside this range is ignored as a typo. */
 export const USD_TO_INR_LIMITS = Object.freeze({ min: 1, max: 1000 });
 
+/** The most answers one estimate takes. */
+export const MAX_ANSWERS = 20;
+
+/** The question for a brief in which no known feature was found. */
+export const UNSCOPED_QUESTION = "What should v1 include? Name each feature, such as sign-in, payments or an admin area.";
+
+/**
+ * The code of a clarifying question: ASK_ and the rule pack ID in upper case, such as
+ * ASK_AUTH for the "auth" module or ASK_VAGUE_SCOPE for the "vague_scope" signal.
+ *
+ * :param id: The module or signal ID.
+ * :return: The code.
+ */
+export function questionCode(id) {
+  return "ASK_" + String(id).toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+}
+
+/**
+ * Read answers into a map of question code to choice ID, keeping the first answer to a
+ * question. Anything that isn't {code, choice} with two strings is skipped.
+ *
+ * :param answers: [{code, choice}], as an agent sends them.
+ * :return: Map of code to choice.
+ */
+function answerMap(answers) {
+  const map = new Map();
+  for (const a of Array.isArray(answers) ? answers.slice(0, MAX_ANSWERS) : []) {
+    if (a && typeof a.code === "string" && typeof a.choice === "string" && !map.has(a.code)) {
+      map.set(a.code, a.choice);
+    }
+  }
+  return map;
+}
+
+/** The buffer multiplier for a risk score. */
+function bufferFor(riskScore) {
+  return BUFFER_RULES.find((rule) => riskScore >= rule.minRiskScore).multiplier;
+}
+
 /**
  * Pick the USD to INR rate: the visitor's when it is a sensible number, else the rule
  * pack's default, with where it came from and how current it is.
@@ -58,15 +97,27 @@ export function analyzeScope(briefText, options = {}, rulePack) {
   const exchangeRate = resolveExchangeRate(options.usdToInr, rulePack);
   const usdToInr = exchangeRate.usdToInr;
 
+  // Answers to clarifying questions narrow a module's hours to the chosen option's range.
+  const answers = answerMap(options.answers);
+  const usedCodes = new Set();
+  const answered = [];
+
   const detectedModules = [];
   for (const mod of rulePack.featureModules || []) {
     const matchedKeywords = findAllTerms(text, mod.keywords);
     if (matchedKeywords.length > 0) {
+      const code = questionCode(mod.id);
+      const option = mod.clarify?.options?.find((o) => o.id === answers.get(code));
+      if (option) {
+        usedCodes.add(code);
+        answered.push({ code, about: mod.label, question: mod.clarify.question, choice: option.id, label: option.label });
+      }
       detectedModules.push({
         id: mod.id,
         label: mod.label,
-        hoursMin: mod.hoursMin,
-        hoursMax: mod.hoursMax,
+        hoursMin: option ? option.hoursMin : mod.hoursMin,
+        hoursMax: option ? option.hoursMax : mod.hoursMax,
+        answer: option ? { choice: option.id, label: option.label } : null,
         matchedKeywords,
         evidence: findMatch(text, matchedKeywords)?.snippet ?? ""
       });
@@ -104,7 +155,7 @@ export function analyzeScope(briefText, options = {}, rulePack) {
 
   // Buffer multiplier for high risk/ambiguity
   const riskScore = Math.min(100, riskSignals.reduce((acc, s) => acc + s.weight, 0));
-  const bufferMultiplier = BUFFER_RULES.find((rule) => riskScore >= rule.minRiskScore).multiplier;
+  const bufferMultiplier = bufferFor(riskScore);
 
   const hoursMin = Math.round(baseHoursMin * bufferMultiplier);
   const hoursMax = Math.round(baseHoursMax * bufferMultiplier);
@@ -123,7 +174,11 @@ export function analyzeScope(briefText, options = {}, rulePack) {
   const feeInrLikely = Math.round(feeUsdLikely * usdToInr);
 
   let budgetAssessment = "No target budget entered.";
+  // A stable code for the same verdict, so an agent can branch on it instead of the prose.
+  let budgetStatus = "none";
   if (budgetUsd !== null && feeUsdMin > 0) {
+    budgetStatus =
+      budgetUsd < feeUsdMin * 0.75 ? "lowball" : budgetUsd < feeUsdMin ? "tight" : budgetUsd <= feeUsdMax ? "fair" : "above";
     if (budgetUsd < feeUsdMin * 0.75) {
       budgetAssessment = `Under-scoped / lowball alert: $${budgetUsd.toLocaleString("en-US")} is significantly below the $${feeUsdMin.toLocaleString("en-US")}–$${feeUsdMax.toLocaleString("en-US")} deterministic estimate.`;
     } else if (budgetUsd < feeUsdMin) {
@@ -134,6 +189,11 @@ export function analyzeScope(briefText, options = {}, rulePack) {
       budgetAssessment = `Healthy margin: $${budgetUsd.toLocaleString("en-US")} is above the $${feeUsdMax.toLocaleString("en-US")} ceiling — ideal for adding polish, QA, or a 30-day warranty.`;
     }
   }
+
+  const missingInfo = missingInfoFor({ detectedModules, riskSignals, riskScore, bufferMultiplier, baseHoursMin, baseHoursMax, rateMid, rulePack });
+  const ignoredAnswers = [...answers]
+    .filter(([code]) => !usedCodes.has(code))
+    .map(([code, choice]) => ({ code, choice }));
 
   // Milestones follow the agreed budget when it is fair or better, else the likely fee,
   // so a lowball budget never gets split into lowball milestones.
@@ -158,6 +218,10 @@ export function analyzeScope(briefText, options = {}, rulePack) {
     riskSignals,
     budgetUsd,
     budgetAssessment,
+    budgetStatus,
+    missingInfo,
+    answered,
+    ignoredAnswers,
     milestoneBasisUsd,
     milestoneBasis,
     recommendedMilestones: MILESTONE_SPLIT.map((m) => ({
@@ -166,4 +230,68 @@ export function analyzeScope(briefText, options = {}, rulePack) {
       amountUsd: Math.round(milestoneBasisUsd * (m.sharePct / 100))
     }))
   };
+}
+
+/**
+ * The questions whose answers would make the estimate tighter, most useful first.
+ *
+ * A module question ("choose") lists options that split the module's hours; answering it
+ * with estimate_scope's answers narrows the fee range by up to narrowsBandByUpToUsd. A
+ * brief question ("edit_brief") is answered by rewriting the brief: once its wording is
+ * gone, the risk buffer may drop. Its narrowsBandByUpToUsd is what dropping it would take
+ * off the range, which is 0 when other signals keep the buffer where it is.
+ *
+ * :return: [{code, kind, about, question, options, narrowsBandByUpToUsd}].
+ */
+function missingInfoFor({ detectedModules, riskSignals, riskScore, bufferMultiplier, baseHoursMin, baseHoursMax, rateMid, rulePack }) {
+  const usd = (hours) => Math.round(hours * bufferMultiplier * rateMid);
+  const questions = [];
+  const packModules = new Map((rulePack.featureModules || []).map((m) => [m.id, m]));
+
+  for (const mod of detectedModules) {
+    if (mod.id === "general_mvp") {
+      questions.push({
+        code: questionCode("general_mvp"),
+        kind: "edit_brief",
+        about: mod.label,
+        question: UNSCOPED_QUESTION,
+        options: [],
+        narrowsBandByUpToUsd: usd(mod.hoursMax - mod.hoursMin)
+      });
+      continue;
+    }
+    const clarify = packModules.get(mod.id)?.clarify;
+    if (mod.answer || !clarify?.options?.length) continue;
+    const narrowest = Math.min(...clarify.options.map((o) => o.hoursMax - o.hoursMin));
+    questions.push({
+      code: questionCode(mod.id),
+      kind: "choose",
+      about: mod.label,
+      question: clarify.question,
+      options: clarify.options.map((o) => ({
+        choice: o.id,
+        label: o.label,
+        hoursMin: o.hoursMin,
+        hoursMax: o.hoursMax
+      })),
+      narrowsBandByUpToUsd: usd(mod.hoursMax - mod.hoursMin - narrowest)
+    });
+  }
+
+  const packSignals = new Map((rulePack.scopeRiskSignals || []).map((sig) => [sig.id, sig]));
+  for (const signal of riskSignals) {
+    const question = packSignals.get(signal.id)?.question;
+    if (!question) continue;
+    const lowerBuffer = bufferFor(Math.min(100, riskScore - signal.weight));
+    questions.push({
+      code: questionCode(signal.id),
+      kind: "edit_brief",
+      about: signal.label,
+      question,
+      options: [],
+      narrowsBandByUpToUsd: Math.round((baseHoursMax - baseHoursMin) * (bufferMultiplier - lowerBuffer) * rateMid)
+    });
+  }
+
+  return questions.sort((a, b) => b.narrowsBandByUpToUsd - a.narrowsBandByUpToUsd || a.code.localeCompare(b.code));
 }

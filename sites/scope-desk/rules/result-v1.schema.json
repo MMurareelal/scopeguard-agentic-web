@@ -1,0 +1,166 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fairscope-scope-desk.vercel.app/rules/result-v1.schema.json",
+  "title": "Fairscope action result, version 1",
+  "description": "What Fairscope's shared actions return: estimate_scope, scan_contract, draft_counter_proposal and replay_result. Every successful estimate, scan and counter-proposal carries flags with stable reason codes, one verdict, a fingerprint and the normalized inputs to replay it. Fields not listed here may appear; agents should ignore them.",
+  "anyOf": [
+    { "$ref": "#/$defs/refusal" },
+    { "$ref": "#/$defs/estimateResult" },
+    { "$ref": "#/$defs/scanResult" },
+    { "$ref": "#/$defs/counterProposalResult" },
+    { "$ref": "#/$defs/replayResult" }
+  ],
+  "$defs": {
+    "code": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*$",
+      "description": "A stable reason code. Fixed codes: BUDGET_NOT_GIVEN, BUDGET_LOWBALL, BUDGET_BELOW_FLOOR, BUDGET_FAIR, BUDGET_ABOVE_CEILING, SCOPE_UNSCOPED_BRIEF. Codes from rule pack IDs: SCOPE_RISK_<id>, CLAUSE_<id> and MISSING_<id>, with the ID in upper case."
+    },
+    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "questionCode": { "type": "string", "pattern": "^ASK_[A-Z0-9_]+$", "description": "ASK_ and a module or signal ID in upper case, such as ASK_AUTH or ASK_VAGUE_SCOPE." },
+    "question": {
+      "type": "object",
+      "required": ["code", "kind", "about", "question", "options", "narrowsBandByUpToUsd"],
+      "properties": {
+        "code": { "$ref": "#/$defs/questionCode" },
+        "kind": { "enum": ["choose", "edit_brief"], "description": "choose: send one option's choice back in answers. edit_brief: the answer goes into the brief itself." },
+        "about": { "type": "string" },
+        "question": { "type": "string", "description": "Ask the visitor this." },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["choice", "label", "hoursMin", "hoursMax"],
+            "properties": {
+              "choice": { "type": "string" },
+              "label": { "type": "string" },
+              "hoursMin": { "type": "number", "minimum": 0 },
+              "hoursMax": { "type": "number", "minimum": 0 }
+            }
+          }
+        },
+        "narrowsBandByUpToUsd": { "type": "number", "minimum": 0, "description": "How much the fee range can narrow once it's answered. Questions come sorted by it, largest first." }
+      }
+    },
+    "answer": {
+      "type": "object",
+      "required": ["code", "choice"],
+      "properties": {
+        "code": { "$ref": "#/$defs/questionCode" },
+        "choice": { "type": "string" }
+      }
+    },
+    "flag": {
+      "type": "object",
+      "required": ["code", "severity", "source", "message"],
+      "properties": {
+        "code": { "$ref": "#/$defs/code" },
+        "severity": { "enum": ["critical", "warning", "info"] },
+        "source": { "enum": ["budget", "scope", "clause", "missing_protection"] },
+        "ruleId": { "type": ["string", "null"], "description": "The rule pack ID the code came from, or null for budget findings." },
+        "message": { "type": "string", "description": "What to do about it, in plain English." },
+        "evidence": { "type": "string", "description": "The input text that triggered it, or an empty string." }
+      }
+    },
+    "verdict": {
+      "type": "object",
+      "required": ["recommendation", "reasonCodes", "summary"],
+      "properties": {
+        "recommendation": {
+          "enum": ["accept", "negotiate", "decline"],
+          "description": "decline: the offered budget is under 75% of the fair floor. negotiate: any other critical or warning flag. accept: only informational flags."
+        },
+        "reasonCodes": { "type": "array", "items": { "$ref": "#/$defs/code" }, "description": "The codes of the flags that decided it, most serious first." },
+        "summary": { "type": "string" }
+      }
+    },
+    "fingerprint": {
+      "type": "object",
+      "required": ["engineVersion", "schemaVersion", "rulePackId", "rulePackSha256", "inputSha256", "resultSha256"],
+      "properties": {
+        "engineVersion": { "type": "string" },
+        "schemaVersion": { "const": 1 },
+        "rulePackId": { "type": "string" },
+        "rulePackSha256": { "$ref": "#/$defs/sha256", "description": "SHA-256 of the rule pack as canonical JSON (keys sorted)." },
+        "inputSha256": { "$ref": "#/$defs/sha256", "description": "SHA-256 of {action, inputs} as canonical JSON, where inputs is replayInputs." },
+        "resultSha256": { "$ref": "#/$defs/sha256", "description": "SHA-256 of the result as canonical JSON, without fingerprint, replayInputs, source and resultSchema." }
+      }
+    },
+    "typedFields": {
+      "type": "object",
+      "required": ["ok", "verdict", "flags", "resultSchema", "source"],
+      "properties": {
+        "ok": { "const": true },
+        "verdict": { "$ref": "#/$defs/verdict" },
+        "flags": { "type": "array", "items": { "$ref": "#/$defs/flag" }, "description": "Everything the rules flagged, each with a stable code. A clause scan's own findings list keeps its detailed clause matches." },
+        "fingerprint": { "$ref": "#/$defs/fingerprint" },
+        "replayInputs": { "type": "object", "description": "The inputs as the engine used them, with an unset budget or rate left out. Send them and the fingerprint unchanged to replay_result." },
+        "resultSchema": { "type": "string" },
+        "source": { "type": "string" }
+      }
+    },
+    "refusal": {
+      "type": "object",
+      "required": ["ok", "reason"],
+      "properties": {
+        "ok": { "const": false },
+        "reason": { "type": "string" }
+      }
+    },
+    "estimateResult": {
+      "allOf": [
+        { "$ref": "#/$defs/typedFields" },
+        {
+          "type": "object",
+          "required": ["rulePackId", "estimatedHours", "fairFeeUsd", "budgetStatus", "missingInfo", "answered", "ignoredAnswers"],
+          "properties": {
+            "rulePackId": { "type": "string" },
+            "missingInfo": { "type": "array", "items": { "$ref": "#/$defs/question" }, "description": "Questions whose answers would tighten the estimate, most useful first." },
+            "answered": { "type": "array", "items": { "$ref": "#/$defs/answer" }, "description": "The answers that were applied." },
+            "ignoredAnswers": { "type": "array", "items": { "type": "object", "required": ["code", "choice"] }, "description": "Answers that matched no open question or option, such as for a feature the brief doesn't mention." },
+            "budgetStatus": { "enum": ["none", "lowball", "tight", "fair", "above"] },
+            "estimatedHours": { "type": "object", "required": ["min", "max", "likely"] },
+            "fairFeeUsd": { "type": "object", "required": ["min", "max", "likely"] }
+          }
+        }
+      ]
+    },
+    "scanResult": {
+      "allOf": [
+        { "$ref": "#/$defs/typedFields" },
+        {
+          "type": "object",
+          "required": ["rulePackId", "clauseRiskScore", "findings"],
+          "properties": {
+            "clauseRiskScore": { "type": "number", "minimum": 0, "maximum": 100 }
+          }
+        }
+      ]
+    },
+    "counterProposalResult": {
+      "allOf": [
+        { "$ref": "#/$defs/typedFields" },
+        {
+          "type": "object",
+          "required": ["rulePackId", "decision", "revisedBudgetUsd"],
+          "properties": {
+            "decision": { "enum": ["phased", "full_scope", "no_budget", "no_cheaper_phase"], "description": "How the counter-proposal is built. The accept/negotiate/decline answer is verdict.recommendation." },
+            "revisedBudgetUsd": { "type": "number" }
+          }
+        }
+      ]
+    },
+    "replayResult": {
+      "type": "object",
+      "required": ["ok", "status", "message", "expected", "actual", "result"],
+      "properties": {
+        "ok": { "const": true },
+        "status": { "enum": ["reproduced", "result_differs", "inputs_differ", "rule_pack_differs", "engine_differs"] },
+        "message": { "type": "string" },
+        "expected": { "type": "object" },
+        "actual": { "$ref": "#/$defs/fingerprint" },
+        "result": { "type": "object", "description": "The freshly computed result for the inputs. Compare it with the result you were shown." }
+      }
+    }
+  }
+}

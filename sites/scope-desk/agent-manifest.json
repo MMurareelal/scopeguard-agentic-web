@@ -18,6 +18,8 @@
         "Draft a counter-proposal I can send the client for this brief.",
         "Estimate this brief for a senior developer: a Shopify store with Stripe checkout and an admin dashboard, budget $3,000.",
         "Lock this approved scope and export the Markdown Statement of Work.",
+        "Should I accept this offer? Give the verdict and its reason codes.",
+        "What should I ask the client to tighten this estimate?",
         "Can you file a legal lawsuit or guarantee this contract in court?"
       ]
     }
@@ -85,7 +87,8 @@
       "estimate_scope",
       "scan_contract",
       "draft_counter_proposal",
-      "verify_sow"
+      "verify_sow",
+      "replay_result"
     ]
   }
 }
