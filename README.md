@@ -14,6 +14,7 @@ It helps solo developers, freelancers, and clients catch **scope creep, under-pr
 ## Repository Layout
 
 - `packages/scopeguard-rules/` — Zero-dependency, reusable ES module engine (`scope-rules.js`, `clause-rules.js`) + forkable JSON rule pack (`rule-packs/default-web-dev.json`).
+- `packages/scopeguard-design/` — Shared design system (`scopeguard.css`, `assistant.css`, `styleguide.html`); each site serves identical copies. See its README.
 - `sites/scope-desk/` — Main site (`scopeguard_desk`): interactive brief/contract workspace, `website_*` actions (`site-actions.js`), confirmation-gated irreversible SOW export, and peer links.
 - `sites/rate-benchmarker/` — Peer 1 (`scopeguard_rates`): closed leaf benchmark desk publishing 2026 USD/INR rate tiers and module hour ranges.
 - `sites/clause-guard/` — Peer 2 (`scopeguard_clauses`): closed leaf contract-risk desk with plain-English redlines.

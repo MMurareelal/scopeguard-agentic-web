@@ -1,35 +1,68 @@
-/* Assistant layout — adapted from cognizant-ai-labs/agentic-web templates/assistant.css
-   for ScopeGuard's dark theme while preserving all focus, contrast, and consent-card rules. */
-.assistant { margin-top: 24px; }
-.assistant-note { font-size: 0.85rem; color: var(--muted, #93a4c7); margin: 8px 0; }
-#assistant-status { font-size: 0.88rem; color: var(--accent, #38bdf8); margin: 8px 0 12px; }
+/*
+ * ScopeGuard Design System — agent runtime theme
+ *
+ * Themes the official cognizant-ai-labs/agentic-web runtime (runtime/ui.js) with the
+ * ScopeGuard tokens from scopeguard.css. Unlayered on purpose: the runtime injects
+ * unlayered styles, and these overrides must win over them. Keeps every focus, contrast
+ * and consent-card rule from the upstream templates/assistant.css.
+ * Source of truth: packages/scopeguard-design/assistant.css (copied into each site).
+ */
+.assistant-note {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-sunken);
+  border: 1px solid var(--color-border);
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  margin: 0 0 var(--space-3);
+}
+.assistant-note svg { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--color-accent); }
+
+#assistant-status {
+  font-size: var(--text-sm);
+  color: var(--color-text-muted);
+  margin: 0 0 var(--space-3);
+}
+#assistant-status:empty { display: none; }
 
 #agent-app {
-  --ns-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --ns-bg: #0b1020;
-  --ns-fg: #e8eefc;
-  --ns-primary: #0369a1;
-  --ns-accent: #0369a1;
-  --ns-border: #253459;
-  --ns-panelbg: #131b31;
-  --ns-msgbg: #18233e;
-  --ns-muted: #93a4c7;
+  --ns-font: var(--font-sans);
+  --ns-bg: var(--color-canvas);
+  --ns-fg: var(--color-text);
+  --ns-primary: var(--color-accent);
+  --ns-accent: var(--color-accent);
+  --ns-border: var(--color-border);
+  --ns-panelbg: var(--color-surface);
+  --ns-msgbg: var(--color-sunken);
+  --ns-muted: var(--color-text-muted);
+  --ns-user-bg: var(--color-accent);
+  --ns-user-fg: var(--color-on-accent);
+  --ns-header-bg: var(--color-surface);
+  --ns-header-fg: var(--color-text);
+  --ns-radius: var(--radius-md);
 }
 
 .assistant-panels {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 240px;
-  gap: 16px;
-  margin-top: 16px;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
 }
 
 /* Set the height once the runtime has mounted the chat, so a failed load leaves no empty box. */
-#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 640px; }
-#agent-app .ns-chat { background: var(--ns-bg); border-radius: 10px; }
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 620px; }
+#agent-app .ns-chat {
+  background: var(--ns-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
 
 /* Undo site-wide form rules on the runtime's own controls. */
 #agent-app input[type="checkbox"],
-#agent-app input[type="radio"] { width: auto; }
+#agent-app input[type="radio"] { width: auto; min-height: 0; }
 #agent-app .ns-header { flex-wrap: wrap; }
 #agent-app .ns-settings-body label { margin: 4px 0; font-weight: 400; }
 #agent-app .ns-w-label { font-family: inherit; }
@@ -44,9 +77,9 @@
 #agent-app .ns-modal-close:hover { background: transparent; }
 #agent-app .ns-w-choice:disabled:hover { background: #fafbfc; }
 
-/* Dark-theme overrides for hardcoded white surfaces inside runtime/ui.js. */
+/* Surfaces that runtime/ui.js paints white: follow the theme instead. */
 #agent-app .ns-anode {
-  background: var(--ns-msgbg);
+  background: var(--ns-panelbg);
   color: var(--ns-fg);
   border-color: var(--ns-border);
 }
@@ -61,7 +94,7 @@
   border: 1px solid var(--ns-border);
 }
 
-/* Keep partner consent cards high-contrast on dark backgrounds. */
+/* Partner consent cards stay high-contrast in both themes. */
 #agent-app .ns-consent { background: #fffbeb; color: #1f2328; }
 #agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
 #agent-app .ns-msg { overflow-wrap: break-word; }
@@ -69,39 +102,46 @@
 #agent-app .ns-consent-actions button { white-space: nowrap; }
 
 /* Confirmation dialogs appended to <body> by site.js and the runtime. */
-body > dialog h2 { margin: 0 0 12px; font: 700 1.25em system-ui, sans-serif; }
+body > dialog h2 { margin: 0 0 12px; font: 600 var(--text-xl) var(--font-serif); }
 body > dialog button { margin-right: 8px; }
 
 .assistant-review {
-  max-width: 640px;
-  width: 85%;
+  width: min(640px, calc(100vw - 2rem));
   max-height: 85vh;
   overflow: auto;
-  background: var(--panel, #131b31);
-  color: var(--text, #e8eefc);
-  border: 1px solid var(--border, #253459);
-  border-radius: 12px;
-  padding: 24px;
-  font: 15px system-ui, sans-serif;
+  overscroll-behavior: contain;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-float);
+  padding: var(--space-6);
+  font: var(--text-md) / var(--leading-normal) var(--font-sans);
+}
+.assistant-review::backdrop {
+  background: var(--color-scrim);
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 .assistant-review dl { display: grid; grid-template-columns: fit-content(40%) 1fr; gap: 4px 16px; margin: 12px 0; }
-.assistant-review dt { font-weight: 600; color: var(--muted, #93a4c7); }
+.assistant-review dt { font-weight: 600; color: var(--color-text-muted); }
 .assistant-review dd { margin: 0; overflow-wrap: anywhere; }
 .assistant-review details { margin: 12px 0; }
 .assistant-review pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 .assistant-review button {
-  padding: 8px 14px;
-  border-radius: 8px;
-  border: 1px solid transparent;
-  background: #0369a1;
-  color: #ffffff;
+  min-height: 2.5rem;
+  padding: 8px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
   font-weight: 600;
   cursor: pointer;
 }
 .assistant-review .assistant-decline {
   background: transparent;
   color: inherit;
-  border: 1px solid currentColor;
+  border: 1px solid var(--color-border-strong);
 }
 
 @media (max-width: 760px) {

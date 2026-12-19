@@ -99,21 +99,47 @@ function benchmarkNote(scope) {
   ];
 }
 
+/** Show a stat's main value with its range on a second, smaller line. */
+function setStat(id, value, sub) {
+  const small = document.createElement("span");
+  small.className = "stat__sub";
+  small.textContent = sub;
+  el(id).replaceChildren(value, small);
+}
+
 function renderAudit(audit) {
   const badge = el("overall-badge");
   badge.textContent = `${audit.combinedLevel} RISK (${audit.combinedRisk}/100)`;
   badge.className = `status-badge ${audit.combinedLevel.toLowerCase()}`;
 
+  const gauge = el("risk-gauge");
+  gauge.dataset.level = audit.combinedLevel.toLowerCase();
+  gauge.style.setProperty("--value", String(audit.combinedRisk));
+
   el("kpi-hours").textContent = `${audit.scope.estimatedHours.min}–${audit.scope.estimatedHours.max} hrs`;
-  el("kpi-fee-usd").textContent = `${fmtUsd(audit.scope.fairFeeUsd.likely)} (${fmtUsd(audit.scope.fairFeeUsd.min)}–${fmtUsd(audit.scope.fairFeeUsd.max)})`;
-  el("kpi-fee-inr").textContent = `${fmtInr(audit.scope.fairFeeInr.likely)} (${fmtInr(audit.scope.fairFeeInr.min)}–${fmtInr(audit.scope.fairFeeInr.max)})`;
-  el("kpi-risk").textContent = `${audit.combinedRisk}/100`;
+  setStat("kpi-fee-usd", fmtUsd(audit.scope.fairFeeUsd.likely), `${fmtUsd(audit.scope.fairFeeUsd.min)}–${fmtUsd(audit.scope.fairFeeUsd.max)}`);
+  setStat("kpi-fee-inr", fmtInr(audit.scope.fairFeeInr.likely), `${fmtInr(audit.scope.fairFeeInr.min)}–${fmtInr(audit.scope.fairFeeInr.max)}`);
+  const outOf = document.createElement("small");
+  outOf.textContent = "/100";
+  el("kpi-risk").replaceChildren(String(audit.combinedRisk), outOf);
+  el("modules-count").textContent = audit.scope.detectedModules.length || "";
+  el("scope-risks-count").textContent = audit.scope.riskSignals.length || "";
+  el("clause-count").textContent = audit.contractText.trim() ? audit.clauses.findings.length : "";
   el("benchmark-note").replaceChildren(...benchmarkNote(audit.scope));
 
   const budgetAlert = el("budget-alert");
   if (audit.scope.budgetUsd !== null) {
+    const fee = audit.scope.fairFeeUsd;
+    const budget = audit.scope.budgetUsd;
+    // Match the colour to the message: no brief to compare with, or a budget far above
+    // the ceiling ("Check this figure"), is a caution, not a healthy margin.
+    const tone =
+      fee.min <= 0 || budget > fee.max * 3 ? "warn"
+        : budget < fee.min * 0.75 ? "danger"
+        : budget < fee.min ? "warn"
+        : "ok";
     budgetAlert.textContent = audit.scope.budgetAssessment;
-    budgetAlert.classList.remove("hidden");
+    budgetAlert.className = `callout tone-${tone}`;
   } else {
     budgetAlert.classList.add("hidden");
   }
@@ -152,7 +178,7 @@ function renderAudit(audit) {
       .map(
         (f) => `
           <div class="finding-card ${f.severity}">
-            <strong>${escapeHtml(f.title)}</strong> (${f.severity.toUpperCase()})
+            <div class="finding-card__head"><strong>${escapeHtml(f.title)}</strong><span class="status-badge ${f.severity}">${f.severity}</span></div>
             <div>${escapeHtml(f.explanation)}</div>
             ${f.evidence ? `<div class="muted">Found in: “${escapeHtml(f.evidence)}”</div>` : ""}
             <div class="finding-redline">Suggested redline: ${escapeHtml(f.redline)}</div>

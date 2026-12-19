@@ -147,6 +147,21 @@ test("milestones follow a fair budget, and fall back to the likely fee for a low
 
 // --- Site copies stay in sync ------------------------------------------------------------
 
+test("every site copy of the design system matches packages/scopeguard-design", () => {
+  const pkg = path.join(root, "packages/scopeguard-design");
+  for (const site of ["scope-desk", "rate-benchmarker", "clause-guard"]) {
+    for (const file of ["scopeguard.css", "assistant.css"]) {
+      assert.equal(
+        fs.readFileSync(path.join(root, "sites", site, file), "utf8"),
+        fs.readFileSync(path.join(pkg, file), "utf8"),
+        `sites/${site}/${file} is out of date — copy it from packages/scopeguard-design/${file}`
+      );
+    }
+    const html = fs.readFileSync(path.join(root, "sites", site, "index.html"), "utf8");
+    assert.match(html, /<link rel="stylesheet" href="\.\/scopeguard\.css" \/>/, `${site} must load scopeguard.css`);
+  }
+});
+
 test("every site copy of the engine and rule pack matches packages/scopeguard-rules", () => {
   const pkg = path.join(root, "packages/scopeguard-rules");
   const pairs = [
