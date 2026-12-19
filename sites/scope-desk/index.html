@@ -239,6 +239,17 @@
         </div>
         <div data-ns-slot="settings"></div>
       </div>
+      <details class="mt-4" id="privacy-receipt-panel">
+        <summary class="muted">Cross-origin privacy &amp; consent receipt (allowlist previews &amp; session log)</summary>
+        <div class="mt-4">
+          <p class="muted">Sanitized outbound payloads (client names, raw briefs, budgets, and contract text are excluded):</p>
+          <pre id="privacy-rates-preview" class="redline-diff"></pre>
+          <pre id="privacy-clauses-preview" class="redline-diff mt-4"></pre>
+          <ul id="consent-log-list" class="clean-list mt-4">
+            <li class="muted">No cross-origin partner calls requested yet in this session.</li>
+          </ul>
+        </div>
+      </details>
     </section>
 
     <section class="card page-section counter-panel" id="counter-section" aria-labelledby="counter-heading">

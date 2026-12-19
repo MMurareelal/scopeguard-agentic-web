@@ -3,6 +3,7 @@ import { scanContractClauses } from "./rules/clause-rules.js";
 import { buildCounterProposal } from "./rules/counter-proposal.js";
 import { sealSow, verifySow } from "./rules/sow-integrity.js";
 import { buildSowMarkdown } from "./sow-document.js";
+import { buildSanitizedPeerPayload, redactSensitiveText } from "./rules/privacy-guard.js";
 
 const RULE_PACK_URL = "./rules/default-web-dev.json";
 
@@ -31,6 +32,7 @@ let rulePack = null;
 let lastAudit = null;
 let lastProposal = null;
 let lastReceipt = null;
+const consentLog = [];
 
 const el = (id) => document.getElementById(id);
 
@@ -184,7 +186,7 @@ function renderAudit(audit) {
             <div class="finding-card__head"><strong>${escapeHtml(f.title)}</strong><span class="status-badge ${f.severity}">${f.severity}</span></div>
             <div>${escapeHtml(f.explanation)}</div>
             ${f.evidence ? `<div class="muted">Found in: “${escapeHtml(f.evidence)}”</div>` : ""}
-            <div class="finding-redline">Suggested redline: ${escapeHtml(f.redline)}</div>
+            <div class="finding-redline">Suggested redline: ${escapeHtml(f.redline)} <button type="button" class="btn btn-secondary copy-redline-btn" data-copy-text="${escapeHtml(f.redline)}">Copy</button></div>
           </div>`
       )
       .join("");
@@ -200,6 +202,34 @@ function renderAudit(audit) {
 
   renderBriefFit(audit.scope);
   showRateWarning(audit.scope.exchangeRate.warning || "");
+  renderPrivacyPreviews(audit);
+}
+
+function renderPrivacyPreviews(audit) {
+  const ratesPre = el("privacy-rates-preview");
+  const clausesPre = el("privacy-clauses-preview");
+  if (ratesPre) {
+    ratesPre.textContent = JSON.stringify(buildSanitizedPeerPayload(audit, "scopeguard_rates"), null, 2);
+  }
+  if (clausesPre) {
+    clausesPre.textContent = JSON.stringify(buildSanitizedPeerPayload(audit, "scopeguard_clauses"), null, 2);
+  }
+}
+
+function renderConsentLog() {
+  const list = el("consent-log-list");
+  if (!list) return;
+  if (consentLog.length === 0) {
+    list.innerHTML = `<li class="muted">No cross-origin partner calls requested yet in this session.</li>`;
+    return;
+  }
+  list.innerHTML = consentLog
+    .map((entry) => {
+      const label = entry.decision === "approved" ? "APPROVED" : "DECLINED";
+      const snippet = entry.redactedRequest ? ` — <code>${escapeHtml(entry.redactedRequest)}</code>` : "";
+      return `<li><strong>${label}</strong> · <code>${escapeHtml(entry.peer)}</code> (${escapeHtml(entry.timestamp)})${snippet}</li>`;
+    })
+    .join("");
 }
 
 /**
@@ -469,6 +499,33 @@ window.ScopeGuardApp = {
   },
   verifySow(sowText, expectedCode) {
     return verifySow(sowText, expectedCode);
+  },
+  getPrivacyReceipt() {
+    return {
+      outboundMode: "allowlist-only",
+      clientTextSharedBytes: 0,
+      previews: lastAudit
+        ? {
+            scopeguard_rates: buildSanitizedPeerPayload(lastAudit, "scopeguard_rates"),
+            scopeguard_clauses: buildSanitizedPeerPayload(lastAudit, "scopeguard_clauses")
+          }
+        : null,
+      consentLog: [...consentLog]
+    };
+  },
+  recordConsentDecision({ peer, decision, request }) {
+    const redactedRequest = redactSensitiveText(
+      String(request || "").slice(0, 140),
+      [el("project-title")?.value || ""]
+    );
+    consentLog.unshift({
+      peer: String(peer || "partner"),
+      decision: decision === "approved" ? "approved" : "declined",
+      redactedRequest,
+      timestamp: new Date().toISOString()
+    });
+    renderConsentLog();
+    return consentLog[0];
   }
 };
 
@@ -549,6 +606,20 @@ async function init() {
     }
   });
   el("verify-btn").addEventListener("click", runVerify);
+
+  document.addEventListener("click", async (event) => {
+    const btn = event.target.closest(".copy-redline-btn[data-copy-text]");
+    if (!btn) return;
+    try {
+      await navigator.clipboard.writeText(btn.dataset.copyText || "");
+      btn.textContent = "Copied";
+      setTimeout(() => {
+        btn.textContent = "Copy";
+      }, 1500);
+    } catch {
+      btn.textContent = "Failed";
+    }
+  });
 
   // Load the risky preset on first visit so judges see live results immediately
   window.ScopeGuardApp.setProjectBrief(PRESETS.risky);

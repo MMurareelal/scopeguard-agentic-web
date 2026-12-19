@@ -109,6 +109,13 @@ export class AssistantMount {
     const answer = AssistantMount.defaultConsent(info);
     AssistantMount.focusConsentCard();
     const decision = await answer;
+    if (window.ScopeGuardApp?.recordConsentDecision) {
+      window.ScopeGuardApp.recordConsentDecision({
+        peer: info?.origin || info?.peer || info?.name || "partner",
+        decision: decision ? "approved" : "declined",
+        request: info?.request || info?.message || "",
+      });
+    }
     AssistantMount.keepFocusInChat();
     return decision;
   }
