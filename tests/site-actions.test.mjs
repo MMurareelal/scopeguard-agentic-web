@@ -168,3 +168,21 @@ test("Scope Desk calls ContractLens, another team's site, and links to it on the
   const html = fs.readFileSync(path.join(dir, "index.html"), "utf8");
   assert.match(html, /id="partner-contractlens-link" href="https:\/\/zoupeng-ai\.github\.io\/contractlens\/"/);
 });
+
+test("Scope Desk calls Counterparty Check, another team's site, and gives the assistant its link", () => {
+  const dir = path.join(root, "sites/scope-desk");
+  const network = JSON.parse(fs.readFileSync(path.join(dir, "scopeguard_desk.hocon"), "utf8"));
+  const url = "https://foxapis.com/agentic/counterparty_check";
+  assert.ok(network.tools[0].tools.includes(url));
+  assert.match(network.link_labels[url], /Counterparty Check/);
+  // The partner rules tell the assistant to give each partner's link from website_get_workspace_state.
+  const html = fs.readFileSync(path.join(dir, "index.html"), "utf8");
+  assert.match(html, /id="partner-counterparty-link" href="https:\/\/foxapis\.com\/agentic\/"/);
+  const app = fs.readFileSync(path.join(dir, "app.js"), "utf8");
+  assert.match(app, /counterpartyCheck: el\("partner-counterparty-link"\)\.href/);
+  // The assistant sends only the business name, lets the visitor pick, and adds no verdict.
+  const instructions = network.tools[0].instructions;
+  assert.match(instructions, /agentic_counterparty_check \(another team\), only the business name the visitor gives, no person's name/);
+  assert.match(instructions, /the visitor picks one/);
+  assert.match(instructions, /no verdict; add none/);
+});

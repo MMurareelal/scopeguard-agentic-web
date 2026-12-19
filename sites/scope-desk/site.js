@@ -7,7 +7,7 @@
  */
 export class AssistantMount {
   static GREETING =
-    "I can read your project brief, run deterministic scope & clause audits, draft a counter-proposal, get a second opinion on clauses from ContractLens or ask Rate Desk and Clause Guard (each with your permission), and lock a sealed Statement of Work.";
+    "I can read your project brief, run deterministic scope & clause audits, draft a counter-proposal, get a second opinion on clauses from ContractLens, look up your client's public records on Counterparty Check, or ask Rate Desk and Clause Guard (each with your permission), and lock a sealed Statement of Work.";
 
   static DIALOGS = {
     lock_approved_scope: {
@@ -42,7 +42,7 @@ export class AssistantMount {
       const needsKey = AssistantMount.needsKey(booted.engine);
       if (status) {
         status.textContent = needsKey
-          ? "Assistant ready — add your BYOK or Mozilla Otari key in AI model settings below to chat."
+          ? "Assistant ready — add your BYOK or Mozilla Otari key in AI model settings below to chat, or play the scripted no-key demo above."
           : "Assistant connected to this page.";
       }
       if (!needsKey) {
