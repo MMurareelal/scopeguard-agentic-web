@@ -3,7 +3,7 @@
  * Pure ES module: works in browsers and Node.js 22+ with zero dependencies.
  */
 
-import { findMatch, sentenceAround } from "./text-match.js";
+import { isNegated, sentenceAround, snippetAround, wholeWordRegex } from "./text-match.js";
 
 // A protection only counts when it is stated, not when it is negated ("no deposit").
 export const PROTECTION_CHECKS = [
@@ -27,9 +27,77 @@ export const PROTECTION_CHECKS = [
   }
 ];
 
+/**
+ * Tidy pasted contract text so wording copied from a PDF or a word processor still matches:
+ * curly apostrophes become straight, non-breaking spaces and runs of spaces become one
+ * space, and a line break inside a sentence (a PDF's hard wrap) becomes a space. A line
+ * break after sentence punctuation, before a list item or numbered clause, or at a blank
+ * line is kept, so it still ends the sentence.
+ *
+ * :param text: The contract text.
+ * :returns: The tidied text.
+ */
+export function normalizeContractText(text) {
+  return text
+    .replace(/[\u2018\u2019\u2032]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/\r\n?/g, "\n")
+    .replace(/[ \t\u00A0\u2007\u202F]+/g, " ")
+    .replace(/ ?\n ?/g, "\n")
+    .replace(/([^\n.;:!?])\n(?!\n|[-*•]|\d+(?:\.\d+)+\s|\d+[.)]\s|\(?[a-z]\)\s|\(?[ivx]+\)\s)/gi, "$1 ");
+}
+
+// Phrases with "no"/"not" that never negate what follows: "no later than 90 days". They
+// are masked, letter for letter, before the negation check, so indexes stay the same.
+const NON_NEGATING_RE = /\b(?:no|not) (?:later|less|fewer) than\b/gi;
+
+// A double negative states the thing: "will not start without a deposit", "work does not
+// begin until the deposit is paid". A plain negation word, then "without", "until" or
+// "unless", with no further negation after it.
+const DOUBLE_NEGATION_RE =
+  /(?:\b(?:not|no|never|cannot)\b|n't\b)[^]*?\b(?:without|until|unless)\b(?![^]*(?:\b(?:not|no|never|nor|cannot|excluding|except)\b|n't\b))/i;
+
+/**
+ * True when a clause match is negated, with contract wording in mind: "no later than" is
+ * not a negation, and a double negative ("not ... without") states the thing.
+ *
+ * :param masked: The contract text with non-negating phrases masked.
+ * :param index: The start index of the match.
+ * :param length: The length of the match.
+ * :returns: Whether the match is negated.
+ */
+function isClauseNegated(masked, index, length) {
+  if (!isNegated(masked, index, length)) return false;
+  const before = masked.slice(Math.max(0, index - 120), index);
+  const sentenceStart = Math.max(before.lastIndexOf(". "), before.lastIndexOf("\n"), before.lastIndexOf(";"));
+  return !DOUBLE_NEGATION_RE.test(sentenceStart >= 0 ? before.slice(sentenceStart + 1) : before);
+}
+
+/**
+ * Finds the first match of any pattern that is not negated.
+ *
+ * :param text: The normalized contract text.
+ * :param masked: The same text with non-negating phrases masked.
+ * :param patterns: Regex sources from the rule pack.
+ * :returns: `{ term, index, snippet }`, or null.
+ */
+function findClauseMatch(text, masked, patterns) {
+  for (const term of patterns || []) {
+    const re = wholeWordRegex(term, true);
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      if (!isClauseNegated(masked, m.index, m[0].length)) {
+        return { term, index: m.index, snippet: snippetAround(text, m.index, m[0].length) };
+      }
+      if (m[0].length === 0) re.lastIndex += 1;
+    }
+  }
+  return null;
+}
+
 export function scanContractClauses(contractText, rulePack) {
   if (!rulePack) throw new Error("rulePack is required");
-  const text = String(contractText || "").trim();
+  const text = typeof contractText === "string" ? normalizeContractText(contractText).trim() : "";
 
   if (!text) {
     return {
@@ -42,9 +110,10 @@ export function scanContractClauses(contractText, rulePack) {
     };
   }
 
+  const masked = text.replace(NON_NEGATING_RE, (phrase) => phrase.replace(/[a-z]/gi, "x"));
   const findings = [];
   for (const rule of rulePack.clauseRules || []) {
-    const matched = findMatch(text, rule.patterns, { isRegex: true });
+    const matched = findClauseMatch(text, masked, rule.patterns);
     if (matched) {
       findings.push({
         id: rule.id,
@@ -60,7 +129,7 @@ export function scanContractClauses(contractText, rulePack) {
     }
   }
 
-  const missingChecks = PROTECTION_CHECKS.filter((check) => !findMatch(text, check.patterns, { isRegex: true }));
+  const missingChecks = PROTECTION_CHECKS.filter((check) => !findClauseMatch(text, masked, check.patterns));
   const missingProtections = missingChecks.map((check) => check.message);
   const missingProtectionClauses = missingChecks.map((check) => ({ id: check.id, message: check.message, clause: check.clause }));
 
