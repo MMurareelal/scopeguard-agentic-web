@@ -51,7 +51,7 @@ class SiteActions {
     return {
       name: "set_project_brief",
       description:
-        "Updates the visible project title, brief, experience tier, offered budget (USD), and/or contract text fields on this page. Reversible write.",
+        "Updates the visible project title, brief, experience tier, offered budget (USD), USD to INR rate, and/or contract text fields on this page. Reversible write.",
       effect: "write",
       inputSchema: {
         type: "object",
@@ -61,6 +61,12 @@ class SiteActions {
           brief: { type: "string" },
           level: { type: "string", enum: ["junior", "mid", "senior"] },
           budgetUsd: { type: "number", minimum: 0 },
+          usdToInr: {
+            type: "number",
+            minimum: 0,
+            maximum: 1000,
+            description: "The visitor's USD to INR rate for INR quotes. 0 clears it and uses the rule pack default.",
+          },
           contractText: { type: "string" },
         },
       },

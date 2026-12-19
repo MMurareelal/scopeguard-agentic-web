@@ -31,6 +31,12 @@
         (<a href="./rules/default-web-dev.json">raw JSON</a>). ScopeGuard's own benchmark pack, not a live market quote.</p>
       <div id="rates-table-box" style="margin-top:14px;">Loading rule pack…</div>
     </section>
+    <section class="panel" style="margin-top:18px;" aria-labelledby="provenance-heading">
+      <h2 id="provenance-heading">Where These Numbers Come From</h2>
+      <p class="hint">Each kind of number, when it was set, how, and its sources. A number with no sources is an estimate.
+        To add a source, open a pull request that fills <code>provenance</code> in the rule pack.</p>
+      <div id="provenance-box" style="margin-top:10px;">Loading…</div>
+    </section>
   </main>
 
   <section class="container panel assistant" id="assistant" aria-labelledby="assistant-heading">
@@ -57,6 +63,52 @@
     import { loadRulePack, rateTiers } from "./rate-facts.js";
 
     const box = document.getElementById("rates-table-box");
+
+    function renderProvenance(prov) {
+      const sections = [
+        ["Hourly rate tiers", prov.rates],
+        ["Baseline hours per feature", prov.moduleHours],
+        ["USD → INR rate", prov.exchangeRate],
+      ];
+      const list = document.createElement("div");
+      for (const [label, section] of sections) {
+        const card = document.createElement("div");
+        card.className = `finding-card ${section.estimate ? "medium" : "low"}`;
+        const title = document.createElement("strong");
+        title.textContent = label;
+        const status = document.createElement("span");
+        status.className = "muted";
+        status.textContent = ` · ${section.estimate ? "Estimate, no published source" : "Sourced"}${section.asOf ? ` · as of ${section.asOf}` : ""}`;
+        const basis = document.createElement("div");
+        basis.textContent = section.basis;
+        card.append(title, status, basis);
+        if (section.sources.length) {
+          const ul = document.createElement("ul");
+          ul.className = "clean-list";
+          for (const src of section.sources) {
+            const li = document.createElement("li");
+            const url = typeof src.url === "string" && /^https:\/\//.test(src.url) ? src.url : null;
+            if (url) {
+              const a = document.createElement("a");
+              a.href = url;
+              a.rel = "noopener noreferrer";
+              a.textContent = src.title || url;
+              li.append(a);
+            } else {
+              li.textContent = src.title || "Untitled source";
+            }
+            if (src.accessed) li.append(` (accessed ${src.accessed})`);
+            ul.append(li);
+          }
+          card.append(ul);
+        }
+        list.append(card);
+      }
+      const updated = document.createElement("p");
+      updated.className = "muted";
+      updated.textContent = prov.updated ? `Rule pack last updated ${prov.updated}.` : "Rule pack update date not recorded.";
+      document.getElementById("provenance-box").replaceChildren(list, updated);
+    }
     const cell = (text) => {
       const td = document.createElement("td");
       td.textContent = text;
@@ -85,6 +137,7 @@
       }
       table.append(body);
       box.replaceChildren(tierLine, bufferLine, table);
+      renderProvenance(facts.provenance);
     } catch (error) {
       box.textContent = "The rule pack could not be loaded.";
       console.error(error);

@@ -63,6 +63,10 @@ Requires **Node.js 22+**.
 
 CI (`.github/workflows/ci.yml`) runs `npm test`, checks each site's `runtime/` against the pinned official runtime, and runs `build_network.mjs --check` on every push.
 
+## Where the numbers come from
+
+`packages/scopeguard-rules/rule-packs/default-web-dev.json` has a `provenance` block. For the hourly rates, the feature hours and the USD→INR rate it records when they were set (`asOf`), how (`basis`), and their `sources`, each `{ "title", "url", "accessed" }`. The pages show it, and any section with no sources is labelled an estimate. To cite a source, add it there and copy the pack into each site's `rules/` (the tests check the copies). Scope Desk also takes the visitor's own USD→INR rate.
+
 ## Use ScopeGuard from your own agent site
 
 Each site shares read-only actions through its action bridge with every agent site (`callerOrigins: ["*"]`). They run the public rule pack on the text you send, store nothing, and return nothing about other visitors. Add a site's network URL to your agent's `tools` and `allowed_peers`, and its assistant can call:

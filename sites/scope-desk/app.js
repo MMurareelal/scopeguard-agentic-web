@@ -1,4 +1,4 @@
-import { analyzeScope } from "./rules/scope-rules.js";
+import { analyzeScope, USD_TO_INR_LIMITS } from "./rules/scope-rules.js";
 import { scanContractClauses } from "./rules/clause-rules.js";
 import { buildCounterProposal } from "./rules/counter-proposal.js";
 import { sealSow, verifySow } from "./rules/sow-integrity.js";
@@ -61,6 +61,7 @@ function buildMarkdownSow(audit) {
     `- **Estimated Effort:** ${audit.scope.estimatedHours.min}–${audit.scope.estimatedHours.max} hrs`,
     `- **Likely Fee:** ${fmtUsd(audit.scope.fairFeeUsd.likely)} (${fmtInr(audit.scope.fairFeeInr.likely)})`,
     `- **Fair Fee Range:** ${fmtUsd(audit.scope.fairFeeUsd.min)}–${fmtUsd(audit.scope.fairFeeUsd.max)} (${fmtInr(audit.scope.fairFeeInr.min)}–${fmtInr(audit.scope.fairFeeInr.max)})`,
+    `- **Exchange Rate:** ${exchangeRateLabel(audit.scope.exchangeRate)}`,
     `- **Combined Risk Score:** ${audit.combinedRisk}/100 (${audit.combinedLevel})`,
     "",
     "## Included Modules",
@@ -86,9 +87,10 @@ export function runAuditFromInputs() {
   const brief = el("project-brief").value;
   const level = el("experience-level").value;
   const budgetUsd = el("budget-usd").value ? Number(el("budget-usd").value) : null;
+  const usdToInr = el("usd-to-inr").value ? Number(el("usd-to-inr").value) : null;
   const contractText = el("contract-text").value;
 
-  const scope = analyzeScope(brief, { level, budgetUsd }, rulePack);
+  const scope = analyzeScope(brief, { level, budgetUsd, usdToInr }, rulePack);
   const clauses = scanContractClauses(contractText, rulePack);
   const combinedRisk = Math.min(100, Math.round(scope.riskScore * 0.5 + clauses.clauseRiskScore * 0.5));
   const combinedLevel = combinedRisk >= 50 ? "HIGH" : combinedRisk >= 25 ? "MEDIUM" : "LOW";
@@ -96,6 +98,35 @@ export function runAuditFromInputs() {
   lastAudit = { title, brief, contractText, scope, clauses, combinedRisk, combinedLevel };
   renderAudit(lastAudit);
   return lastAudit;
+}
+
+const RATE_DESK_URL = "https://scopeguard-rate-benchmarker.vercel.app/";
+
+function exchangeRateLabel(fx) {
+  if (fx.source === "visitor") {
+    return `₹${fx.usdToInr} per USD (your rate)`;
+  }
+  const sources = rulePack?.provenance?.currency?.sources || [];
+  const sourced = sources.length ? `${sources.length} source${sources.length > 1 ? "s" : ""}` : "source not recorded";
+  return `₹${fx.usdToInr} per USD (rule pack default${fx.asOf ? `, set ${fx.asOf}` : ""}; ${sourced})`;
+}
+
+function provenanceLabel(section) {
+  if (!section) return "not recorded";
+  const sourced = Array.isArray(section.sources) && section.sources.length > 0;
+  return `${sourced ? `${section.sources.length} source${section.sources.length > 1 ? "s" : ""}` : "maintainers' estimate, no published source"}${section.asOf ? `, as of ${section.asOf}` : ""}`;
+}
+
+function benchmarkNote(scope) {
+  const prov = rulePack?.provenance || {};
+  const link = document.createElement("a");
+  link.href = RATE_DESK_URL;
+  link.textContent = "Rate Desk";
+  return [
+    `INR at ${exchangeRateLabel(scope.exchangeRate)}. Hourly rates: ${provenanceLabel(prov.hourlyRatesUsd)}. Feature hours: ${provenanceLabel(prov.featureModules)}. Details on the `,
+    link,
+    "."
+  ];
 }
 
 function renderAudit(audit) {
@@ -107,6 +138,7 @@ function renderAudit(audit) {
   el("kpi-fee-usd").textContent = `${fmtUsd(audit.scope.fairFeeUsd.likely)} (${fmtUsd(audit.scope.fairFeeUsd.min)}–${fmtUsd(audit.scope.fairFeeUsd.max)})`;
   el("kpi-fee-inr").textContent = `${fmtInr(audit.scope.fairFeeInr.likely)} (${fmtInr(audit.scope.fairFeeInr.min)}–${fmtInr(audit.scope.fairFeeInr.max)})`;
   el("kpi-risk").textContent = `${audit.combinedRisk}/100`;
+  el("benchmark-note").replaceChildren(...benchmarkNote(audit.scope));
 
   const budgetAlert = el("budget-alert");
   if (audit.scope.budgetUsd !== null) {
@@ -286,6 +318,7 @@ window.ScopeGuardApp = {
       brief: el("project-brief").value,
       level: el("experience-level").value,
       budgetUsd: el("budget-usd").value ? Number(el("budget-usd").value) : null,
+      usdToInr: el("usd-to-inr").value ? Number(el("usd-to-inr").value) : null,
       contractText: el("contract-text").value,
       peerUrls: {
         rateBenchmarker: el("peer-rates-link").href,
@@ -294,11 +327,13 @@ window.ScopeGuardApp = {
       lastAudit
     };
   },
-  setProjectBrief({ title, brief, level, budgetUsd, contractText }) {
+  setProjectBrief({ title, brief, level, budgetUsd, usdToInr, contractText }) {
     if (typeof title === "string") el("project-title").value = title;
     if (typeof brief === "string") el("project-brief").value = brief;
     if (typeof level === "string") el("experience-level").value = level;
     if (budgetUsd !== undefined && budgetUsd !== null) el("budget-usd").value = String(budgetUsd);
+    if (usdToInr === 0 || usdToInr === null) el("usd-to-inr").value = "";
+    else if (usdToInr !== undefined) el("usd-to-inr").value = String(usdToInr);
     if (typeof contractText === "string") el("contract-text").value = contractText;
     return this.getWorkspaceState();
   },
@@ -335,6 +370,11 @@ window.ScopeGuardApp = {
 async function init() {
   const res = await fetch(RULE_PACK_URL);
   rulePack = await res.json();
+  const fxDefault = rulePack.currency?.usdToInr;
+  const fxAsOf = rulePack.provenance?.currency?.asOf;
+  el("usd-to-inr").placeholder = `Default ${fxDefault}${fxAsOf ? ` (set ${fxAsOf})` : ""}`;
+  el("usd-to-inr").min = String(USD_TO_INR_LIMITS.min);
+  el("usd-to-inr").max = String(USD_TO_INR_LIMITS.max);
 
   el("preset-risky").addEventListener("click", () => {
     window.ScopeGuardApp.setProjectBrief(PRESETS.risky);

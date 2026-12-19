@@ -24,6 +24,32 @@ export async function loadRulePack() {
 }
 
 /**
+ * Say, for each kind of number, when it was set, how, and from which sources. A section
+ * with no sources is an estimate, and says so.
+ *
+ * :param pack: The rule pack object.
+ * :return: {updated, rates, moduleHours, exchangeRate}, each {asOf, basis, sources, estimate}.
+ */
+export function provenanceSummary(pack) {
+  const section = (key) => {
+    const p = pack.provenance?.[key] || {};
+    const sources = Array.isArray(p.sources) ? p.sources : [];
+    return {
+      asOf: p.asOf || null,
+      basis: p.basis || "Not recorded.",
+      sources,
+      estimate: sources.length === 0,
+    };
+  };
+  return {
+    updated: pack.provenance?.updated || null,
+    rates: section("hourlyRatesUsd"),
+    moduleHours: section("featureModules"),
+    exchangeRate: section("currency"),
+  };
+}
+
+/**
  * Build the rate-tier answer from a rule pack. Pure, so tests can call it.
  *
  * :param pack: The rule pack object.
@@ -57,6 +83,8 @@ export function rateTiers(pack) {
     })),
     effortBuffers: BUFFER_RULES.map((rule) => ({ ...rule })),
     milestoneSplit: MILESTONE_SPLIT.map((m) => ({ ...m })),
+    usdToInrAsOf: pack.provenance?.currency?.asOf || null,
+    provenance: provenanceSummary(pack),
     source: {
       page: PAGE_URL,
       rulePack: RULE_PACK_URL,
@@ -75,7 +103,7 @@ export function rateTiersAction() {
   return {
     name: "get_rate_tiers",
     description:
-      "Reads ScopeGuard's 2026 freelance web/full-stack benchmarks: junior, mid and senior hourly rate tiers in USD and INR, baseline hours per feature module, effort buffers by scope risk, the 40/30/30 milestone split, and the rule pack's source. Changes nothing. Call it before answering about rates, hours, buffers or milestones.",
+      "Reads ScopeGuard's 2026 freelance web/full-stack benchmarks: junior, mid and senior hourly rate tiers in USD and INR, baseline hours per feature module, effort buffers by scope risk, the 40/30/30 milestone split, and for each kind of number when it was set, how, and its sources (none means an estimate). Changes nothing. Call it before answering about rates, hours, buffers or milestones.",
     effect: "read",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     execute: async () => rateTiers(await loadRulePack()),

@@ -3,6 +3,25 @@
   "id": "web-dev-freelance-2026",
   "name": "Web & Full-Stack Freelance Benchmark Pack (2026)",
   "description": "Deterministic baseline hours, scope-creep risk multipliers, and USD/INR conversion benchmarks for solo web and full-stack projects. Fork and swap this JSON file to support design, video, mobile, or agency workflows.",
+  "provenance": {
+    "updated": "2026-12-19",
+    "note": "Each section says when its numbers were set, how, and from which sources. A section with no sources is an estimate: add sources as {\"title\", \"url\", \"accessed\"} when you have them.",
+    "hourlyRatesUsd": {
+      "asOf": "2026-12-19",
+      "basis": "ScopeGuard maintainers' estimate of 2026 hourly rates for solo web and full-stack freelancers. Not drawn from a published survey.",
+      "sources": []
+    },
+    "featureModules": {
+      "asOf": "2026-12-19",
+      "basis": "ScopeGuard maintainers' estimate of baseline hours per feature for a solo developer. Not drawn from a published study.",
+      "sources": []
+    },
+    "currency": {
+      "asOf": "2026-12-19",
+      "basis": "Default USD to INR rate set by ScopeGuard maintainers on this date; the market source was not recorded. Enter the day's rate on Scope Desk for a current INR quote.",
+      "sources": []
+    }
+  },
   "currency": {
     "usdToInr": 92.4
   },

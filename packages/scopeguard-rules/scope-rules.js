@@ -22,6 +22,32 @@ export const MILESTONE_SPLIT = Object.freeze([
   Object.freeze({ name: "Milestone 3: QA, Final Delivery & IP Transfer", sharePct: 30 })
 ]);
 
+/** A visitor-entered USD to INR rate outside this range is ignored as a typo. */
+export const USD_TO_INR_LIMITS = Object.freeze({ min: 1, max: 1000 });
+
+/**
+ * Pick the USD to INR rate: the visitor's when it is a sensible number, else the rule
+ * pack's default, with where it came from and how current it is.
+ *
+ * :param visitorRate: The rate the visitor entered, if any.
+ * :param rulePack: The rule pack.
+ * :return: {usdToInr, source: "visitor" | "rule_pack", asOf, basis}.
+ */
+export function resolveExchangeRate(visitorRate, rulePack) {
+  const n = Number(visitorRate);
+  if (visitorRate !== undefined && visitorRate !== null && visitorRate !== "" && Number.isFinite(n)
+      && n >= USD_TO_INR_LIMITS.min && n <= USD_TO_INR_LIMITS.max) {
+    return { usdToInr: n, source: "visitor", asOf: null, basis: "Entered by the visitor." };
+  }
+  const prov = rulePack.provenance?.currency || {};
+  return {
+    usdToInr: rulePack.currency?.usdToInr ?? 92.4,
+    source: "rule_pack",
+    asOf: prov.asOf || null,
+    basis: prov.basis || "Rule pack default; source not recorded."
+  };
+}
+
 export function analyzeScope(briefText, options = {}, rulePack) {
   if (!rulePack) throw new Error("rulePack is required");
   const text = String(briefText || "").trim();
@@ -29,7 +55,8 @@ export function analyzeScope(briefText, options = {}, rulePack) {
   const budgetUsd = Number.isFinite(Number(options.budgetUsd)) && Number(options.budgetUsd) > 0
     ? Number(options.budgetUsd)
     : null;
-  const usdToInr = rulePack.currency?.usdToInr ?? 92.4;
+  const exchangeRate = resolveExchangeRate(options.usdToInr, rulePack);
+  const usdToInr = exchangeRate.usdToInr;
 
   const detectedModules = [];
   for (const mod of rulePack.featureModules || []) {
@@ -118,6 +145,7 @@ export function analyzeScope(briefText, options = {}, rulePack) {
     rulePackId: rulePack.id,
     experienceLevel: level,
     usdToInr,
+    exchangeRate,
     detectedModules,
     baseHoursRange: { min: baseHoursMin, max: baseHoursMax },
     bufferMultiplier,

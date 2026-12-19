@@ -68,7 +68,7 @@ export function estimateScope(pack, args = {}) {
   if (args.level !== undefined && !LEVELS.includes(args.level)) {
     return { ok: false, reason: `level must be one of ${LEVELS.join(", ")}.` };
   }
-  const scope = analyzeScope(brief.text, { level: args.level || "mid", budgetUsd: args.budgetUsd }, pack);
+  const scope = analyzeScope(brief.text, { level: args.level || "mid", budgetUsd: args.budgetUsd, usdToInr: args.usdToInr }, pack);
   return {
     ok: true,
     rulePackId: scope.rulePackId,
@@ -93,6 +93,7 @@ export function estimateScope(pack, args = {}) {
     fairFeeUsd: scope.fairFeeUsd,
     fairFeeInr: scope.fairFeeInr,
     usdToInr: scope.usdToInr,
+    exchangeRate: scope.exchangeRate,
     budgetUsd: scope.budgetUsd,
     budgetAssessment: scope.budgetAssessment,
     milestoneBasis: scope.milestoneBasis,
@@ -146,7 +147,7 @@ export function draftCounterProposal(pack, args = {}) {
     clauses = scanContractClauses(contract.text, pack);
   }
   const title = typeof args.title === "string" ? args.title.trim().slice(0, MAX_TITLE_CHARS) : "";
-  const scope = analyzeScope(brief.text, { level: args.level || "mid", budgetUsd: args.budgetUsd }, pack);
+  const scope = analyzeScope(brief.text, { level: args.level || "mid", budgetUsd: args.budgetUsd, usdToInr: args.usdToInr }, pack);
   return { ...buildCounterProposal({ scope, clauses, title }), source: PAGE_URL };
 }
 
@@ -172,6 +173,7 @@ export function serviceActions({ fromPage } = {}) {
           brief: { type: "string", description: "What the client wants built, in plain words.", maxLength: MAX_BRIEF_CHARS },
           level: { type: "string", enum: LEVELS, description: "The freelancer's experience tier. Default mid." },
           budgetUsd: { type: "number", minimum: 0, description: "The client's offered budget in USD, if known." },
+          usdToInr: { type: "number", minimum: 1, maximum: 1000, description: "The USD to INR rate to use for INR figures. Default: the rule pack's." },
         },
         required: ["brief"],
       },
@@ -204,6 +206,7 @@ export function serviceActions({ fromPage } = {}) {
           brief: { type: "string", description: "What the client wants built. Leave out on Scope Desk's page to use its fields.", maxLength: MAX_BRIEF_CHARS },
           level: { type: "string", enum: LEVELS, description: "The freelancer's experience tier. Default mid." },
           budgetUsd: { type: "number", minimum: 0, description: "The client's offered budget in USD, if known." },
+          usdToInr: { type: "number", minimum: 1, maximum: 1000, description: "The USD to INR rate to use for INR figures. Default: the rule pack's." },
           contractText: { type: "string", description: "The contract or SOW clauses to redline, if any.", maxLength: MAX_CONTRACT_CHARS },
           title: { type: "string", description: "A short project title for the message.", maxLength: MAX_TITLE_CHARS },
         },

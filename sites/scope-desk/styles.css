@@ -267,3 +267,7 @@ input:focus, select:focus, textarea:focus {
 .callout.verify-bad { border-color: var(--danger); color: #fecaca; }
 .callout.verify-warn { border-color: var(--warn); }
 #verify-result:empty { display: none; }
+
+/* Benchmark provenance */
+.benchmark-note { margin: 10px 0 0; }
+.benchmark-note a { color: var(--accent); }
