@@ -43,3 +43,29 @@ jobs:
             node .agentic-web/skills/agentify-website/scripts/build_network.mjs \
               "sites/$1/$2.hocon" --manifest "sites/$1/agent-manifest.json" --check
           done
+
+  partners:
+    # Another team's site can change at any time, so check on every push that each partner
+    # Scope Desk calls still loads and still shares its reads with Scope Desk's origin.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check out cognizant-ai-labs/agentic-web
+        uses: actions/checkout@v4
+        with:
+          repository: cognizant-ai-labs/agentic-web
+          ref: b33d11b22326668f030ab7496083980b0b6fc5db
+          path: .agentic-web
+
+      - name: Partner sites accept calls from Scope Desk (official check_partner.mjs)
+        run: |
+          set -e
+          for partner in \
+            https://zoupeng-ai.github.io/contractlens/contractlens \
+            https://foxapis.com/agentic/counterparty_check; do
+            node .agentic-web/skills/agentify-website/scripts/check_partner.mjs "$partner" \
+              --origin https://scopeguard-scope-desk.vercel.app
+          done
