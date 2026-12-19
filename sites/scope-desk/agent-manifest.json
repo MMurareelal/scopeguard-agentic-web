@@ -26,8 +26,8 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
-    "http://localhost:8081",
-    "http://127.0.0.1:8082"
+    "https://scopeguard-rate-benchmarker.vercel.app",
+    "https://scopeguard-clause-guard.vercel.app"
   ],
   "peer_policy": {
     "mode": "closed",

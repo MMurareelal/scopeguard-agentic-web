@@ -3,6 +3,11 @@
 ## Tagline
 A 3-site Open Agentic Web mesh and zero-dependency rules engine that stops freelance scope creep, lowball budgets, and predatory contracts before you sign.
 
+## Live Demo URLs
+- **Scope Desk (`scopeguard_desk`):** https://scopeguard-scope-desk.vercel.app
+- **Peer 1 — Rate Benchmarker (`scopeguard_rates`):** https://scopeguard-rate-benchmarker.vercel.app
+- **Peer 2 — Clause Guard (`scopeguard_clauses`):** https://scopeguard-clause-guard.vercel.app
+
 ## Inspiration
 Freelancers and solo developers lose thousands of dollars every year to vague project briefs, unlimited revision traps, premature IP transfer, and Net 90 payment terms. Existing AI chatbots can give advice, but they hallucinate numbers and lock logic inside one proprietary backend. On the **Open Agentic Web**, pricing benchmarks, contract redlines, and project scoping can live as **three independent, auditable sites** running directly in the visitor's browser.
 

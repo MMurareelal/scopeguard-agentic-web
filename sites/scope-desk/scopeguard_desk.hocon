@@ -16,8 +16,8 @@
     "version": 1
   },
   "link_labels": {
-    "http://localhost:8081/scopeguard_rates": "ScopeGuard Rate Desk",
-    "http://127.0.0.1:8082/scopeguard_clauses": "ScopeGuard Clause Guard"
+    "https://scopeguard-rate-benchmarker.vercel.app/scopeguard_rates": "ScopeGuard Rate Desk",
+    "https://scopeguard-clause-guard.vercel.app/scopeguard_clauses": "ScopeGuard Clause Guard"
   },
   "commondefs": {
     "replacement_strings": {
@@ -51,8 +51,8 @@
         "website_set_project_brief",
         "website_run_scope_audit",
         "website_lock_approved_scope",
-        "http://localhost:8081/scopeguard_rates",
-        "http://127.0.0.1:8082/scopeguard_clauses"
+        "https://scopeguard-rate-benchmarker.vercel.app/scopeguard_rates",
+        "https://scopeguard-clause-guard.vercel.app/scopeguard_clauses"
       ]
     }
   ]
