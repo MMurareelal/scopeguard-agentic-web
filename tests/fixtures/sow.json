@@ -1,0 +1,29 @@
+{
+  "about": "Statement of Work lock, seal and verify (sealSow, verifySow and the shared verify_sow action). Each case seals the body below at a fixed time, changes the sealed file as its mutation says, and checks what verify reports. The kept code is the short code (or full hash) from the moment of locking, kept apart from the file. Mutations: none, editAbove (change text above the receipt), appendBelow (add text under the receipt), removeMarker, swapHash (put another hash in the receipt), crlf, trailingSpaces, bom, nfd (decompose accented letters), resealEdited (edit the text and seal it again), truncate (cut the receipt off), empty, oversize.",
+  "body": "# Statement of Work: SaaS Billing Portal v1\n\n## Scope\n- Landing / Marketing UI\n- Auth & User Accounts\n- Payments & Billing\n\n## Fee\n$3,900 in three milestones: 40% ($1,560), 30% ($1,170), 30% ($1,170).\n\n## Terms\nTwo revision rounds per milestone. Change orders in writing. Café opening date: 1 March.",
+  "lockedAt": "2026-12-19T10:00:00.000Z",
+  "rulePackId": "web-dev-freelance-2026",
+  "cases": [
+    { "id": "intact-no-code", "mutation": "none", "expect": { "ok": true, "status": "intact", "checkedAgainstKeptCode": false } },
+    { "id": "intact-short-code", "mutation": "none", "kept": "shortCode", "expect": { "ok": true, "status": "intact", "checkedAgainstKeptCode": true } },
+    { "id": "intact-code-no-dashes-upper", "mutation": "none", "kept": "shortCodeNoDashesUpper", "expect": { "ok": true, "status": "intact", "checkedAgainstKeptCode": true } },
+    { "id": "intact-code-with-spaces", "mutation": "none", "kept": "shortCodeSpaced", "expect": { "ok": true, "status": "intact", "checkedAgainstKeptCode": true } },
+    { "id": "intact-full-hash", "mutation": "none", "kept": "fullHash", "expect": { "ok": true, "status": "intact", "checkedAgainstKeptCode": true } },
+    { "id": "code-too-short", "mutation": "none", "kept": "eightHex", "expect": { "ok": false, "reason": "at least 12 hex digits" } },
+    { "id": "code-wrong", "mutation": "none", "kept": "wrongCode", "expect": { "ok": true, "status": "code_mismatch" } },
+    { "id": "code-longer-than-hash", "mutation": "none", "kept": "fullHashPlus", "expect": { "ok": true, "status": "code_mismatch" } },
+    { "id": "edited-one-character", "mutation": "editAbove", "kept": "shortCode", "expect": { "ok": true, "status": "edited" } },
+    { "id": "added-below-receipt", "mutation": "appendBelow", "kept": "shortCode", "expect": { "ok": true, "status": "edited", "message": "below the Integrity Receipt" } },
+    { "id": "no-receipt", "mutation": "removeMarker", "expect": { "ok": true, "status": "no_receipt" } },
+    { "id": "receipt-cut-off", "mutation": "truncate", "expect": { "ok": true, "status": "no_receipt" } },
+    { "id": "hash-swapped", "mutation": "swapHash", "expect": { "ok": true, "status": "edited" } },
+    { "id": "resealed-after-edit", "mutation": "resealEdited", "kept": "shortCode", "expect": { "ok": true, "status": "code_mismatch" }, "note": "The edited file matches its own new receipt, so only the kept code catches it." },
+    { "id": "resealed-no-code", "mutation": "resealEdited", "expect": { "ok": true, "status": "intact", "checkedAgainstKeptCode": false }, "note": "Without the kept code a reseal passes, and the message says to compare the code." },
+    { "id": "windows-line-endings", "mutation": "crlf", "kept": "shortCode", "expect": { "ok": true, "status": "intact" } },
+    { "id": "trailing-spaces", "mutation": "trailingSpaces", "kept": "shortCode", "expect": { "ok": true, "status": "intact" } },
+    { "id": "byte-order-mark", "mutation": "bom", "kept": "shortCode", "expect": { "ok": true, "status": "intact" } },
+    { "id": "unicode-decomposed", "mutation": "nfd", "kept": "shortCode", "expect": { "ok": true, "status": "intact" } },
+    { "id": "empty", "mutation": "empty", "expect": { "ok": false, "reason": "Give the SOW text" } },
+    { "id": "oversize", "mutation": "oversize", "expect": { "ok": false, "reason": "at most 50000" } }
+  ]
+}

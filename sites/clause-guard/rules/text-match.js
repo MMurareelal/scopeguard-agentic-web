@@ -47,20 +47,32 @@ const TRAILING_WINDOW_CHARS = 60;
 // "and", so the "not" still covers "chat".
 const NEGATION_GLOBAL_RE = new RegExp(NEGATION_RE.source, "gi");
 const NEW_CLAUSE_RE =
-  /\b(?:and|or|while|whereas|although|though)\s+(?:\S+\s+){0,3}?(?:shall|will|must|may|can|could|would|should|is|are|was|were|has|have|had|does|do|did|provides?|offers?|includes?|agrees?|retains?|owns?|pays?|receives?|gets?|grants?|keeps?|delivers?|supplies|supply|requires?|accepts?|gives?|needs?|wants?)\b(?!\S*\s*n't)/i;
+  /\b(?:and|or|while|whereas|although|though)\s+(?:\S+\s+){0,3}?(?:shall|will|must|may|can|could|would|should|is|are|was|were|has|have|had|does|do|did|provides?|offers?|includes?|agrees?|retains?|owns?|pays?|receives?|gets?|grants?|keeps?|delivers?|supplies|supply|requires?|accepts?|gives?|needs?|wants?|appl(?:y|ies))\b(?!\S*\s*n't)/i;
 
 /**
  * True when the last negation word in `window` is followed by a conjunction that opens a
  * new clause (a new subject and verb), so the negation does not reach past it.
  *
+ * The new clause's subject and verb may be part of the match itself: in "Work starts
+ * without a deposit, and Client owns all pre-existing tools" the match starts at "Client
+ * owns", so `ahead`, the matched text, is read too. The verb has to be inside the match:
+ * in "No penalties or liquidated damages apply" the match "liquidated damages" is the
+ * subject of a verb the negation still covers.
+ *
  * :param window: The few words just before a match.
+ * :param ahead: The matched text. Optional.
  * :returns: Whether the match sits in a new clause after the negation.
  */
-function startsNewClause(window) {
+function startsNewClause(window, ahead = "") {
   const last = [...window.matchAll(NEGATION_GLOBAL_RE)].pop();
   if (!last) return false;
   const tail = window.slice(last.index + last[0].length);
-  return NEW_CLAUSE_RE.test(tail) && !NEGATION_RE.test(tail);
+  if (NEGATION_RE.test(tail)) return false;
+  if (NEW_CLAUSE_RE.test(tail)) return true;
+  const joined = `${tail} ${ahead}`;
+  const clause = NEW_CLAUSE_RE.exec(joined);
+  // The conjunction must come before the match, and nothing up to the verb may negate it.
+  return Boolean(clause) && clause.index < tail.length && !NEGATION_RE.test(joined.slice(0, clause.index + clause[0].length));
 }
 
 /**
@@ -85,7 +97,7 @@ export function isNegated(text, index, length = 0) {
   const clause = contrast ? sentence.slice(contrast.index + contrast[0].length) : sentence;
   const words = clause.replace(/\bnot only\b/gi, " ").trim().split(/\s+/).filter(Boolean);
   const window = words.slice(-NEGATION_WINDOW_WORDS).join(" ");
-  if (NEGATION_RE.test(window) && !startsNewClause(window)) {
+  if (NEGATION_RE.test(window) && !startsNewClause(window, text.slice(index, index + length))) {
     return true;
   }
   if (length > 0) {
