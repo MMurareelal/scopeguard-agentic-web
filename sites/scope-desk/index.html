@@ -48,6 +48,7 @@
         and risky clauses, drafts your counter-proposal and seals the agreed SOW.
       </p>
       <div class="hero__meta cluster">
+        <a class="btn btn-sm btn-primary" href="#assistant-heading">Ask the assistant</a>
         <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Runs in your browser</span>
         <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>No API key for the audit</span>
         <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Open <code>default-web-dev.json</code> rule pack</span>
@@ -59,9 +60,9 @@
       <ol class="stepper">
         <li><a href="#brief-heading">Brief &amp; terms</a></li>
         <li><a href="#results-heading">Audit</a></li>
+        <li><a href="#assistant-heading">Assistant</a></li>
         <li><a href="#counter-heading">Counter-proposal</a></li>
         <li><a href="#verify-heading">Lock &amp; verify</a></li>
-        <li><a href="#assistant-heading">Assistant</a></li>
       </ol>
     </nav>
   </div>
@@ -207,10 +208,43 @@
   </main>
 
   <div class="container">
-    <section class="card page-section counter-panel" id="counter-section" aria-labelledby="counter-heading">
+    <section class="card page-section assistant" id="assistant-section" aria-labelledby="assistant-heading">
       <div class="section-head">
         <div class="section-head__title">
           <span class="section-head__step">03</span>
+          <h2 id="assistant-heading">Assistant</h2>
+        </div>
+        <span class="status-badge info">BYOK / Mozilla Otari</span>
+        <p class="section-head__desc">
+          Chat with <code>scopeguard_desk</code> to inspect this brief, run audits, draft a counter-proposal, verify a
+          SOW or lock your Statement of Work. It can consult <strong>Rate Desk</strong>, <strong>Clause Guard</strong>
+          and <strong>ContractLens</strong>, another team's independent contract auditor, for a second opinion — each
+          after a consent card.
+        </p>
+      </div>
+      <p class="assistant-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/></svg>
+        <span>Your messages and this page's data go only to the LLM provider you configure in AI model settings below.
+        You confirm anything irreversible before it runs.</span>
+      </p>
+      <p id="assistant-status" role="status">
+        Connecting the assistant… If this message stays, the assistant could not load. You can still use the audit
+        above.
+      </p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+    </section>
+
+    <section class="card page-section counter-panel" id="counter-section" aria-labelledby="counter-heading">
+      <div class="section-head">
+        <div class="section-head__title">
+          <span class="section-head__step">04</span>
           <h2 id="counter-heading">Counter-proposal</h2>
         </div>
         <span id="counter-badge" class="status-badge neutral">Not drafted</span>
@@ -250,7 +284,7 @@
     <section class="card page-section verify-panel" id="verify-section" aria-labelledby="verify-heading">
       <div class="section-head">
         <div class="section-head__title">
-          <span class="section-head__step">04</span>
+          <span class="section-head__step">05</span>
           <h2 id="verify-heading">Lock &amp; verify the SOW</h2>
         </div>
         <span class="status-badge info">SHA-256</span>
@@ -301,39 +335,6 @@
           </div>
           <div id="verify-result" role="status"></div>
         </div>
-      </div>
-    </section>
-
-    <section class="card page-section assistant" id="assistant-section" aria-labelledby="assistant-heading">
-      <div class="section-head">
-        <div class="section-head__title">
-          <span class="section-head__step">05</span>
-          <h2 id="assistant-heading">Assistant</h2>
-        </div>
-        <span class="status-badge info">BYOK / Mozilla Otari</span>
-        <p class="section-head__desc">
-          Chat with <code>scopeguard_desk</code> to inspect this brief, run audits, draft a counter-proposal, verify a
-          SOW or lock your Statement of Work. It can consult <strong>Rate Desk</strong>, <strong>Clause Guard</strong>
-          and <strong>ContractLens</strong>, another team's independent contract auditor, for a second opinion — each
-          after a consent card.
-        </p>
-      </div>
-      <p class="assistant-note">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/></svg>
-        <span>Your messages and this page's data go only to the LLM provider you configure in AI model settings below.
-        You confirm anything irreversible before it runs.</span>
-      </p>
-      <p id="assistant-status" role="status">
-        Connecting the assistant… If this message stays, the assistant could not load. You can still use the audit
-        above.
-      </p>
-      <div id="agent-app">
-        <div data-ns-slot="header"></div>
-        <div class="assistant-panels">
-          <div data-ns-slot="chat"></div>
-          <div data-ns-slot="agents"></div>
-        </div>
-        <div data-ns-slot="settings"></div>
       </div>
     </section>
   </div>

@@ -24,7 +24,7 @@ On the **Open Agentic Web**, pricing benchmarks, contract redlines, and project 
 ## What It Does
 ScopeGuard's edge is **scope and pricing**: it turns a messy client brief into hours, a fair fee band and a phased offer the freelancer can send. Contract review backs that up, and for a second opinion on clauses ScopeGuard asks a specialist from another team, ContractLens.
 
-- **ScopeGuard Scope Desk (`scopeguard_desk`):** Paste any client brief and optional contract text. With **zero API key**, it detects feature modules from 17 (including mobile apps, uploads, search, maps, multi-language, SEO and migrations), flags vague or unscoped briefs, adds a risk buffer, and gives fair USD/INR fee bands, a 40/30/30 milestone schedule and plain-English redlines from 15 clause rules.
+- **ScopeGuard Scope Desk (`scopeguard_desk`):** Paste any client brief and optional contract text. With **zero API key**, it detects feature modules from 17 (including mobile apps, uploads, search, maps, multi-language, SEO and migrations), flags vague or unscoped briefs, declines to price work that isn't a web or app build (a logo, a video) or a brief it can't read (not in English), names likely misspellings, adds a risk buffer, and gives fair USD/INR fee bands, a 40/30/30 milestone schedule and plain-English redlines from 15 clause rules.
   - **1. Project Brief & Terms** and **2. Audit Results:** the deterministic audit, with the evidence behind every module and risk.
   - **3. Counter-Proposal:** a ready-to-send reply with a phased v1 that fits the client's budget, a revised quote and the contract redlines as a diff.
   - **Lock & Export SOW:** an irreversible, confirmation-gated export that seals `scopeguard-sow.md` with a SHA-256 integrity receipt and a short code.

@@ -5,6 +5,11 @@
 
 import { isNegated, sentenceAround, snippetAround, wholeWordRegex } from "./text-match.js";
 
+// After "late payment" or "overdue": the rest of the sentence waives any charge, as in
+// "carry no interest or fee", "are not subject to a fee" or "free of penalty".
+const NO_CHARGE_AFTER =
+  "(?![^.;]{0,60}\\b(?:no|not|never|without|free of|waive[sd]?)\\b[^.;]{0,30}\\b(?:interest|fees?|penalt(?:y|ies)|charges?|surcharges?))";
+
 // A protection only counts when it is stated, not when it is negated ("no deposit").
 export const PROTECTION_CHECKS = [
   {
@@ -21,7 +26,9 @@ export const PROTECTION_CHECKS = [
   },
   {
     id: "late_fees",
-    patterns: ["late fees?", "late payments?", "overdue", "interest (?:at|of) \\d", "\\d+(?:\\.\\d+)?% (?:monthly |per month |per annum )?interest", "pause (?:active |all )?work"],
+    // "Late payments" and "overdue" count only when the sentence doesn't waive the charge:
+    // "Late payments carry no interest or fee" states no protection.
+    patterns: ["late fees?", `late payments?${NO_CHARGE_AFTER}`, `overdue${NO_CHARGE_AFTER}`, "interest (?:at|of) \\d", "\\d+(?:\\.\\d+)?% (?:monthly |per month |per annum )?interest", "pause (?:active |all )?work"],
     message: "No late-payment fee or work-pause clause detected.",
     clause: "Invoices are payable within 14 days. Overdue balances accrue a 1.5% monthly late fee, and work pauses after 7 days past due."
   }

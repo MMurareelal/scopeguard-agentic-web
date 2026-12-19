@@ -191,3 +191,6 @@
 }
 .hero { padding-block: var(--space-8) var(--space-6); }
 .preset-row { grid-column: 1 / -1; }
+
+/* A USD to INR rate the audit can't use */
+.field__hint--warning { color: var(--color-warn); font-weight: 600; }

@@ -148,13 +148,18 @@ export class AssistantMount {
   static reviewDetails(action) {
     if (action === "lock_approved_scope" && window.ScopeGuardApp) {
       const state = window.ScopeGuardApp.getWorkspaceState();
-      const audit = state.lastAudit;
+      // Audit the fields as they are now, as the lock itself does: the last audit may be
+      // from before the assistant changed the brief.
+      const audit = window.ScopeGuardApp.analyzeScopeAndClauses() || state.lastAudit;
       if (!audit) {
         return {
           Project: state.title || "Untitled Project",
           File: "scopeguard-sow.md (sealed with a SHA-256 receipt)",
           Note: "Audit will run automatically before export.",
         };
+      }
+      if (audit.scope.briefFit && audit.scope.briefFit.priced === false) {
+        return { refusal: `Nothing to lock: ${audit.scope.briefFit.reason}` };
       }
       return {
         Project: audit.title || "Untitled Project",

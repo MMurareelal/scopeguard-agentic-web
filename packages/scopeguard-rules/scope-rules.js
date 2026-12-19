@@ -27,11 +27,12 @@ export const USD_TO_INR_LIMITS = Object.freeze({ min: 1, max: 1000 });
 
 /**
  * Pick the USD to INR rate: the visitor's when it is a sensible number, else the rule
- * pack's default, with where it came from and how current it is.
+ * pack's default, with where it came from and how current it is. When the visitor entered
+ * a rate that can't be used, the result also carries it as rejectedRate, with a warning.
  *
  * :param visitorRate: The rate the visitor entered, if any.
  * :param rulePack: The rule pack.
- * :return: {usdToInr, source: "visitor" | "rule_pack", asOf, basis}.
+ * :return: {usdToInr, source: "visitor" | "rule_pack", asOf, basis, rejectedRate?, warning?}.
  */
 export function resolveExchangeRate(visitorRate, rulePack) {
   const n = Number(visitorRate);
@@ -40,12 +41,32 @@ export function resolveExchangeRate(visitorRate, rulePack) {
     return { usdToInr: n, source: "visitor", asOf: null, basis: "Entered by the visitor." };
   }
   const prov = rulePack.provenance?.currency || {};
-  return {
+  const fallback = {
     usdToInr: rulePack.currency?.usdToInr ?? 94.6,
     source: "rule_pack",
     asOf: prov.asOf || null,
     basis: prov.basis || "Rule pack default; source not recorded."
   };
+  // A rate was entered but can't be used: say so, so the visitor knows their number was
+  // set aside rather than seeing the default with no word.
+  if (visitorRate !== undefined && visitorRate !== null && visitorRate !== "") {
+    fallback.rejectedRate = visitorRate;
+    fallback.warning = exchangeRateWarning(visitorRate, fallback.usdToInr);
+  }
+  return fallback;
+}
+
+/**
+ * The warning shown when a visitor's USD to INR rate is set aside.
+ *
+ * :param visitorRate: The rate the visitor entered.
+ * :param defaultRate: The rule pack rate used instead.
+ * :return: The warning text.
+ */
+export function exchangeRateWarning(visitorRate, defaultRate) {
+  const { min, max } = USD_TO_INR_LIMITS;
+  const shown = String(visitorRate).slice(0, 20);
+  return `₹${shown} per USD isn't a rate between ${min} and ${max}, so the rule pack default of ₹${defaultRate} per USD is used instead.`;
 }
 
 /**
@@ -80,6 +101,209 @@ export function combineRisk(scopeRiskScore, clauseRiskScore, hasContract) {
     ? Math.min(100, Math.round(scopeRiskScore * 0.5 + clauseRiskScore * 0.5))
     : Math.min(100, scopeRiskScore);
   return { score, level: score >= 50 ? "HIGH" : score >= 25 ? "MEDIUM" : "LOW" };
+}
+
+// --- Brief fit: is this a web brief, in English, that the rules can read? ----------------
+
+// Common English words, and common words of other languages that a brief may be written
+// in. Words both share ("a", "in", "die", "son") are left out of both lists.
+const ENGLISH_WORDS = new Set(
+  ("the and or to for with of on we our my is are be need needs want wants that this it will " +
+   "should can from have has you your also which who must like by at as all an i us their its " +
+   "would could please looking build create make site page").split(" ")
+);
+const OTHER_LANGUAGE_WORDS = new Set(
+  (
+    // Spanish
+    "el los las una unos para con por del que es está necesito necesitamos queremos nuestro nuestra página pagina tienda también sin pero muy más quiero " +
+    // French
+    "le les des une pour avec nous notre votre sont besoin avons dans sur du au aux et qui pas je mon souhaitons voulons " +
+    // German
+    "der das und ein eine einen mit für wir ich ist sind brauchen unsere unser nicht auch zu von auf möchten " +
+    // Portuguese and Italian
+    "um não nosso nossa precisamos preciso você também dos das em il gli che di della delle sono abbiamo vogliamo " +
+    // Hindi and Urdu, written in Latin letters
+    "hai hain mujhe humein hume chahiye aur ke ki ka mein ek ko se bhi kya jisme jismein wala wali karna sakte hona hum " +
+    // Indonesian, Malay and Dutch
+    "kami yang untuk dengan ini itu saya butuh ingin het een voor wij onze moet ook niet"
+  ).split(" ")
+);
+
+/**
+ * Guess whether a brief is written in English. Deterministic: a brief whose letters are
+ * mostly in another script (Devanagari, Arabic, Chinese...) is not, and neither is one with
+ * more common words of another language than of English.
+ *
+ * :param text: The brief.
+ * :return: {english: boolean, reason}.
+ */
+export function detectBriefLanguage(text) {
+  const letters = text.match(/\p{L}/gu) || [];
+  const latin = text.match(/\p{Script=Latin}/gu) || [];
+  if (letters.length >= 10 && latin.length / letters.length < 0.7) {
+    return { english: false, reason: "written mostly in a script other than the Latin alphabet" };
+  }
+  const words = text.toLowerCase().match(/\p{L}+/gu) || [];
+  let englishHits = 0;
+  let otherHits = 0;
+  for (const word of words) {
+    if (ENGLISH_WORDS.has(word)) englishHits += 1;
+    else if (OTHER_LANGUAGE_WORDS.has(word)) otherHits += 1;
+  }
+  if ((otherHits >= 2 && englishHits === 0) || (otherHits >= 3 && otherHits > englishHits)) {
+    return { english: false, reason: "written mostly in another language" };
+  }
+  return { english: true, reason: "" };
+}
+
+// Real words one letter away from a feature keyword ("strip" from "stripe", "phone" from
+// "iphone"), which must not be reported as misspellings.
+const NOT_TYPOS = new Set(
+  ("gent backed booing commerce director mail filer frame farmer phone lading lunch loin lack sack sore tore " +
+   "strip tripe sift vice pane papal oath amps amin resign lading oath outh agen").split(" ")
+);
+
+// Words in feature patterns, rather than keywords, that a misspelling may be aiming at.
+const PATTERN_WORDS = { payment: "payments", payments: "payments", search: "search", store: "ecommerce", maps: "maps_location" };
+
+/**
+ * True when `word` is `target` with one letter left out, one extra letter inside it, or two
+ * neighbouring letters swapped.
+ */
+function isOneSlipFrom(word, target) {
+  if (word === target) return false;
+  if (word.length === target.length - 1) {
+    for (let i = 0; i < target.length; i += 1) {
+      if (target.slice(0, i) + target.slice(i + 1) === word) return true;
+    }
+    return false;
+  }
+  if (word.length === target.length + 1) {
+    // An extra letter inside the word, not at its end, where it would be an inflection.
+    for (let i = 1; i < word.length - 1; i += 1) {
+      if (word.slice(0, i) + word.slice(i + 1) === target) return true;
+    }
+    return false;
+  }
+  if (word.length === target.length) {
+    for (let i = 0; i < word.length - 1; i += 1) {
+      if (word[i] !== target[i]) {
+        return word[i] === target[i + 1] && word[i + 1] === target[i] && word.slice(i + 2) === target.slice(i + 2);
+      }
+    }
+  }
+  return false;
+}
+
+/**
+ * Find words that look like misspelt feature keywords ("paymnt", "logn", "dashbaord"),
+ * for features the brief didn't otherwise match. Deterministic: one slip of a keyword of
+ * five letters or more, and never a real word on the NOT_TYPOS list or a plural or singular
+ * of a keyword.
+ *
+ * :param text: The brief.
+ * :param detectedIds: Ids of the modules already detected.
+ * :param rulePack: The rule pack.
+ * :return: [{word, likely, moduleId}], at most five.
+ */
+export function findLikelyTypos(text, detectedIds, rulePack) {
+  const targets = new Map();
+  for (const mod of rulePack.featureModules || []) {
+    for (const keyword of mod.keywords || []) {
+      if (/^\p{L}{5,}$/u.test(keyword)) targets.set(keyword.toLowerCase(), mod.id);
+    }
+  }
+  for (const [word, id] of Object.entries(PATTERN_WORDS)) {
+    if (!targets.has(word)) targets.set(word, id);
+  }
+  const found = [];
+  const seen = new Set();
+  for (const raw of text.toLowerCase().match(/\p{L}+/gu) || []) {
+    if (raw.length < 4 || seen.has(raw) || NOT_TYPOS.has(raw) || targets.has(raw)) continue;
+    seen.add(raw);
+    const stems = [raw, raw.replace(/(?:es|s)$/, "")];
+    if (stems.some((w) => targets.has(w) || targets.has(`${w}s`))) continue;
+    for (const [target, moduleId] of targets) {
+      if (detectedIds.has(moduleId)) continue;
+      if (stems.some((w) => w.length >= 4 && isOneSlipFrom(w, target))) {
+        found.push({ word: raw, likely: target, moduleId });
+        break;
+      }
+    }
+    if (found.length >= 5) break;
+  }
+  return found;
+}
+
+/**
+ * Says whether ScopeGuard can price a brief, and how far to trust the estimate.
+ *
+ * - not_priced: the brief asks for work that isn't a web or app build (a logo, a video,
+ *   bookkeeping) and shows no web work, or it isn't in English and no feature was read.
+ *   ScopeGuard gives no estimate for it.
+ * - low_confidence: some of the brief couldn't be read (another language, likely
+ *   misspellings) or part of it isn't web work. The estimate covers only what was read.
+ * - ok: nothing to flag.
+ *
+ * :param text: The brief.
+ * :param detectedModules: The modules analyzeScope detected (general_mvp when none).
+ * :param rulePack: The rule pack.
+ * :return: {status, priced, reason, notes, language, nonWebWork, likelyTypos}.
+ */
+export function assessBriefFit(text, detectedModules, rulePack) {
+  const fit = rulePack.briefFit || {};
+  const realModules = detectedModules.filter((m) => m.id !== "general_mvp");
+  const notes = [];
+  const result = { status: "ok", priced: true, reason: "", notes, language: "en", nonWebWork: [], likelyTypos: [] };
+  if (!text) return result;
+
+  const language = detectBriefLanguage(text);
+  const nonWeb = (fit.nonWebWork || [])
+    .map((pattern) => findMatch(text, [pattern], { isRegex: true }))
+    .filter(Boolean)
+    .map((hit) => hit.text.replace(/\s+/g, " "));
+  result.nonWebWork = nonWeb.filter((w, i) => nonWeb.findIndex((v) => v.toLowerCase() === w.toLowerCase()) === i);
+
+  const weak = new Set((fit.weakKeywords || []).map((k) => k.toLowerCase()));
+  const isWeak = (word) => weak.has(word) || weak.has(word.replace(/(?:es|s)$/, ""));
+  const strongModule = realModules.some((m) => m.matchedKeywords.some((word) => !isWeak(word)));
+  const webBuild = Boolean(findMatch(text, fit.webBuildPatterns || [], { isRegex: true }));
+
+  if (!language.english) {
+    result.language = "other";
+    if (realModules.length === 0) {
+      result.status = "not_priced";
+      result.priced = false;
+      result.reason = `This brief looks like it is ${language.reason}. ScopeGuard's feature rules read English only, so it gives no estimate. Translate the brief into English and run it again.`;
+      return result;
+    }
+    notes.push(
+      `This brief looks like it is ${language.reason}, so only the English feature words in it were read (${realModules.map((m) => m.label).join(", ")}). The estimate may leave work out: translate the brief for a full estimate.`
+    );
+  }
+
+  if (result.nonWebWork.length > 0) {
+    const quoted = result.nonWebWork.map((w) => `“${w}”`);
+    const named = quoted.length > 1 ? `${quoted.slice(0, -1).join(", ")} and ${quoted.at(-1)}` : quoted[0];
+    if (!webBuild && !strongModule) {
+      result.status = "not_priced";
+      result.priced = false;
+      result.reason = `This brief asks for ${named}, and that isn't a web or app build. ScopeGuard prices web and app projects only, so it gives no estimate rather than pricing it as a website.`;
+      return result;
+    }
+    notes.push(`${named} ${result.nonWebWork.length > 1 ? "aren't" : "isn't"} web work, so ${result.nonWebWork.length > 1 ? "they aren't" : "it isn't"} in this estimate. Quote it separately.`);
+  }
+
+  if (language.english) {
+    result.likelyTypos = findLikelyTypos(text, new Set(realModules.map((m) => m.id)), rulePack);
+    if (result.likelyTypos.length > 0) {
+      const list = result.likelyTypos.map((t) => `“${t.word}” (${t.likely}?)`).join(", ");
+      notes.push(`Possible misspellings: ${list}. ScopeGuard matches exact words, so those features aren't in the estimate. Fix the spelling and run it again.`);
+    }
+  }
+
+  if (notes.length > 0) result.status = "low_confidence";
+  return result;
 }
 
 export function analyzeScope(briefText, options = {}, rulePack) {
@@ -161,6 +385,8 @@ export function analyzeScope(briefText, options = {}, rulePack) {
     });
   }
 
+  const briefFit = assessBriefFit(text, detectedModules, rulePack);
+
   // Buffer multiplier for high risk/ambiguity
   const riskScore = Math.min(100, riskSignals.reduce((acc, s) => acc + s.weight, 0));
   const bufferMultiplier = BUFFER_RULES.find((rule) => riskScore >= rule.minRiskScore).multiplier;
@@ -220,7 +446,8 @@ export function analyzeScope(briefText, options = {}, rulePack) {
     riskLevel: riskScore >= 50 ? "HIGH" : riskScore >= 25 ? "MEDIUM" : "LOW",
     riskSignals,
     budgetUsd,
-    budgetAssessment,
+    budgetAssessment: briefFit.priced ? budgetAssessment : `Not priced: ${briefFit.reason}`,
+    briefFit,
     milestoneBasisUsd,
     milestoneBasis,
     recommendedMilestones: splitMilestones(milestoneBasisUsd)

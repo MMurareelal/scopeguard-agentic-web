@@ -58,7 +58,8 @@ function checkText(value, label, max) {
  *
  * :param pack: The rule pack object.
  * :param args: brief (required), level (junior, mid or senior; default mid) and budgetUsd.
- * :return: The estimate, or {ok: false, reason} when the input is refused.
+ * :return: The estimate, or {ok: false, reason} when the input is refused or the brief
+ *   can't be priced (not web work, or not in English).
  */
 export function estimateScope(pack, args = {}) {
   const brief = checkText(args.brief, "project brief", MAX_BRIEF_CHARS);
@@ -69,9 +70,14 @@ export function estimateScope(pack, args = {}) {
     return { ok: false, reason: `level must be one of ${LEVELS.join(", ")}.` };
   }
   const scope = analyzeScope(brief.text, { level: args.level || "mid", budgetUsd: args.budgetUsd, usdToInr: args.usdToInr }, pack);
+  if (!scope.briefFit.priced) {
+    // No made-up web estimate for work ScopeGuard doesn't price.
+    return { ok: false, reason: scope.briefFit.reason, briefFit: scope.briefFit, source: PAGE_URL };
+  }
   return {
     ok: true,
     rulePackId: scope.rulePackId,
+    briefFit: scope.briefFit,
     experienceLevel: scope.experienceLevel,
     detectedModules: scope.detectedModules.map((m) => ({
       label: m.label,
