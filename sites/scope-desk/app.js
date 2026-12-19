@@ -1,7 +1,8 @@
-import { analyzeScope, USD_TO_INR_LIMITS } from "./rules/scope-rules.js";
+import { analyzeScope, combineRisk, USD_TO_INR_LIMITS } from "./rules/scope-rules.js";
 import { scanContractClauses } from "./rules/clause-rules.js";
 import { buildCounterProposal } from "./rules/counter-proposal.js";
 import { sealSow, verifySow } from "./rules/sow-integrity.js";
+import { buildSowMarkdown } from "./sow-document.js";
 
 const RULE_PACK_URL = "./rules/default-web-dev.json";
 
@@ -52,36 +53,6 @@ function milestoneBasisLabel(audit) {
   return audit.scope.milestoneBasis === "budget" ? "of agreed budget" : "of likely fee";
 }
 
-function buildMarkdownSow(audit) {
-  const lines = [
-    `# Statement of Work — ${audit.title || "Untitled Project"}`,
-    "",
-    `- **Generated:** ${new Date().toISOString().slice(0, 10)}`,
-    `- **Rule Pack:** \`${audit.scope.rulePackId}\``,
-    `- **Estimated Effort:** ${audit.scope.estimatedHours.min}–${audit.scope.estimatedHours.max} hrs`,
-    `- **Likely Fee:** ${fmtUsd(audit.scope.fairFeeUsd.likely)} (${fmtInr(audit.scope.fairFeeInr.likely)})`,
-    `- **Fair Fee Range:** ${fmtUsd(audit.scope.fairFeeUsd.min)}–${fmtUsd(audit.scope.fairFeeUsd.max)} (${fmtInr(audit.scope.fairFeeInr.min)}–${fmtInr(audit.scope.fairFeeInr.max)})`,
-    `- **Exchange Rate:** ${exchangeRateLabel(audit.scope.exchangeRate)}`,
-    `- **Combined Risk Score:** ${audit.combinedRisk}/100 (${audit.combinedLevel})`,
-    "",
-    "## Included Modules",
-    ...audit.scope.detectedModules.map((m) => `- ${m.label} (${m.hoursMin}–${m.hoursMax} hrs)`),
-    "",
-    "## Recommended Milestones",
-    ...audit.scope.recommendedMilestones.map((m) => `- ${m.name} — ${m.sharePct}% (${fmtUsd(m.amountUsd)} ${milestoneBasisLabel(audit)})`),
-    "",
-    "## Clause Redlines to Request"
-  ];
-  if (audit.clauses.findings.length === 0) {
-    lines.push("- No high-risk clauses flagged in pasted text.");
-  } else {
-    for (const f of audit.clauses.findings) {
-      lines.push(`- **${f.title} (${f.severity.toUpperCase()}):** ${f.redline}`);
-    }
-  }
-  return lines.join("\n");
-}
-
 export function runAuditFromInputs() {
   const title = el("project-title").value.trim() || "Untitled Project";
   const brief = el("project-brief").value;
@@ -92,8 +63,7 @@ export function runAuditFromInputs() {
 
   const scope = analyzeScope(brief, { level, budgetUsd, usdToInr }, rulePack);
   const clauses = scanContractClauses(contractText, rulePack);
-  const combinedRisk = Math.min(100, Math.round(scope.riskScore * 0.5 + clauses.clauseRiskScore * 0.5));
-  const combinedLevel = combinedRisk >= 50 ? "HIGH" : combinedRisk >= 25 ? "MEDIUM" : "LOW";
+  const { score: combinedRisk, level: combinedLevel } = combineRisk(scope.riskScore, clauses.clauseRiskScore, Boolean(contractText.trim()));
 
   lastAudit = { title, brief, contractText, scope, clauses, combinedRisk, combinedLevel };
   renderAudit(lastAudit);
@@ -160,7 +130,14 @@ function renderAudit(audit) {
   const budgetAlert = el("budget-alert");
   if (audit.scope.budgetUsd !== null) {
     const fee = audit.scope.fairFeeUsd;
-    const tone = audit.scope.budgetUsd < fee.min * 0.75 ? "danger" : audit.scope.budgetUsd < fee.min ? "warn" : "ok";
+    const budget = audit.scope.budgetUsd;
+    // Match the colour to the message: no brief to compare with, or a budget far above
+    // the ceiling ("Check this figure"), is a caution, not a healthy margin.
+    const tone =
+      fee.min <= 0 || budget > fee.max * 3 ? "warn"
+        : budget < fee.min * 0.75 ? "danger"
+        : budget < fee.min ? "warn"
+        : "ok";
     budgetAlert.textContent = audit.scope.budgetAssessment;
     budgetAlert.className = `callout tone-${tone}`;
   } else {
@@ -308,7 +285,9 @@ const VERIFY_STYLES = { intact: "ok", edited: "bad", code_mismatch: "bad", no_re
 async function runVerify() {
   const out = el("verify-result");
   const result = await verifySow(el("verify-text").value, el("verify-code").value);
-  out.className = `callout verify-${result.ok ? VERIFY_STYLES[result.status] : "warn"}`;
+  // Intact against its own receipt only is not proof: a resealed copy passes that too.
+  const style = result.ok && result.status === "intact" && !result.checkedAgainstKeptCode ? "warn" : VERIFY_STYLES[result.status];
+  out.className = `callout verify-${result.ok ? style : "warn"}`;
   out.textContent = result.ok ? result.message : result.reason;
   if (result.ok && result.actualShortCode) {
     const detail = document.createElement("div");
@@ -364,8 +343,17 @@ window.ScopeGuardApp = {
     return draftCounterProposal();
   },
   async lockAndExportSow() {
-    const audit = lastAudit || runAuditFromInputs();
-    const { document: sow, receipt } = await sealSow(buildMarkdownSow(audit), {
+    // Always from the fields as they are now: an audit run before the last edit would
+    // seal a project the visitor (or the assistant, after set_project_brief) has changed.
+    const audit = runAuditFromInputs();
+    const proposal = buildCounterProposal({ scope: audit.scope, clauses: audit.clauses, title: audit.title });
+    const body = buildSowMarkdown({
+      audit,
+      proposal,
+      exchangeRateLabel: exchangeRateLabel(audit.scope.exchangeRate),
+      date: new Date().toISOString().slice(0, 10)
+    });
+    const { document: sow, receipt } = await sealSow(body, {
       lockedAt: new Date().toISOString(),
       rulePackId: audit.scope.rulePackId
     });
@@ -376,6 +364,9 @@ window.ScopeGuardApp = {
       exported: true,
       filename: "scopeguard-sow.md",
       combinedRisk: audit.combinedRisk,
+      title: audit.title,
+      agreedPriceUsd: proposal.phases[0].quoteUsd,
+      covers: proposal.phases[0].name,
       sha256: receipt.sha256,
       shortCode: receipt.shortCode,
       lockedAt: receipt.lockedAt,
@@ -422,9 +413,13 @@ async function init() {
 
   const dialog = el("confirm-lock-dialog");
   el("lock-scope-btn").addEventListener("click", () => {
-    const audit = lastAudit || runAuditFromInputs();
+    const audit = runAuditFromInputs();
+    const offer = buildCounterProposal({ scope: audit.scope, clauses: audit.clauses, title: audit.title }).phases[0];
     el("confirm-lock-summary").textContent =
-      `Lock "${audit.title}" (${audit.scope.estimatedHours.min}–${audit.scope.estimatedHours.max} hrs, ${fmtUsd(audit.scope.fairFeeUsd.min)}–${fmtUsd(audit.scope.fairFeeUsd.max)}) and download scopeguard-sow.md?`;
+      `Lock "${audit.title}" — ${offer.name}: ${offer.hours.min}–${offer.hours.max} hrs at ${fmtUsd(offer.quoteUsd)} — and download scopeguard-sow.md?`;
+    // A dialog keeps its last returnValue when it is dismissed with Esc, so clear it:
+    // only a press of the confirm button may lock.
+    dialog.returnValue = "";
     dialog.showModal();
   });
   dialog.addEventListener("close", () => {

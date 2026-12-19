@@ -14,14 +14,21 @@ import { MILESTONE_SPLIT } from "./scope-rules.js";
  */
 export const PHASE_PRIORITY = Object.freeze([
   "general_mvp",
+  "mobile_app",
+  "migration",
   "landing_ui",
   "auth",
   "database_crud",
   "payments",
   "ecommerce",
+  "file_uploads",
+  "search",
   "admin_dashboard",
   "api_integrations",
+  "maps_location",
   "realtime",
+  "seo",
+  "i18n",
   "ai_features"
 ]);
 
@@ -60,11 +67,16 @@ function pricePhase(modules, scope) {
  * :return: The milestones with their amounts.
  */
 function milestones(amountUsd) {
-  return MILESTONE_SPLIT.map((m) => ({
+  const list = MILESTONE_SPLIT.map((m) => ({
     name: m.name,
     sharePct: m.sharePct,
     amountUsd: Math.round(amountUsd * (m.sharePct / 100))
   }));
+  // Rounding each share can leave the total a dollar off the quote; the last milestone
+  // takes the difference, so the schedule always adds up to what the client is asked to pay.
+  const rounded = list.reduce((acc, m) => acc + m.amountUsd, 0);
+  list[list.length - 1].amountUsd += Math.round(amountUsd) - rounded;
+  return list;
 }
 
 /**
@@ -87,7 +99,9 @@ function splitPhases(scope, budgetUsd) {
   const phase2 = [];
   for (const mod of features) {
     const candidate = [...phase1, mod];
-    if (phase1.length === 0 || pricePhase([...always, ...candidate], scope).feeUsd <= budgetUsd) {
+    // Compare the quote the client will see (rounded up to QUOTE_STEP_USD), not the raw fee,
+    // so a phase that "fits" never comes back quoted above the budget.
+    if (phase1.length === 0 || roundUpToStep(pricePhase([...always, ...candidate], scope).feeUsd) <= budgetUsd) {
       phase1.push(mod);
     } else {
       phase2.push(mod);
@@ -95,6 +109,9 @@ function splitPhases(scope, budgetUsd) {
   }
   return { phase1: [...phase1, ...always], phase2: phase2.length ? [...phase2, ...always] : [] };
 }
+
+/** Higher wins when one sentence trips rules of different severities. */
+const SEVERITY_RANK = Object.freeze({ low: 1, medium: 2, high: 3 });
 
 /**
  * Build the clause diff: each risky sentence replaced by its redline, then each missing
@@ -104,13 +121,22 @@ function splitPhases(scope, budgetUsd) {
  * :return: {changes, additions, diff} where diff is unified-diff style text.
  */
 function clauseDiff(clauses) {
-  const changes = clauses.findings.map((f) => ({
-    id: f.id,
-    title: f.title,
-    severity: f.severity,
-    original: f.sentence || f.evidence,
-    replacement: f.redline
-  }));
+  // One sentence can trip several rules. It is replaced once, by all of their redlines, so
+  // the client never gets two different replacements for the same sentence.
+  const bySentence = new Map();
+  for (const f of clauses.findings) {
+    const original = f.sentence || f.evidence;
+    const change = bySentence.get(original);
+    if (change) {
+      change.ids.push(f.id);
+      change.title = `${change.title}; ${f.title}`;
+      if ((SEVERITY_RANK[f.severity] ?? 0) > (SEVERITY_RANK[change.severity] ?? 0)) change.severity = f.severity;
+      change.replacement = `${change.replacement} ${f.redline}`;
+    } else {
+      bySentence.set(original, { id: f.id, ids: [f.id], title: f.title, severity: f.severity, original, replacement: f.redline });
+    }
+  }
+  const changes = [...bySentence.values()];
   const additions = (clauses.missingProtectionClauses || []).map((p) => ({ id: p.id, clause: p.clause }));
   const lines = [];
   for (const c of changes) {

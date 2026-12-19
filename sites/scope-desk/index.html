@@ -4,8 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="color-scheme" content="light dark" />
-  <meta name="description" content="Check a freelance brief and contract before you sign: effort, fair fee, scope-creep signals and risky clauses, worked out in your browser." />
   <title>ScopeGuard — Open Agentic Freelance Scope &amp; Contract Desk</title>
+  <meta name="description" content="Paste a client brief and contract: ScopeGuard estimates hours, a fair USD/INR fee and risky clauses in your browser, with no AI key, and drafts a counter-proposal." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%2338bdf8%27/%3E%3Ctext x=%2732%27 y=%2742%27 font-family=%27Arial,sans-serif%27 font-size=%2728%27 font-weight=%27800%27 text-anchor=%27middle%27 fill=%27%23071022%27%3ESG%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./scopeguard.css" />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./assistant.css" />
@@ -144,13 +145,13 @@
       </p>
     </section>
 
-    <section class="card results-panel" aria-labelledby="results-heading" aria-live="polite">
+    <section class="card results-panel" aria-labelledby="results-heading">
       <div class="section-head">
         <div class="section-head__title">
           <span class="section-head__step">02</span>
           <h2 id="results-heading">Audit report</h2>
         </div>
-        <span id="overall-badge" class="status-badge neutral">Awaiting audit</span>
+        <span id="overall-badge" class="status-badge neutral" role="status">Awaiting audit</span>
       </div>
 
       <div class="verdict">
@@ -337,7 +338,7 @@
     </section>
   </div>
 
-  <dialog id="confirm-lock-dialog" class="modal" aria-labelledby="confirm-lock-title">
+  <dialog id="confirm-lock-dialog" class="modal" aria-labelledby="confirm-lock-title" aria-describedby="confirm-lock-summary">
     <form method="dialog">
       <span class="overline">Can't be undone</span>
       <h3 id="confirm-lock-title">Lock scope &amp; export the SOW?</h3>
