@@ -1,7 +1,7 @@
-import { analyzeScope } from "../../packages/scopeguard-rules/scope-rules.js";
-import { scanContractClauses } from "../../packages/scopeguard-rules/clause-rules.js";
+import { analyzeScope } from "./rules/scope-rules.js";
+import { scanContractClauses } from "./rules/clause-rules.js";
 
-const RULE_PACK_URL = "../../packages/scopeguard-rules/rule-packs/default-web-dev.json";
+const RULE_PACK_URL = "./rules/default-web-dev.json";
 
 const PRESETS = {
   risky: {

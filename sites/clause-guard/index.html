@@ -30,7 +30,7 @@
     </section>
   </main>
   <script type="module">
-    const res = await fetch("../../packages/scopeguard-rules/rule-packs/default-web-dev.json");
+    const res = await fetch("./rules/default-web-dev.json");
     const pack = await res.json();
     document.getElementById("clauses-box").innerHTML = pack.clauseRules.map((c) => `
       <div class="finding-card ${c.severity}">

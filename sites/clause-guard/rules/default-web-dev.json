@@ -1,0 +1,137 @@
+{
+  "schemaVersion": "1.0.0",
+  "id": "web-dev-freelance-2026",
+  "name": "Web & Full-Stack Freelance Benchmark Pack (2026)",
+  "description": "Deterministic baseline hours, scope-creep risk multipliers, and USD/INR conversion benchmarks for solo web and full-stack projects. Fork and swap this JSON file to support design, video, mobile, or agency workflows.",
+  "currency": {
+    "usdToInr": 92.4
+  },
+  "hourlyRatesUsd": {
+    "junior": { "min": 25, "max": 45 },
+    "mid": { "min": 45, "max": 85 },
+    "senior": { "min": 85, "max": 140 }
+  },
+  "featureModules": [
+    { "id": "landing_ui", "label": "Landing / Marketing UI", "keywords": ["landing", "marketing", "homepage", "portfolio", "responsive"], "hoursMin": 12, "hoursMax": 24 },
+    { "id": "auth", "label": "Auth & User Accounts", "keywords": ["auth", "login", "signup", "oauth", "sso", "roles", "rbac"], "hoursMin": 10, "hoursMax": 22 },
+    { "id": "payments", "label": "Payments & Billing", "keywords": ["stripe", "razorpay", "payment", "checkout", "subscription", "billing", "invoice"], "hoursMin": 16, "hoursMax": 36 },
+    { "id": "admin_dashboard", "label": "Admin Dashboard / CMS", "keywords": ["admin", "dashboard", "analytics", "cms", "panel", "moderation"], "hoursMin": 18, "hoursMax": 40 },
+    { "id": "api_integrations", "label": "3rd-Party API Integrations", "keywords": ["api", "webhook", "integration", "crm", "whatsapp", "slack", "zapier", "email"], "hoursMin": 10, "hoursMax": 26 },
+    { "id": "ai_features", "label": "AI / LLM Workflow", "keywords": ["ai", "llm", "agent", "rag", "chatbot", "voice", "openai", "gemini"], "hoursMin": 16, "hoursMax": 40 },
+    { "id": "database_crud", "label": "Database & Core CRUD", "keywords": ["database", "mongodb", "postgres", "supabase", "firebase", "crud", "backend"], "hoursMin": 14, "hoursMax": 30 },
+    { "id": "ecommerce", "label": "E-Commerce Catalog & Cart", "keywords": ["ecommerce", "e-commerce", "cart", "catalog", "inventory", "shopify", "store"], "hoursMin": 24, "hoursMax": 52 },
+    { "id": "realtime", "label": "Real-Time / Chat / Live Sync", "keywords": ["realtime", "real-time", "websocket", "chat", "notifications", "live"], "hoursMin": 16, "hoursMax": 34 },
+    { "id": "deployment_qa", "label": "Deployment, Testing & Handoff", "keywords": ["deploy", "vercel", "testing", "qa", "ci/cd", "launch"], "hoursMin": 8, "hoursMax": 16 }
+  ],
+  "scopeRiskSignals": [
+    {
+      "id": "vague_scope",
+      "label": "Open-ended / vague scope wording",
+      "weight": 20,
+      "patterns": ["etc\\.", "and more", "simple app", "just like uber", "just like amazon", "all features", "whatever is needed", "as needed"],
+      "advice": "Replace open-ended phrases with a numbered list of explicit deliverables and an out-of-scope section."
+    },
+    {
+      "id": "unlimited_revisions",
+      "label": "Unlimited or unstated revisions",
+      "weight": 22,
+      "patterns": ["unlimited revisions", "until satisfied", "until i love it", "revise until"],
+      "advice": "Cap revisions at 2 rounds per milestone; bill extra changes at an agreed hourly rate."
+    },
+    {
+      "id": "urgent_timeline",
+      "label": "Aggressive timeline / rush delivery",
+      "weight": 15,
+      "patterns": ["asap", "urgent", "this week", "in 3 days", "in 5 days", "overnight", "rush"],
+      "advice": "Add a 20–35% rush multiplier and lock design/API inputs before the clock starts."
+    },
+    {
+      "id": "free_discovery",
+      "label": "Unpaid prototype or spec work requested",
+      "weight": 18,
+      "patterns": ["free sample", "free prototype", "spec work", "test project unpaid", "build a quick demo for free"],
+      "advice": "Offer a paid discovery sprint (or portfolio walkthrough) instead of free custom build work."
+    },
+    {
+      "id": "missing_deposit",
+      "label": "Payment only on final delivery / launch",
+      "weight": 20,
+      "patterns": ["pay at the end", "after launch", "upon completion only", "100% on delivery", "pay when profitable"],
+      "advice": "Split payments into milestones (e.g., 40% upfront, 30% mid-point demo, 30% before source handoff)."
+    }
+  ],
+  "clauseRules": [
+    {
+      "id": "unlimited_revisions_clause",
+      "title": "Unlimited Revisions",
+      "severity": "high",
+      "points": 22,
+      "patterns": ["unlimited revisions", "as many revisions as necessary", "until client is completely satisfied"],
+      "explanation": "Exposes you to endless unpaid rework with no objective completion gate.",
+      "redline": "Includes up to two (2) consolidated revision rounds per milestone; additional changes are billed via written change order at the agreed hourly rate."
+    },
+    {
+      "id": "premature_ip_transfer",
+      "title": "IP Transfer Before Full Payment",
+      "severity": "high",
+      "points": 24,
+      "patterns": ["all ip vests immediately", "upon creation", "work made for hire regardless of payment", "transfer all rights immediately"],
+      "explanation": "Hands over full ownership of your code/designs even if an invoice goes unpaid.",
+      "redline": "All intellectual property rights transfer to Client solely upon receipt of 100% of invoiced fees for the corresponding deliverables."
+    },
+    {
+      "id": "slow_payment_terms",
+      "title": "Long Payment Window (Net 60/90+)",
+      "severity": "medium",
+      "points": 14,
+      "patterns": ["net 60", "net 90", "net-60", "net-90", "within 60 days", "within 90 days"],
+      "explanation": "Forces you to float cash for 2–3 months after completing work.",
+      "redline": "Invoices are payable Net 14 days from invoice date; overdue balances accrue a 1.5% monthly late fee and pause active work after 7 days past due."
+    },
+    {
+      "id": "missing_kill_fee",
+      "title": "No Cancellation / Kill Fee Protection",
+      "severity": "high",
+      "points": 18,
+      "patterns": ["terminate at any time without", "no further obligation", "without liability upon cancellation", "refund all deposits"],
+      "explanation": "Allows cancellation mid-project without compensating you for time blocked or completed work.",
+      "redline": "Either party may terminate with 14 days' written notice; Client pays for all work completed to date plus a 25% kill fee on the remaining active milestone."
+    },
+    {
+      "id": "broad_non_compete",
+      "title": "Overbroad Non-Compete / Exclusivity",
+      "severity": "high",
+      "points": 16,
+      "patterns": ["shall not work for any competitor", "non-compete", "exclusive basis for", "similar industry for 2 years", "12 months after termination"],
+      "explanation": "Can lock you out of your own niche or future freelance clients.",
+      "redline": "Replace non-compete with a standard Confidentiality/NDA clause protecting Client's proprietary code, data, and trade secrets."
+    },
+    {
+      "id": "pay_when_paid",
+      "title": "Pay-When-Paid / Contingency Trap",
+      "severity": "high",
+      "points": 22,
+      "patterns": ["when client receives funding", "revenue share only", "once product generates", "paid by end customer"],
+      "explanation": "Shifts Client's business and fundraising risk onto your invoice.",
+      "redline": "Payment obligations are fixed and independent of Client's fundraising, end-customer payments, or commercial launch outcomes."
+    },
+    {
+      "id": "vague_acceptance",
+      "title": "Subjective / Never-Ending Acceptance",
+      "severity": "medium",
+      "points": 14,
+      "patterns": ["sole discretion approval", "deemed accepted only when signed", "no deemed acceptance"],
+      "explanation": "Lets a client delay final sign-off indefinitely by simply not replying.",
+      "redline": "Deliverables are deemed accepted if no written defect list tied to the agreed scope is submitted within five (5) business days of delivery."
+    },
+    {
+      "id": "unbounded_warranty",
+      "title": "Perpetual Free Bug Fixes / Support",
+      "severity": "medium",
+      "points": 12,
+      "patterns": ["free support indefinitely", "lifetime warranty", "ongoing maintenance at no cost", "free updates forever"],
+      "explanation": "Turns a fixed-price build into unpaid lifetime maintenance.",
+      "redline": "Includes a 30-day bug-fix warranty strictly for defects in agreed scope; ongoing maintenance, OS/API upgrades, and new features require a separate retainer."
+    }
+  ]
+}

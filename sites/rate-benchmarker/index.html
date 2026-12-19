@@ -30,7 +30,7 @@
     </section>
   </main>
   <script type="module">
-    const res = await fetch("../../packages/scopeguard-rules/rule-packs/default-web-dev.json");
+    const res = await fetch("./rules/default-web-dev.json");
     const pack = await res.json();
     const rows = pack.featureModules.map(
       (m) => `<tr><td><strong>${m.label}</strong></td><td>${m.hoursMin}–${m.hoursMax} hrs</td><td>${m.keywords.slice(0, 5).join(", ")}</td></tr>`
