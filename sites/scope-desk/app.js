@@ -1,4 +1,4 @@
-import { analyzeScope, USD_TO_INR_LIMITS } from "./rules/scope-rules.js";
+import { analyzeScope, combineRisk, USD_TO_INR_LIMITS } from "./rules/scope-rules.js";
 import { scanContractClauses } from "./rules/clause-rules.js";
 import { buildCounterProposal } from "./rules/counter-proposal.js";
 import { sealSow, verifySow } from "./rules/sow-integrity.js";
@@ -63,8 +63,7 @@ export function runAuditFromInputs() {
 
   const scope = analyzeScope(brief, { level, budgetUsd, usdToInr }, rulePack);
   const clauses = scanContractClauses(contractText, rulePack);
-  const combinedRisk = Math.min(100, Math.round(scope.riskScore * 0.5 + clauses.clauseRiskScore * 0.5));
-  const combinedLevel = combinedRisk >= 50 ? "HIGH" : combinedRisk >= 25 ? "MEDIUM" : "LOW";
+  const { score: combinedRisk, level: combinedLevel } = combineRisk(scope.riskScore, clauses.clauseRiskScore, Boolean(contractText.trim()));
 
   lastAudit = { title, brief, contractText, scope, clauses, combinedRisk, combinedLevel };
   renderAudit(lastAudit);

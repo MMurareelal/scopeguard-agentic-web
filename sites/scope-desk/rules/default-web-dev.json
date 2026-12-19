@@ -36,19 +36,19 @@
     "senior": { "min": 85, "max": 140 }
   },
   "featureModules": [
-    { "id": "landing_ui", "label": "Landing / Marketing UI", "keywords": ["landing", "marketing", "homepage", "portfolio", "responsive"], "hoursMin": 12, "hoursMax": 24 },
+    { "id": "landing_ui", "label": "Landing / Marketing UI", "keywords": ["landing", "marketing", "homepage", "portfolio", "responsive", "redesign", "wordpress", "webflow", "wix", "squarespace", "framer", "brochure site", "company website", "business website"], "hoursMin": 12, "hoursMax": 24 },
     { "id": "auth", "label": "Auth & User Accounts", "keywords": ["auth", "login", "signup", "oauth", "sso", "roles", "rbac", "sign in", "sign-in", "signin", "sign up", "sign-up", "log in", "log-in", "social login", "google login", "user accounts", "password reset", "magic link", "2fa", "mfa"], "hoursMin": 10, "hoursMax": 22 },
-    { "id": "payments", "label": "Payments & Billing", "keywords": ["stripe", "razorpay", "payment", "checkout", "subscription", "billing", "invoice", "paypal", "upi", "recurring billing", "in-app purchase", "payout", "donation"], "hoursMin": 16, "hoursMax": 36 },
-    { "id": "admin_dashboard", "label": "Admin Dashboard / CMS", "keywords": ["admin", "dashboard", "analytics", "cms", "panel", "moderation", "back office", "backoffice", "reporting"], "hoursMin": 18, "hoursMax": 40 },
+    { "id": "payments", "label": "Payments & Billing", "keywords": ["stripe", "razorpay", "checkout", "subscription", "billing", "invoice", "paypal", "upi", "recurring billing", "in-app purchase", "payout", "donation", "payment gateway"], "patterns": ["(?<!(?:upfront|advance|final|full|first|initial|milestone|partial|%)\\s)payments?(?!\\s+(?:terms?|schedules?|plans?|milestones?|in full|due|(?:(?:will|shall) be |is |are )?(?:made |released |paid )?(?:on|upon|after|at) (?:completion|delivery|launch|signing|approval|the end)))"], "hoursMin": 16, "hoursMax": 36 },
+    { "id": "admin_dashboard", "label": "Admin Dashboard / CMS", "keywords": ["admin", "dashboard", "analytics", "cms", "moderation", "back office", "backoffice", "reporting"], "patterns": ["(?<!solar\\s)panels?"], "hoursMin": 18, "hoursMax": 40 },
     { "id": "api_integrations", "label": "3rd-Party API Integrations", "keywords": ["api", "webhook", "integration", "crm", "whatsapp", "slack", "zapier", "email", "hubspot", "salesforce", "twilio", "sms", "google sheets"], "hoursMin": 10, "hoursMax": 26 },
-    { "id": "ai_features", "label": "AI / LLM Workflow", "keywords": ["ai", "llm", "agent", "rag", "chatbot", "voice", "openai", "gemini"], "hoursMin": 16, "hoursMax": 40 },
-    { "id": "database_crud", "label": "Database & Core CRUD", "keywords": ["database", "mongodb", "postgres", "supabase", "firebase", "crud", "backend"], "hoursMin": 14, "hoursMax": 30 },
-    { "id": "ecommerce", "label": "E-Commerce Catalog & Cart", "keywords": ["ecommerce", "e-commerce", "cart", "catalog", "inventory", "shopify", "store", "marketplace", "online shop", "wishlist", "woocommerce"], "hoursMin": 24, "hoursMax": 52 },
-    { "id": "realtime", "label": "Real-Time / Chat / Live Sync", "keywords": ["realtime", "real-time", "websocket", "chat", "notifications", "live", "messaging", "push notification"], "hoursMin": 16, "hoursMax": 34 },
-    { "id": "mobile_app", "label": "Mobile App (iOS / Android)", "keywords": ["ios", "android", "react native", "flutter", "mobile app", "app store", "play store", "swift", "kotlin", "expo", "ionic"], "hoursMin": 60, "hoursMax": 140 },
+    { "id": "ai_features", "label": "AI / LLM Workflow", "keywords": ["ai", "llm", "rag", "chatbot", "openai", "gemini", "agentic", "voice assistant", "voice bot"], "patterns": ["(?<!(?:real[- ]estate|estate|travel|insurance|property|booking|talent|ticket|user|leasing|rental|shipping|customs|support|sales)\\s)agents?", "(?<!(?:brand|tone of)\\s)voice(?!\\s+(?:and|&)\\s+tone)"], "hoursMin": 16, "hoursMax": 40 },
+    { "id": "database_crud", "label": "Database & Core CRUD", "keywords": ["database", "mongodb", "postgres", "supabase", "firebase", "crud", "backend", "booking", "appointment", "reservation", "timesheet", "time tracking", "crm system", "inventory system", "internal tool", "listings", "directory"], "hoursMin": 14, "hoursMax": 30 },
+    { "id": "ecommerce", "label": "E-Commerce Catalog & Cart", "keywords": ["ecommerce", "e-commerce", "cart", "catalog", "inventory", "shopify", "storefront", "marketplace", "online shop", "wishlist", "woocommerce"], "patterns": ["(?:online|web|e-?commerce|retail|digital|merch(?:andise)?|clothing|grocery|book|our|my|your|their|a|an|new|small)\\s+stores?(?!\\s+locators?)"], "hoursMin": 24, "hoursMax": 52 },
+    { "id": "realtime", "label": "Real-Time / Chat / Live Sync", "keywords": ["realtime", "real-time", "websocket", "chat", "notifications", "messaging", "livestream", "live-stream", "push notification"], "patterns": ["live (?:\\w+ )?(?:chat|updates?|tracking|feeds?|stream(?:ing|s)?|scores?|data|locations?|sync|collaboration|notifications?|auctions?|video|dashboards?)"], "hoursMin": 16, "hoursMax": 34 },
+    { "id": "mobile_app", "label": "Mobile App (iOS / Android)", "keywords": ["ios", "android", "react native", "flutter", "mobile app", "app store", "play store", "swift", "kotlin", "expo", "ionic", "iphone", "ipad", "mobile application", "native app", "phone app", "smartphone app"], "hoursMin": 60, "hoursMax": 140 },
     { "id": "file_uploads", "label": "File & Media Uploads", "keywords": ["upload", "file upload", "photo upload", "image upload", "attachment", "media library", "s3", "cloudinary"], "hoursMin": 8, "hoursMax": 18 },
     { "id": "search", "label": "Search & Filtering", "keywords": ["filter", "full-text", "algolia", "elasticsearch", "typesense", "meilisearch", "autocomplete"], "patterns": ["search(?:es|ing)?(?!\\s+engines?)", "filtering"], "hoursMin": 8, "hoursMax": 20 },
-    { "id": "maps_location", "label": "Maps & Location", "keywords": ["map", "google maps", "mapbox", "leaflet", "geolocation", "location-based", "nearby", "store locator", "geofencing"], "hoursMin": 10, "hoursMax": 24 },
+    { "id": "maps_location", "label": "Maps & Location", "keywords": ["google maps", "mapbox", "leaflet", "geolocation", "location-based", "nearby", "store locator", "geofencing"], "patterns": ["(?<!(?:mind|site|heat|journey|story)\\s)maps?(?!\\s+out\\b)"], "hoursMin": 10, "hoursMax": 24 },
     { "id": "i18n", "label": "Multi-Language (i18n)", "keywords": ["multi-language", "multilanguage", "multilingual", "multi-lingual", "i18n", "translation", "localization", "localisation", "rtl"], "hoursMin": 10, "hoursMax": 24 },
     { "id": "seo", "label": "SEO & Discoverability", "keywords": ["seo", "sitemap", "meta tags", "schema markup", "structured data", "hreflang", "search engine optimization"], "hoursMin": 6, "hoursMax": 14 },
     { "id": "migration", "label": "Content / Data Migration", "keywords": ["migrate", "migration", "migrating", "replatform", "re-platform", "port from", "move from", "moving from", "data import", "import existing", "convert from"], "hoursMin": 24, "hoursMax": 60 },
@@ -64,21 +64,21 @@
       "id": "vague_scope",
       "label": "Open-ended / vague scope wording",
       "weight": 20,
-      "patterns": ["etc\\.", "and more", "simple app", "just like uber", "just like amazon", "all features", "whatever is needed", "as needed", "something nice", "something cool", "something like", "make it pop", "you decide", "up to you"],
+      "patterns": ["etc\\.", "and more", "simple app", "(?:just |exactly )?like (?:uber|amazon|airbnb|facebook|instagram|netflix|whatsapp|tiktok|tinder|zomato|swiggy|ola|youtube|twitter|linkedin|spotify)", "(?:uber|amazon|airbnb|facebook|instagram|netflix|whatsapp|tiktok|tinder|zomato|swiggy|youtube|twitter|linkedin|spotify)[- ]clone", "clone of", "all features", "whatever is needed", "as needed", "something nice", "something cool", "something like", "make it pop", "you decide", "up to you"],
       "advice": "Replace open-ended phrases with a numbered list of explicit deliverables and an out-of-scope section."
     },
     {
       "id": "unlimited_revisions",
       "label": "Unlimited or unstated revisions",
       "weight": 22,
-      "patterns": ["unlimited revisions", "until satisfied", "until i love it", "revise until"],
+      "patterns": ["unlimited revisions", "until satisfied", "until i love it", "revise until", "unlimited (?:changes|edits|iterations|rounds|tweaks)", "as many (?:changes|revisions|edits) as"],
       "advice": "Cap revisions at 2 rounds per milestone; bill extra changes at an agreed hourly rate."
     },
     {
       "id": "urgent_timeline",
       "label": "Aggressive timeline / rush delivery",
       "weight": 15,
-      "patterns": ["asap", "urgent", "this week", "in 3 days", "in 5 days", "overnight", "rush"],
+      "patterns": ["asap", "as soon as possible", "urgent", "this week", "in (?:[1-6]|one|two|three|four|five|six) (?:working )?days?", "within (?:24|48|72) hours", "(?:by|ready|done|due|live|launch(?:ed)?) (?:by )?tomorrow", "overnight", "rush"],
       "advice": "Add a 20–35% rush multiplier and lock design/API inputs before the clock starts."
     },
     {
@@ -99,14 +99,14 @@
       "id": "large_volume",
       "label": "Large content or data volume",
       "weight": 20,
-      "patterns": ["(?:\\d{3,}|\\d{1,3}(?:,\\d{3})+)\\+?\\s+(?:existing\\s+)?(?:posts|pages|products|articles|records|listings|skus|users|customers|images)"],
+      "patterns": ["(?:\\d{3,}|\\d{1,3}(?:,\\d{3})+|\\d+(?:\\.\\d+)?\\s?(?:k|m|million|thousand))\\+?\\s+(?:existing\\s+)?(?:posts|pages|products|articles|records|listings|skus|users|customers|images)"],
       "advice": "Price migration and data work per item or per batch, and agree who cleans up broken or duplicate records."
     },
     {
       "id": "missing_deposit",
       "label": "Payment only on final delivery / launch",
       "weight": 20,
-      "patterns": ["pay at the end", "after launch", "upon completion only", "100% on delivery", "pay when profitable"],
+      "patterns": ["pay at the end", "after launch", "upon completion only", "100% on delivery", "pay when profitable", "(?<![%\\d]\\s)(?:full |final )?payment (?:only )?(?:on|upon|after) (?:completion|delivery)", "(?:we|i)(?:'ll| will)? pay (?:you )?(?:only )?(?:on|upon|after|at) (?:completion|delivery|the end|launch)"],
       "advice": "Split payments into milestones (e.g., 40% upfront, 30% mid-point demo, 30% before source handoff)."
     }
   ],
