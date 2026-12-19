@@ -3,8 +3,8 @@
 Review date: 2026-12-19 · Reviewed commit: `770ca71` · Submission deadline: **2027-01-11, 16:00 UTC**
 
 This review scores ScopeGuard against the four criteria published on the Cognizant Open
-Agentic Web Challenge Devpost page, the way a strict judge would. See `REVIEW_ISSUES.md` for
-the conformance-check failures, which come first.
+Agentic Web Challenge Devpost page, the way a strict judge would. The conformance-check
+failures it found at that commit have since been fixed: all three sites pass the file checks.
 
 ## Verdict
 
@@ -48,12 +48,12 @@ makes mistakes a judge would trigger in a live demo.
 - [x] Skip a match when a negation ("not", "no", "never", "without", "shall not") comes just before it *(done)*
 - [x] A likely fee and an "evidence" list next to the min/max range; milestones based on the likely fee *(done)*
 - [x] Regression tests for every bug above *(done)*
-- [x] Peers: real read actions plus the chat widget (see `REVIEW_ISSUES.md`, Issue 1) *(done: `get_rate_tiers`; `get_clause_catalog` and `scan_contract`; all three sites pass `check_site.mjs --local-site`)*
+- [x] Peers: real read actions plus the chat widget *(done: `get_rate_tiers`; `get_clause_catalog` and `scan_contract`; all three sites pass `check_site.mjs --local-site`)*
 - [x] GitHub Action: `npm test` plus `build_network.mjs --check` on every push *(done: `.github/workflows/ci.yml`)*
 - [x] Feature #1, scope check as a service: Scope Desk shares `estimate_scope` and `scan_contract` through its bridge *(done)*
 - [x] Feature #3, counter-proposal generator: Scope Desk section 3 and `draft_counter_proposal`, also shared through the bridge *(done)*
 - [x] Feature #5, tamper-evident SOW: SHA-256 receipt and short code on lock, Scope Desk section 4 and `verify_sow` *(done)*
-- [x] Feature #6, dated benchmarks and a user-set exchange rate: `provenance` in the rule pack, shown on Rate Desk and Scope Desk; Scope Desk takes the visitor's USD→INR rate *(done; no published sources are recorded yet, so every section is labelled an estimate)*
+- [x] Feature #6, dated benchmarks and a user-set exchange rate: `provenance` in the rule pack, shown on Rate Desk and Scope Desk; Scope Desk takes the visitor's USD→INR rate *(done; hourly tiers cite Upwork and Arc, the INR default cites the RBI reference rate, and feature hours stay labelled an estimate)*
 - [x] Feature #2, work with another team's site: Scope Desk calls ContractLens (`https://zoupeng-ai.github.io/contractlens/contractlens`) for a second opinion on clauses *(done; listing ScopeGuard in `agentic_websites.md` not done, by choice)*
 
 ## Features that could win
