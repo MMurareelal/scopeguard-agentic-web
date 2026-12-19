@@ -35,6 +35,9 @@
         <a id="partner-contractlens-link" href="https://zoupeng-ai.github.io/contractlens/" class="partner-link" rel="noopener" title="An independent contract auditor run by another team">Partner: ContractLens
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
         </a>
+        <a id="partner-counterparty-link" href="https://foxapis.com/agentic/" class="partner-link" rel="noopener" title="Public records filed under a business name, run by another team">Partner: Counterparty Check
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+        </a>
       </nav>
     </div>
   </header>
@@ -217,8 +220,9 @@
         <span class="status-badge info">BYOK / Mozilla Otari</span>
         <p class="section-head__desc">
           Chat with <code>scopeguard_desk</code> to inspect this brief, run audits, draft a counter-proposal, verify a
-          SOW or lock your Statement of Work. It can consult <strong>Rate Desk</strong>, <strong>Clause Guard</strong>
-          and <strong>ContractLens</strong>, another team's independent contract auditor, for a second opinion — each
+          SOW or lock your Statement of Work. It can consult <strong>Rate Desk</strong> and <strong>Clause Guard</strong>,
+          and two sites run by other teams: <strong>ContractLens</strong>, for a second opinion on the clauses, and
+          <strong>Counterparty Check</strong>, for the public records filed under your client's business name — each
           after a consent card.
         </p>
       </div>
@@ -227,6 +231,27 @@
         <span>Your messages and this page's data go only to the LLM provider you configure in AI model settings below.
         You confirm anything irreversible before it runs.</span>
       </p>
+      <div id="no-key-demo" class="demo-replay" aria-labelledby="demo-heading">
+        <div class="demo-replay__head">
+          <h3 id="demo-heading">No key? Watch it work</h3>
+          <span class="status-badge neutral">Scripted demo</span>
+        </div>
+        <p id="demo-label" class="demo-replay__label">Scripted demo: no AI model runs. The steps and the assistant's
+          words are fixed in this page's code. Every tool result is real, read just now from this page or from the
+          partner's own site.</p>
+        <p class="muted">It reads the brief and contract above, runs the audit, then asks Rate Desk, ContractLens and
+          Counterparty Check after a consent card for each, which shows exactly what is sent. Nothing leaves the page
+          unless you press Allow.</p>
+        <div class="demo-replay__controls">
+          <div class="field">
+            <label for="demo-client">Client business name to look up (optional)</label>
+            <input id="demo-client" type="text" maxlength="120" autocomplete="off" value="Intel" />
+            <p class="field__hint">Intel is one of Counterparty Check's saved examples, so it uses none of your free checks there.</p>
+          </div>
+          <button type="button" id="demo-play" class="btn btn-primary">Play the scripted demo</button>
+        </div>
+        <ol id="demo-log" class="demo-log" aria-live="polite" hidden></ol>
+      </div>
       <p id="assistant-status" role="status">
         Connecting the assistant… If this message stays, the assistant could not load. You can still use the audit
         above.
@@ -361,5 +386,6 @@
 
   <script type="module" src="./app.js"></script>
   <script type="module" src="./site.js"></script>
+  <script type="module" src="./demo-replay.js"></script>
 </body>
 </html>

@@ -194,3 +194,60 @@
 
 /* A USD to INR rate the audit can't use */
 .field__hint--warning { color: var(--color-warn); font-weight: 600; }
+
+/* No-key demo (demo-replay.js): a scripted walk-through with real tool results. */
+.demo-replay {
+  margin: var(--space-4) 0;
+  padding: var(--space-5);
+  border: 1px dashed var(--color-accent-line);
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+}
+.demo-replay__head { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.demo-replay__head h3 { margin: 0; font-size: var(--text-lg); }
+.demo-replay__label { font-weight: 600; margin: var(--space-3) 0 var(--space-2); }
+.demo-replay__controls {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  margin-top: var(--space-4);
+}
+.demo-replay__controls .field { flex: 1 1 16rem; margin-bottom: 0; }
+.demo-log {
+  list-style: none;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.demo-step {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+.demo-step p { margin: 0; }
+.demo-step p + p, .demo-step details, .demo-step ul { margin-top: var(--space-2); }
+.demo-who, .demo-tool { font-size: var(--text-sm); color: var(--color-text-muted); }
+.demo-step--visitor { border-left: 3px solid var(--color-text-faint); }
+.demo-step--tool { border-left: 3px solid var(--color-accent); }
+.demo-step--tool.is-declined, .demo-step--tool.is-refused { border-left-color: var(--color-warn); }
+.demo-step--tool.is-error { border-left-color: var(--color-danger); }
+.demo-step--summary { border-left: 3px solid var(--color-ok); }
+.demo-consent, .demo-pick { border: 1px solid var(--color-accent-line); }
+.demo-consent__title { font-weight: 600; }
+.demo-consent pre {
+  max-height: 12rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  background: var(--color-sunken);
+  padding: var(--space-2);
+  border-radius: var(--radius-sm);
+}
+.demo-actions, .demo-choices { display: flex; gap: var(--space-2); flex-wrap: wrap; margin-top: var(--space-3); }
+.demo-choice { flex-direction: column; align-items: flex-start; text-align: left; }
+.demo-choice small { color: var(--color-text-muted); font-weight: 400; }
+.demo-links, .demo-next { font-size: var(--text-sm); }

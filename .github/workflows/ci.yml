@@ -43,3 +43,64 @@ jobs:
             node .agentic-web/skills/agentify-website/scripts/build_network.mjs \
               "sites/$1/$2.hocon" --manifest "sites/$1/agent-manifest.json" --check
           done
+
+  partners:
+    # Another team's site can change at any time, so check on every push that each partner
+    # Scope Desk calls still loads and still shares its reads with Scope Desk's origin.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check out cognizant-ai-labs/agentic-web
+        uses: actions/checkout@v4
+        with:
+          repository: cognizant-ai-labs/agentic-web
+          ref: b33d11b22326668f030ab7496083980b0b6fc5db
+          path: .agentic-web
+
+      - name: Partner sites accept calls from Scope Desk (official check_partner.mjs)
+        run: |
+          status=0
+          for partner in \
+            https://zoupeng-ai.github.io/contractlens/contractlens \
+            https://foxapis.com/agentic/counterparty_check; do
+            node .agentic-web/skills/agentify-website/scripts/check_partner.mjs "$partner" \
+              --origin https://scopeguard-scope-desk.vercel.app || status=1
+          done
+          exit $status
+
+      - uses: actions/checkout@v4
+        with:
+          path: scopeguard
+
+      - name: No-key demo plays against the live partners in Chrome
+        working-directory: scopeguard
+        run: |
+          npm install --no-save playwright-core@1
+          node tests/e2e/demo-live.mjs
+
+  conformance:
+    # The official Stage 1 check of Scope Desk's page, served locally, in the runner's Chrome.
+    # With no Otari key it skips the one real model request (page.model INFO).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check out cognizant-ai-labs/agentic-web
+        uses: actions/checkout@v4
+        with:
+          repository: cognizant-ai-labs/agentic-web
+          ref: b33d11b22326668f030ab7496083980b0b6fc5db
+          path: .agentic-web
+
+      - name: check_site.mjs on Scope Desk
+        run: |
+          node .agentic-web/skills/agentify-website/scripts/serve_site.mjs sites/scope-desk --port 8080 &
+          sleep 3
+          node .agentic-web/conformance/check_site.mjs http://127.0.0.1:8080/ --local-site

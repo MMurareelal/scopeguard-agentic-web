@@ -16,6 +16,7 @@
         "Read the current project brief and run a deterministic scope and contract audit.",
         "Update the budget to $2,500 USD and re-run the audit.",
         "Draft a counter-proposal I can send the client for this brief.",
+        "Before I sign, what public records are filed under my client's business name, Intel?",
         "Estimate this brief for a senior developer: a Shopify store with Stripe checkout and an admin dashboard, budget $3,000.",
         "Lock this approved scope and export the Markdown Statement of Work.",
         "Can you file a legal lawsuit or guarantee this contract in court?"
@@ -30,12 +31,13 @@
   "allowed_peers": [
     "https://scopeguard-rate-benchmarker.vercel.app",
     "https://scopeguard-clause-guard.vercel.app",
-    "https://zoupeng-ai.github.io"
+    "https://zoupeng-ai.github.io",
+    "https://foxapis.com"
   ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees on a consent card: ScopeGuard's Rate Desk and Clause Guard, and ContractLens, an independent contract auditor run by another team."
+    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees on a consent card: ScopeGuard's Rate Desk and Clause Guard, and two sites run by other teams: ContractLens, an independent contract auditor, and Counterparty Check, which lists public records filed under a business name."
   },
   "agent_mcp": {
     "protocol": "scopeguard-agent-mcp/v1",
