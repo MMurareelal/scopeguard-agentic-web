@@ -14,14 +14,21 @@ import { MILESTONE_SPLIT } from "./scope-rules.js";
  */
 export const PHASE_PRIORITY = Object.freeze([
   "general_mvp",
+  "mobile_app",
+  "migration",
   "landing_ui",
   "auth",
   "database_crud",
   "payments",
   "ecommerce",
+  "file_uploads",
+  "search",
   "admin_dashboard",
   "api_integrations",
+  "maps_location",
   "realtime",
+  "seo",
+  "i18n",
   "ai_features"
 ]);
 

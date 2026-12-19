@@ -64,7 +64,10 @@ export function scanContractClauses(contractText, rulePack) {
   const missingProtections = missingChecks.map((check) => check.message);
   const missingProtectionClauses = missingChecks.map((check) => ({ id: check.id, message: check.message, clause: check.clause }));
 
-  const rawScore = findings.reduce((acc, f) => acc + f.points, 0) + missingProtections.length * 4;
+  // Each missing protection adds points: a contract with no deposit, no change-order process
+  // and no late fee is risky even when no single clause is predatory.
+  const missingPoints = Number.isFinite(rulePack.missingProtectionPoints) ? rulePack.missingProtectionPoints : 4;
+  const rawScore = findings.reduce((acc, f) => acc + f.points, 0) + missingProtections.length * missingPoints;
   const clauseRiskScore = Math.min(100, rawScore);
 
   return {

@@ -32,22 +32,34 @@
   },
   "featureModules": [
     { "id": "landing_ui", "label": "Landing / Marketing UI", "keywords": ["landing", "marketing", "homepage", "portfolio", "responsive"], "hoursMin": 12, "hoursMax": 24 },
-    { "id": "auth", "label": "Auth & User Accounts", "keywords": ["auth", "login", "signup", "oauth", "sso", "roles", "rbac"], "hoursMin": 10, "hoursMax": 22 },
-    { "id": "payments", "label": "Payments & Billing", "keywords": ["stripe", "razorpay", "payment", "checkout", "subscription", "billing", "invoice"], "hoursMin": 16, "hoursMax": 36 },
-    { "id": "admin_dashboard", "label": "Admin Dashboard / CMS", "keywords": ["admin", "dashboard", "analytics", "cms", "panel", "moderation"], "hoursMin": 18, "hoursMax": 40 },
-    { "id": "api_integrations", "label": "3rd-Party API Integrations", "keywords": ["api", "webhook", "integration", "crm", "whatsapp", "slack", "zapier", "email"], "hoursMin": 10, "hoursMax": 26 },
+    { "id": "auth", "label": "Auth & User Accounts", "keywords": ["auth", "login", "signup", "oauth", "sso", "roles", "rbac", "sign in", "sign-in", "signin", "sign up", "sign-up", "log in", "log-in", "social login", "google login", "user accounts", "password reset", "magic link", "2fa", "mfa"], "hoursMin": 10, "hoursMax": 22 },
+    { "id": "payments", "label": "Payments & Billing", "keywords": ["stripe", "razorpay", "payment", "checkout", "subscription", "billing", "invoice", "paypal", "upi", "recurring billing", "in-app purchase", "payout", "donation"], "hoursMin": 16, "hoursMax": 36 },
+    { "id": "admin_dashboard", "label": "Admin Dashboard / CMS", "keywords": ["admin", "dashboard", "analytics", "cms", "panel", "moderation", "back office", "backoffice", "reporting"], "hoursMin": 18, "hoursMax": 40 },
+    { "id": "api_integrations", "label": "3rd-Party API Integrations", "keywords": ["api", "webhook", "integration", "crm", "whatsapp", "slack", "zapier", "email", "hubspot", "salesforce", "twilio", "sms", "google sheets"], "hoursMin": 10, "hoursMax": 26 },
     { "id": "ai_features", "label": "AI / LLM Workflow", "keywords": ["ai", "llm", "agent", "rag", "chatbot", "voice", "openai", "gemini"], "hoursMin": 16, "hoursMax": 40 },
     { "id": "database_crud", "label": "Database & Core CRUD", "keywords": ["database", "mongodb", "postgres", "supabase", "firebase", "crud", "backend"], "hoursMin": 14, "hoursMax": 30 },
-    { "id": "ecommerce", "label": "E-Commerce Catalog & Cart", "keywords": ["ecommerce", "e-commerce", "cart", "catalog", "inventory", "shopify", "store"], "hoursMin": 24, "hoursMax": 52 },
-    { "id": "realtime", "label": "Real-Time / Chat / Live Sync", "keywords": ["realtime", "real-time", "websocket", "chat", "notifications", "live"], "hoursMin": 16, "hoursMax": 34 },
+    { "id": "ecommerce", "label": "E-Commerce Catalog & Cart", "keywords": ["ecommerce", "e-commerce", "cart", "catalog", "inventory", "shopify", "store", "marketplace", "online shop", "wishlist", "woocommerce"], "hoursMin": 24, "hoursMax": 52 },
+    { "id": "realtime", "label": "Real-Time / Chat / Live Sync", "keywords": ["realtime", "real-time", "websocket", "chat", "notifications", "live", "messaging", "push notification"], "hoursMin": 16, "hoursMax": 34 },
+    { "id": "mobile_app", "label": "Mobile App (iOS / Android)", "keywords": ["ios", "android", "react native", "flutter", "mobile app", "app store", "play store", "swift", "kotlin", "expo", "ionic"], "hoursMin": 60, "hoursMax": 140 },
+    { "id": "file_uploads", "label": "File & Media Uploads", "keywords": ["upload", "file upload", "photo upload", "image upload", "attachment", "media library", "s3", "cloudinary"], "hoursMin": 8, "hoursMax": 18 },
+    { "id": "search", "label": "Search & Filtering", "keywords": ["filter", "full-text", "algolia", "elasticsearch", "typesense", "meilisearch", "autocomplete"], "patterns": ["search(?:es|ing)?(?!\\s+engines?)", "filtering"], "hoursMin": 8, "hoursMax": 20 },
+    { "id": "maps_location", "label": "Maps & Location", "keywords": ["map", "google maps", "mapbox", "leaflet", "geolocation", "location-based", "nearby", "store locator", "geofencing"], "hoursMin": 10, "hoursMax": 24 },
+    { "id": "i18n", "label": "Multi-Language (i18n)", "keywords": ["multi-language", "multilanguage", "multilingual", "multi-lingual", "i18n", "translation", "localization", "localisation", "rtl"], "hoursMin": 10, "hoursMax": 24 },
+    { "id": "seo", "label": "SEO & Discoverability", "keywords": ["seo", "sitemap", "meta tags", "schema markup", "structured data", "hreflang", "search engine optimization"], "hoursMin": 6, "hoursMax": 14 },
+    { "id": "migration", "label": "Content / Data Migration", "keywords": ["migrate", "migration", "migrating", "replatform", "re-platform", "port from", "move from", "moving from", "data import", "import existing", "convert from"], "hoursMin": 24, "hoursMax": 60 },
     { "id": "deployment_qa", "label": "Deployment, Testing & Handoff", "keywords": ["deploy", "vercel", "testing", "qa", "ci/cd", "launch"], "hoursMin": 8, "hoursMax": 16 }
   ],
+  "briefCompleteness": {
+    "unscopedWeight": 40,
+    "label": "Brief names no concrete features",
+    "advice": "Ask the client for a numbered list of screens, user roles and integrations before quoting; a brief with no named features can't be priced fairly."
+  },
   "scopeRiskSignals": [
     {
       "id": "vague_scope",
       "label": "Open-ended / vague scope wording",
       "weight": 20,
-      "patterns": ["etc\\.", "and more", "simple app", "just like uber", "just like amazon", "all features", "whatever is needed", "as needed"],
+      "patterns": ["etc\\.", "and more", "simple app", "just like uber", "just like amazon", "all features", "whatever is needed", "as needed", "something nice", "something cool", "something like", "make it pop", "you decide", "up to you"],
       "advice": "Replace open-ended phrases with a numbered list of explicit deliverables and an out-of-scope section."
     },
     {
@@ -72,6 +84,20 @@
       "advice": "Offer a paid discovery sprint (or portfolio walkthrough) instead of free custom build work."
     },
     {
+      "id": "budget_pressure",
+      "label": "Budget pressure stated up front",
+      "weight": 12,
+      "patterns": ["budget is tight", "tight budget", "low budget", "limited budget", "small budget", "cheapest", "as cheap as possible", "minimal budget"],
+      "advice": "Quote a fixed-scope phased v1 that fits the budget, and list what moves to phase 2."
+    },
+    {
+      "id": "large_volume",
+      "label": "Large content or data volume",
+      "weight": 20,
+      "patterns": ["(?:\\d{3,}|\\d{1,3}(?:,\\d{3})+)\\+?\\s+(?:existing\\s+)?(?:posts|pages|products|articles|records|listings|skus|users|customers|images)"],
+      "advice": "Price migration and data work per item or per batch, and agree who cleans up broken or duplicate records."
+    },
+    {
       "id": "missing_deposit",
       "label": "Payment only on final delivery / launch",
       "weight": 20,
@@ -79,6 +105,7 @@
       "advice": "Split payments into milestones (e.g., 40% upfront, 30% mid-point demo, 30% before source handoff)."
     }
   ],
+  "missingProtectionPoints": 9,
   "clauseRules": [
     {
       "id": "unlimited_revisions_clause",
@@ -103,7 +130,7 @@
       "title": "Long Payment Window (Net 60/90+)",
       "severity": "medium",
       "points": 14,
-      "patterns": ["net 60", "net 90", "net-60", "net-90", "within 60 days", "within 90 days"],
+      "patterns": ["net[- ]?(?:[6-9]\\d|1\\d\\d)", "within (?:[6-9]\\d|1\\d\\d) (?:calendar |business )?days", "net[- ](?:sixty|seventy|seventy-five|eighty|ninety|one hundred(?: and)? twenty)", "within (?:sixty|seventy|seventy-five|eighty|ninety|one hundred(?: and)? twenty)(?: \\(\\d+\\))? (?:calendar |business )?days", "(?:sixty|ninety) \\(\\d+\\) days (?:of|after|from)"],
       "explanation": "Forces you to float cash for 2–3 months after completing work.",
       "redline": "Invoices are payable Net 14 days from invoice date; overdue balances accrue a 1.5% monthly late fee and pause active work after 7 days past due."
     },
@@ -130,7 +157,7 @@
       "title": "Pay-When-Paid / Contingency Trap",
       "severity": "high",
       "points": 22,
-      "patterns": ["when client receives funding", "revenue share only", "once product generates", "paid by end customer"],
+      "patterns": ["when client receives funding", "revenue share only", "once product generates", "paid by end customer", "pay[- ](?:when|if)[- ]paid", "(?:paid|payable|pay) (?:only )?(?:when|once|after|if) (?:the )?client (?:is|has been|gets|receives?) (?:paid|payment)", "contingent (?:up)?on (?:the )?client(?:'s)? (?:receiving|receipt of) (?:payment|funds|funding)", "subject to (?:the )?client (?:receiving|being paid)"],
       "explanation": "Shifts Client's business and fundraising risk onto your invoice.",
       "redline": "Payment obligations are fixed and independent of Client's fundraising, end-customer payments, or commercial launch outcomes."
     },
@@ -142,6 +169,69 @@
       "patterns": ["sole discretion approval", "deemed accepted only when signed", "no deemed acceptance"],
       "explanation": "Lets a client delay final sign-off indefinitely by simply not replying.",
       "redline": "Deliverables are deemed accepted if no written defect list tied to the agreed scope is submitted within five (5) business days of delivery."
+    },
+    {
+      "id": "uncapped_indemnity",
+      "title": "Uncapped Indemnity / Unlimited Liability",
+      "severity": "high",
+      "points": 22,
+      "patterns": ["indemnif(?:y|ies|ication)[^.;]{0,120}?(?:any and all|without limit(?:ation)?|unlimited|all (?:claims|losses|damages))", "unlimited liability", "uncapped liability", "liability (?:is|shall be) unlimited", "liability shall not be (?:limited|capped)"],
+      "explanation": "A single claim could cost far more than the whole project fee, with no ceiling.",
+      "redline": "Each party's total liability is capped at the fees paid under this agreement. Contractor indemnifies Client only for third-party claims caused by Contractor's own gross negligence or willful misconduct."
+    },
+    {
+      "id": "pre_existing_ip_claim",
+      "title": "Client Claims Your Pre-Existing Tools",
+      "severity": "high",
+      "points": 20,
+      "patterns": ["(?:client|company)(?: shall)? (?:own|owns|acquires?|retains?|receives?)[^.;]{0,80}(?:pre-?existing|background|prior)", "(?:assign|assigns|transfer|transfers)[^.;]{0,60}(?:pre-?existing|background|prior) (?:ip|intellectual property|tools|code|materials|libraries|works?)", "(?:all|any) (?:tools|libraries|frameworks|templates|code) (?:used|created|developed) by (?:the )?(?:contractor|developer|freelancer)[^.;]{0,40}(?:belong|vest|transfer)"],
+      "explanation": "Hands over the code, templates and libraries you built before this project and reuse for every client.",
+      "redline": "Contractor keeps ownership of its pre-existing tools, libraries and know-how, and grants Client a perpetual, non-exclusive licence to use them as part of the deliverables."
+    },
+    {
+      "id": "auto_renewal",
+      "title": "Automatic Renewal",
+      "severity": "medium",
+      "points": 10,
+      "patterns": ["renews? automatically", "automatically renew(?:s|ed)?", "auto-?renew(?:s|al|ed)?", "evergreen"],
+      "explanation": "Rolls you into new terms at the old price, often with a short window to opt out.",
+      "redline": "This agreement ends on the stated end date. Any renewal or extension requires a new written agreement with updated rates."
+    },
+    {
+      "id": "late_delivery_penalty",
+      "title": "Penalties for Late Delivery",
+      "severity": "medium",
+      "points": 14,
+      "patterns": ["liquidated damages", "penalt(?:y|ies) (?:of [^.;]{0,30})?(?:for|on) (?:any )?(?:late|delay)", "deduct(?:ed|ion)?[^.;]{0,40}(?:for )?(?:each|every|per) day (?:of )?(?:delay|late)", "\\d+(?:\\.\\d+)?% (?:per|for each|for every) day (?:of )?(?:delay|late)"],
+      "explanation": "Charges you for delays that are often caused by late client feedback or content.",
+      "redline": "Delivery dates move day for day with any delay in Client's feedback, content or approvals. No penalties or liquidated damages apply."
+    },
+    {
+      "id": "rejection_without_payment",
+      "title": "Rejected Work Goes Unpaid",
+      "severity": "high",
+      "points": 18,
+      "patterns": ["(?:client )?may reject[^.;]{0,60}without (?:payment|paying|compensation)", "no (?:payment|fee|compensation) (?:is|shall be|will be) (?:due|owed|payable) (?:for|on) (?:any )?rejected", "rejected (?:work|deliverables?) (?:will|shall) not be paid"],
+      "explanation": "Lets the client keep the benefit of your time while refusing to pay for it.",
+      "redline": "Client pays for all hours worked to the date of rejection. A rejection must list specific defects against the agreed scope, which Contractor fixes within one revision round."
+    },
+    {
+      "id": "fixed_price_any_change",
+      "title": "Fixed Price Regardless of Changes",
+      "severity": "high",
+      "points": 18,
+      "patterns": ["fixed (?:price|fee)[^.;]{0,60}regardless of (?:any )?(?:changes|scope|additions|revisions)", "no additional (?:fees|charges|payment|cost) (?:for|on) (?:any )?(?:changes|additional (?:features|work|requests))", "(?:all|any) (?:additional|further) (?:features|requests|changes) (?:are|shall be) included (?:at no|without) (?:extra|additional) (?:cost|charge)"],
+      "explanation": "Turns every new request into unpaid work, since the price can never move.",
+      "redline": "The fixed fee covers the scope in this SOW. Changes and additional features are quoted as written change orders before work starts."
+    },
+    {
+      "id": "portfolio_ban",
+      "title": "No Portfolio Use",
+      "severity": "low",
+      "points": 6,
+      "patterns": ["(?:shall|may|must) not (?:display|show|use|include|reference|mention)[^.;]{0,60}(?:portfolio|case stud(?:y|ies)|website)", "no (?:portfolio|public) (?:use|display|credit)"],
+      "explanation": "Stops you showing finished work to future clients, which is how freelancers win new projects.",
+      "redline": "Contractor may show non-confidential screenshots and a short description of the work in its portfolio after public launch, without disclosing Client's confidential data."
     },
     {
       "id": "unbounded_warranty",

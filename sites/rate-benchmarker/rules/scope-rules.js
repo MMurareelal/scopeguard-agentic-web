@@ -60,7 +60,12 @@ export function analyzeScope(briefText, options = {}, rulePack) {
 
   const detectedModules = [];
   for (const mod of rulePack.featureModules || []) {
-    const matchedKeywords = findAllTerms(text, mod.keywords);
+    // keywords match as whole words (with plurals); patterns are regex source for terms a
+    // plain keyword can't pin down, such as "search" but not "search engine".
+    const matchedKeywords = [
+      ...findAllTerms(text, mod.keywords),
+      ...findAllTerms(text, mod.patterns, { isRegex: true })
+    ];
     if (matchedKeywords.length > 0) {
       detectedModules.push({
         id: mod.id,
@@ -100,6 +105,21 @@ export function analyzeScope(briefText, options = {}, rulePack) {
         advice: sig.advice
       });
     }
+  }
+
+  // A brief that names no concrete feature can't be priced: flag it as a scope risk
+  // instead of quietly falling back to a generic MVP estimate.
+  const unscoped = text.length > 0 && detectedModules.length === 1 && detectedModules[0].id === "general_mvp";
+  if (unscoped) {
+    const completeness = rulePack.briefCompleteness || {};
+    riskSignals.unshift({
+      id: "unscoped_brief",
+      label: completeness.label || "Brief names no concrete features",
+      weight: completeness.unscopedWeight ?? 40,
+      matchedPhrase: "",
+      evidence: text.length > 120 ? `${text.slice(0, 120)}…` : text,
+      advice: completeness.advice || "Ask the client for a numbered list of screens, user roles and integrations before quoting."
+    });
   }
 
   // Buffer multiplier for high risk/ambiguity
