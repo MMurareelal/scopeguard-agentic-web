@@ -1,6 +1,7 @@
 import { analyzeScope } from "./rules/scope-rules.js";
 import { scanContractClauses } from "./rules/clause-rules.js";
 import { buildCounterProposal } from "./rules/counter-proposal.js";
+import { sealSow, verifySow } from "./rules/sow-integrity.js";
 
 const RULE_PACK_URL = "./rules/default-web-dev.json";
 
@@ -28,6 +29,7 @@ const PRESETS = {
 let rulePack = null;
 let lastAudit = null;
 let lastProposal = null;
+let lastReceipt = null;
 
 const el = (id) => document.getElementById(id);
 
@@ -242,6 +244,30 @@ function counterMarkdown() {
   return diff ? `${message}\n\n---\n\n## Contract redlines\n\n\`\`\`diff\n${diff}\n\`\`\`\n` : `${message}\n`;
 }
 
+function renderReceipt(receipt) {
+  el("receipt-code").textContent = receipt.shortCode;
+  el("receipt-hash").textContent = receipt.sha256;
+  el("receipt-time").textContent = receipt.lockedAt;
+  el("receipt-box").classList.remove("hidden");
+  el("verify-code").value = receipt.shortCode;
+}
+
+const VERIFY_STYLES = { intact: "ok", edited: "bad", code_mismatch: "bad", no_receipt: "warn" };
+
+async function runVerify() {
+  const out = el("verify-result");
+  const result = await verifySow(el("verify-text").value, el("verify-code").value);
+  out.className = `callout verify-${result.ok ? VERIFY_STYLES[result.status] : "warn"}`;
+  out.textContent = result.ok ? result.message : result.reason;
+  if (result.ok && result.actualShortCode) {
+    const detail = document.createElement("div");
+    detail.className = "muted";
+    detail.textContent = `This file's short code: ${result.actualShortCode} · SHA-256 ${result.actualSha256}`;
+    out.append(detail);
+  }
+  return result;
+}
+
 function downloadMarkdown(filename, content) {
   const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
   const url = URL.createObjectURL(blob);
@@ -282,11 +308,27 @@ window.ScopeGuardApp = {
   draftCounterProposal() {
     return draftCounterProposal();
   },
-  lockAndExportSow() {
+  async lockAndExportSow() {
     const audit = lastAudit || runAuditFromInputs();
-    const md = buildMarkdownSow(audit);
-    downloadMarkdown("scopeguard-sow.md", md);
-    return { exported: true, filename: "scopeguard-sow.md", combinedRisk: audit.combinedRisk };
+    const { document: sow, receipt } = await sealSow(buildMarkdownSow(audit), {
+      lockedAt: new Date().toISOString(),
+      rulePackId: audit.scope.rulePackId
+    });
+    downloadMarkdown("scopeguard-sow.md", sow);
+    lastReceipt = receipt;
+    renderReceipt(receipt);
+    return {
+      exported: true,
+      filename: "scopeguard-sow.md",
+      combinedRisk: audit.combinedRisk,
+      sha256: receipt.sha256,
+      shortCode: receipt.shortCode,
+      lockedAt: receipt.lockedAt,
+      note: "Give the visitor the short code and tell them to send it to the client separately from the file."
+    };
+  },
+  verifySow(sowText, expectedCode) {
+    return verifySow(sowText, expectedCode);
   }
 };
 
@@ -327,9 +369,30 @@ async function init() {
   });
   dialog.addEventListener("close", () => {
     if (dialog.returnValue === "confirm") {
-      window.ScopeGuardApp.lockAndExportSow();
+      window.ScopeGuardApp.lockAndExportSow().catch((error) => {
+        el("receipt-box").classList.remove("hidden");
+        el("receipt-code").textContent = "Not sealed";
+        el("receipt-hash").textContent = error.message;
+      });
     }
   });
+
+  el("copy-receipt").addEventListener("click", async () => {
+    if (!lastReceipt) return;
+    try {
+      await navigator.clipboard.writeText(lastReceipt.shortCode);
+      el("copy-receipt").textContent = "Copied";
+    } catch {
+      el("copy-receipt").textContent = "Copy blocked: select the code";
+    }
+  });
+  el("verify-file").addEventListener("change", async (event) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      el("verify-text").value = await file.text();
+    }
+  });
+  el("verify-btn").addEventListener("click", runVerify);
 
   // Load the risky preset on first visit so judges see live results immediately
   window.ScopeGuardApp.setProjectBrief(PRESETS.risky);

@@ -83,7 +83,8 @@
       "lock_approved_scope",
       "estimate_scope",
       "scan_contract",
-      "draft_counter_proposal"
+      "draft_counter_proposal",
+      "verify_sow"
     ]
   }
 }

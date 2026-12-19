@@ -87,7 +87,7 @@ class SiteActions {
     return {
       name: "lock_approved_scope",
       description:
-        "Locks the approved scope summary and downloads a signed-ready Markdown Statement of Work (scopeguard-sow.md). The browser asks the visitor to confirm before running.",
+        "Locks the approved scope summary, seals it with a SHA-256 integrity receipt, and downloads the Markdown Statement of Work (scopeguard-sow.md). Returns the receipt's short code. The browser asks the visitor to confirm before running.",
       effect: "irreversible",
       inputSchema: {
         type: "object",

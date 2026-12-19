@@ -8,6 +8,7 @@
 import { analyzeScope } from "./rules/scope-rules.js";
 import { scanContractClauses } from "./rules/clause-rules.js";
 import { buildCounterProposal } from "./rules/counter-proposal.js";
+import { MAX_SOW_CHARS, verifySow } from "./rules/sow-integrity.js";
 
 export const RULE_PACK_URL = new URL("./rules/default-web-dev.json", import.meta.url).href;
 export const PAGE_URL = new URL("./", import.meta.url).href;
@@ -214,6 +215,22 @@ export function serviceActions({ fromPage } = {}) {
         }
         return draftCounterProposal(await loadRulePack(), given);
       },
+    },
+    {
+      name: "verify_sow",
+      description:
+        "Checks a sealed ScopeGuard Statement of Work: recomputes the SHA-256 of the text above its Integrity Receipt and compares it with the receipt and, if given, the short code the visitor kept. Reports intact, edited, code_mismatch or no_receipt. Changes nothing and keeps no copy. A checksum, not a digital signature.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          sowText: { type: "string", description: "The whole SOW file, including its Integrity Receipt.", maxLength: MAX_SOW_CHARS },
+          expectedCode: { type: "string", description: "The short code or full hash the visitor kept apart from the file, if any.", maxLength: 64 },
+        },
+        required: ["sowText"],
+      },
+      execute: async (args) => verifySow(args?.sowText, args?.expectedCode),
     },
   ];
 }

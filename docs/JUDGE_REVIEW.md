@@ -52,6 +52,7 @@ makes mistakes a judge would trigger in a live demo.
 - [x] GitHub Action: `npm test` plus `build_network.mjs --check` on every push *(done: `.github/workflows/ci.yml`)*
 - [x] Feature #1, scope check as a service: Scope Desk shares `estimate_scope` and `scan_contract` through its bridge *(done)*
 - [x] Feature #3, counter-proposal generator: Scope Desk section 3 and `draft_counter_proposal`, also shared through the bridge *(done)*
+- [x] Feature #5, tamper-evident SOW: SHA-256 receipt and short code on lock, Scope Desk section 4 and `verify_sow` *(done)*
 
 ## Features that could win
 

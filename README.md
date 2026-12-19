@@ -69,7 +69,7 @@ Each site shares read-only actions through its action bridge with every agent si
 
 | Site | Network URL | Shared reads |
 |---|---|---|
-| Scope Desk | `https://scopeguard-scope-desk.vercel.app/scopeguard_desk` | `estimate_scope` (brief, level, budgetUsd), `scan_contract` (contractText), `draft_counter_proposal` (brief, level, budgetUsd, contractText, title) |
+| Scope Desk | `https://scopeguard-scope-desk.vercel.app/scopeguard_desk` | `estimate_scope` (brief, level, budgetUsd), `scan_contract` (contractText), `draft_counter_proposal` (brief, level, budgetUsd, contractText, title), `verify_sow` (sowText, expectedCode) |
 | Rate Desk | `https://scopeguard-rate-benchmarker.vercel.app/scopeguard_rates` | `get_rate_tiers` |
 | Clause Guard | `https://scopeguard-clause-guard.vercel.app/scopeguard_clauses` | `get_clause_catalog`, `scan_contract` (contractText) |
 

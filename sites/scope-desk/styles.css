@@ -258,3 +258,12 @@ input:focus, select:focus, textarea:focus {
 .redline-diff .del { color: #fca5a5; text-decoration: line-through; }
 .redline-diff .add { color: #86efac; }
 .redline-diff .note { color: var(--muted); font-weight: 600; }
+
+/* SOW verification */
+.verify-panel { margin-top: 24px; }
+.verify-panel input[type="file"] { display: block; margin: 6px 0 10px; color: var(--muted); }
+#receipt-box code, #verify-result code { word-break: break-all; }
+.callout.verify-ok { border-color: var(--ok); }
+.callout.verify-bad { border-color: var(--danger); color: #fecaca; }
+.callout.verify-warn { border-color: var(--warn); }
+#verify-result:empty { display: none; }

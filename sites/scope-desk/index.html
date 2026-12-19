@@ -154,13 +154,41 @@
     </div>
   </section>
 
+  <section class="container panel verify-panel" id="verify-section" aria-labelledby="verify-heading">
+    <div class="panel-header">
+      <h2 id="verify-heading">4. Verify a Locked SOW</h2>
+      <span class="status-badge neutral">SHA-256</span>
+    </div>
+    <p class="hint">
+      Locking adds an integrity receipt to <code>scopeguard-sow.md</code>: a SHA-256 hash of the SOW and a short code.
+      Send the short code to the other party separately from the file, for example in your email. Either of you can
+      then check here that the file was not edited. It runs in your browser; nothing is uploaded. A checksum, not a
+      digital signature.
+    </p>
+    <div id="receipt-box" class="callout verify-ok hidden">
+      <strong>Last locked SOW</strong> — short code <code id="receipt-code"></code>
+      <button type="button" class="btn btn-ghost" id="copy-receipt">Copy code</button>
+      <div class="muted">SHA-256 <code id="receipt-hash"></code> · locked <span id="receipt-time"></span></div>
+    </div>
+    <label for="verify-file">SOW file</label>
+    <input id="verify-file" type="file" accept=".md,.txt,text/markdown,text/plain" />
+    <label for="verify-text">Or paste the SOW text</label>
+    <textarea id="verify-text" rows="6" placeholder="Paste the whole scopeguard-sow.md, including its Integrity Receipt."></textarea>
+    <label for="verify-code">Short code you kept (optional, but needed to rule out a resealed file)</label>
+    <input id="verify-code" type="text" placeholder="e.g. 5834-4317-f34b" autocomplete="off" spellcheck="false" />
+    <div class="action-bar">
+      <button type="button" class="btn btn-primary" id="verify-btn">Verify SOW</button>
+    </div>
+    <div id="verify-result" role="status"></div>
+  </section>
+
   <section class="container panel assistant" id="assistant-section" aria-labelledby="assistant-heading">
     <div class="panel-header">
-      <h2 id="assistant-heading">4. Open Agentic Assistant</h2>
+      <h2 id="assistant-heading">5. Open Agentic Assistant</h2>
       <span class="status-badge neutral">BYOK / Mozilla Otari Live</span>
     </div>
     <p class="hint">
-      Chat directly with <code>scopeguard_desk</code> to inspect this brief, run audits, draft a counter-proposal, consult
+      Chat directly with <code>scopeguard_desk</code> to inspect this brief, run audits, draft a counter-proposal, verify a SOW, consult
       <strong>Rate Desk</strong> and <strong>Clause Guard</strong> (with cross-origin consent cards), or lock your
       Statement of Work.
     </p>
@@ -188,7 +216,7 @@
       <p id="confirm-lock-summary"></p>
       <div class="modal-actions">
         <button value="cancel" class="btn btn-ghost">Cancel</button>
-        <button value="confirm" class="btn btn-primary" id="confirm-lock-yes">Lock &amp; Download Markdown SOW</button>
+        <button value="confirm" class="btn btn-primary" id="confirm-lock-yes">Lock &amp; Download Sealed SOW</button>
       </div>
     </form>
   </dialog>
