@@ -92,9 +92,18 @@ export function snippetAround(text, index, length, pad = 40) {
 }
 
 /**
+ * The longest sentence sentenceAround quotes whole. A longer one, such as contract text
+ * pasted with no full stops or line breaks, is cut to this many characters around the
+ * match, so each finding stays small and a shared scan stays under the runtime's 64 KB
+ * limit on action results.
+ */
+export const MAX_SENTENCE_CHARS = 400;
+
+/**
  * Returns the whole sentence or clause that contains `index`, so a redline can quote the
  * text it replaces. Sentences end at ". ", "; ", "! ", "? " or a line break; a decimal
- * point such as "1.5%" does not end one.
+ * point such as "1.5%" does not end one. A sentence longer than MAX_SENTENCE_CHARS is cut
+ * around `index`, with "…" where it was cut.
  *
  * :param text: The full text.
  * :param index: An index inside the sentence.
@@ -112,6 +121,11 @@ export function sentenceAround(text, index) {
       end = m[0] === "\n" ? m.index : m.index + 1;
       break;
     }
+  }
+  if (end - start > MAX_SENTENCE_CHARS) {
+    const from = Math.max(start, Math.min(index - MAX_SENTENCE_CHARS / 2, end - MAX_SENTENCE_CHARS));
+    const to = from + MAX_SENTENCE_CHARS;
+    return `${from > start ? "…" : ""}${text.slice(from, to).replace(/\s+/g, " ").trim()}${to < end ? "…" : ""}`;
   }
   return text.slice(start, end).replace(/\s+/g, " ").trim();
 }
