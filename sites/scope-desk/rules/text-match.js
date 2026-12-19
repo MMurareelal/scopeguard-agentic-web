@@ -1,0 +1,92 @@
+/**
+ * Shared, zero-dependency text matching helpers for the ScopeGuard rules engine.
+ *
+ * - Whole-word matching: "ai" no longer matches "maintain", "live" no longer matches "deliver".
+ *   A trailing plural "s"/"es" is allowed, so "payment" still matches "payments".
+ * - Negation awareness: a match is skipped when a negation word appears shortly before it in
+ *   the same sentence, e.g. "shall NOT be required to provide unlimited revisions" or
+ *   "Out of scope: payments, chat".
+ */
+
+const NEGATION_RE =
+  /\b(?:not|no|never|without|nor|excluding|exclude[sd]?|except|neither|out of scope|not included)\b|n't\b/i;
+
+// How far back (in words) a negation word can sit and still negate the match.
+const NEGATION_WINDOW_WORDS = 6;
+
+function escapeRegExp(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Builds a case-insensitive regex that only matches the term as a whole word or phrase.
+ *
+ * :param term: The keyword or pattern source.
+ * :param isRegex: True when `term` is already regex source (rule-pack patterns).
+ * :returns: A global, case-insensitive RegExp.
+ */
+export function wholeWordRegex(term, isRegex = false) {
+  const body = isRegex ? term : escapeRegExp(term);
+  const plural = isRegex ? "" : "(?:s|es)?";
+  return new RegExp(`(?<![\\p{L}\\p{N}])(?:${body})${plural}(?![\\p{L}\\p{N}])`, "giu");
+}
+
+/**
+ * Returns true when a negation word appears within a few words before `index`,
+ * without crossing a sentence boundary.
+ *
+ * :param text: The full text being scanned.
+ * :param index: The start index of the match.
+ * :returns: Whether the match is negated.
+ */
+export function isNegated(text, index) {
+  const before = text.slice(Math.max(0, index - 120), index);
+  const sentenceStart = Math.max(before.lastIndexOf("."), before.lastIndexOf("\n"), before.lastIndexOf(";"));
+  const clause = sentenceStart >= 0 ? before.slice(sentenceStart + 1) : before;
+  const words = clause.trim().split(/\s+/).filter(Boolean);
+  const window = words.slice(-NEGATION_WINDOW_WORDS).join(" ");
+  return NEGATION_RE.test(window);
+}
+
+/**
+ * Finds the first non-negated whole-word match of any term.
+ *
+ * :param text: The text to scan.
+ * :param terms: Keywords or regex sources to look for.
+ * :param options: `{ isRegex }` — treat terms as regex source.
+ * :returns: `{ term, index, snippet }` for the first live match, or null.
+ */
+export function findMatch(text, terms, { isRegex = false } = {}) {
+  for (const term of terms || []) {
+    const re = wholeWordRegex(term, isRegex);
+    let m;
+    while ((m = re.exec(text)) !== null) {
+      if (!isNegated(text, m.index)) {
+        return { term, index: m.index, snippet: snippetAround(text, m.index, m[0].length) };
+      }
+      if (m[0].length === 0) re.lastIndex += 1;
+    }
+  }
+  return null;
+}
+
+/**
+ * Returns every term that has at least one non-negated whole-word match.
+ *
+ * :param text: The text to scan.
+ * :param terms: Keywords or regex sources to look for.
+ * :param options: `{ isRegex }` — treat terms as regex source.
+ * :returns: The matched terms, in input order.
+ */
+export function findAllTerms(text, terms, options = {}) {
+  return (terms || []).filter((term) => findMatch(text, [term], options) !== null);
+}
+
+/**
+ * Returns a short excerpt around a match, for showing the evidence behind a finding.
+ */
+export function snippetAround(text, index, length, pad = 40) {
+  const start = Math.max(0, index - pad);
+  const end = Math.min(text.length, index + length + pad);
+  return `${start > 0 ? "…" : ""}${text.slice(start, end).replace(/\s+/g, " ").trim()}${end < text.length ? "…" : ""}`;
+}

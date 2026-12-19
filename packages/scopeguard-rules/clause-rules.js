@@ -3,6 +3,24 @@
  * Pure ES module: works in browsers and Node.js 22+ with zero dependencies.
  */
 
+import { findMatch } from "./text-match.js";
+
+// A protection only counts when it is stated, not when it is negated ("no deposit").
+const PROTECTION_CHECKS = [
+  {
+    patterns: ["deposit", "upfront", "up-front", "advance payment", "milestones?"],
+    message: "No upfront deposit or milestone schedule detected — add 40/30/30 milestones before starting."
+  },
+  {
+    patterns: ["change orders?", "change requests?", "out[- ]of[- ]scope"],
+    message: "No change-order clause detected — clarify how out-of-scope requests are quoted."
+  },
+  {
+    patterns: ["late fees?", "late payments?", "overdue", "interest (?:at|of) \\d", "\\d+(?:\\.\\d+)?% (?:monthly |per month |per annum )?interest", "pause (?:active |all )?work"],
+    message: "No late-payment fee or work-pause clause detected."
+  }
+];
+
 export function scanContractClauses(contractText, rulePack) {
   if (!rulePack) throw new Error("rulePack is required");
   const text = String(contractText || "").trim();
@@ -19,30 +37,24 @@ export function scanContractClauses(contractText, rulePack) {
 
   const findings = [];
   for (const rule of rulePack.clauseRules || []) {
-    const matched = rule.patterns.find((p) => new RegExp(p, "i").test(text));
+    const matched = findMatch(text, rule.patterns, { isRegex: true });
     if (matched) {
       findings.push({
         id: rule.id,
         title: rule.title,
         severity: rule.severity,
         points: rule.points,
-        matchedPhrase: matched,
+        matchedPhrase: matched.term,
+        evidence: matched.snippet,
         explanation: rule.explanation,
         redline: rule.redline
       });
     }
   }
 
-  const missingProtections = [];
-  if (!/(deposit|upfront|milestone)/i.test(text)) {
-    missingProtections.push("No upfront deposit or milestone schedule detected — add 40/30/30 milestones before starting.");
-  }
-  if (!/(change order|out of scope|out-of-scope)/i.test(text)) {
-    missingProtections.push("No change-order clause detected — clarify how out-of-scope requests are quoted.");
-  }
-  if (!/(late fee|overdue|interest)/i.test(text)) {
-    missingProtections.push("No late-payment fee or work-pause clause detected.");
-  }
+  const missingProtections = PROTECTION_CHECKS
+    .filter((check) => !findMatch(text, check.patterns, { isRegex: true }))
+    .map((check) => check.message);
 
   const rawScore = findings.reduce((acc, f) => acc + f.points, 0) + missingProtections.length * 4;
   const clauseRiskScore = Math.min(100, rawScore);

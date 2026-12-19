@@ -44,6 +44,10 @@ function escapeHtml(str) {
     .replaceAll('"', "&quot;");
 }
 
+function milestoneBasisLabel(audit) {
+  return audit.scope.milestoneBasis === "budget" ? "of agreed budget" : "of likely fee";
+}
+
 function buildMarkdownSow(audit) {
   const lines = [
     `# Statement of Work — ${audit.title || "Untitled Project"}`,
@@ -51,6 +55,7 @@ function buildMarkdownSow(audit) {
     `- **Generated:** ${new Date().toISOString().slice(0, 10)}`,
     `- **Rule Pack:** \`${audit.scope.rulePackId}\``,
     `- **Estimated Effort:** ${audit.scope.estimatedHours.min}–${audit.scope.estimatedHours.max} hrs`,
+    `- **Likely Fee:** ${fmtUsd(audit.scope.fairFeeUsd.likely)} (${fmtInr(audit.scope.fairFeeInr.likely)})`,
     `- **Fair Fee Range:** ${fmtUsd(audit.scope.fairFeeUsd.min)}–${fmtUsd(audit.scope.fairFeeUsd.max)} (${fmtInr(audit.scope.fairFeeInr.min)}–${fmtInr(audit.scope.fairFeeInr.max)})`,
     `- **Combined Risk Score:** ${audit.combinedRisk}/100 (${audit.combinedLevel})`,
     "",
@@ -58,7 +63,7 @@ function buildMarkdownSow(audit) {
     ...audit.scope.detectedModules.map((m) => `- ${m.label} (${m.hoursMin}–${m.hoursMax} hrs)`),
     "",
     "## Recommended Milestones",
-    ...audit.scope.recommendedMilestones.map((m) => `- ${m.name} — ${m.sharePct}% (${fmtUsd(m.amountUsd)} at floor)`),
+    ...audit.scope.recommendedMilestones.map((m) => `- ${m.name} — ${m.sharePct}% (${fmtUsd(m.amountUsd)} ${milestoneBasisLabel(audit)})`),
     "",
     "## Clause Redlines to Request"
   ];
@@ -95,8 +100,8 @@ function renderAudit(audit) {
   badge.className = `status-badge ${audit.combinedLevel.toLowerCase()}`;
 
   el("kpi-hours").textContent = `${audit.scope.estimatedHours.min}–${audit.scope.estimatedHours.max} hrs`;
-  el("kpi-fee-usd").textContent = `${fmtUsd(audit.scope.fairFeeUsd.min)}–${fmtUsd(audit.scope.fairFeeUsd.max)}`;
-  el("kpi-fee-inr").textContent = `${fmtInr(audit.scope.fairFeeInr.min)}–${fmtInr(audit.scope.fairFeeInr.max)}`;
+  el("kpi-fee-usd").textContent = `${fmtUsd(audit.scope.fairFeeUsd.likely)} (${fmtUsd(audit.scope.fairFeeUsd.min)}–${fmtUsd(audit.scope.fairFeeUsd.max)})`;
+  el("kpi-fee-inr").textContent = `${fmtInr(audit.scope.fairFeeInr.likely)} (${fmtInr(audit.scope.fairFeeInr.min)}–${fmtInr(audit.scope.fairFeeInr.max)})`;
   el("kpi-risk").textContent = `${audit.combinedRisk}/100`;
 
   const budgetAlert = el("budget-alert");
@@ -110,14 +115,24 @@ function renderAudit(audit) {
   const modList = el("modules-list");
   modList.innerHTML = audit.scope.detectedModules.length
     ? audit.scope.detectedModules
-        .map((m) => `<li><strong>${escapeHtml(m.label)}</strong>: ${m.hoursMin}–${m.hoursMax} hrs</li>`)
+        .map(
+          (m) =>
+            `<li><strong>${escapeHtml(m.label)}</strong>: ${m.hoursMin}–${m.hoursMax} hrs` +
+            (m.evidence ? `<div class="muted">Found in: “${escapeHtml(m.evidence)}”</div>` : "") +
+            `</li>`
+        )
         .join("")
     : `<li class="muted">Enter a project brief above to detect feature modules.</li>`;
 
   const riskList = el("scope-risks-list");
   riskList.innerHTML = audit.scope.riskSignals.length
     ? audit.scope.riskSignals
-        .map((s) => `<li><strong>${escapeHtml(s.label)}</strong> (+${s.weight} risk) — ${escapeHtml(s.advice)}</li>`)
+        .map(
+          (s) =>
+            `<li><strong>${escapeHtml(s.label)}</strong> (+${s.weight} risk) — ${escapeHtml(s.advice)}` +
+            (s.evidence ? `<div class="muted">Found in: “${escapeHtml(s.evidence)}”</div>` : "") +
+            `</li>`
+        )
         .join("")
     : `<li class="muted">No scope-creep signals flagged in brief.</li>`;
 
@@ -133,6 +148,7 @@ function renderAudit(audit) {
           <div class="finding-card ${f.severity}">
             <strong>${escapeHtml(f.title)}</strong> (${f.severity.toUpperCase()})
             <div>${escapeHtml(f.explanation)}</div>
+            ${f.evidence ? `<div class="muted">Found in: “${escapeHtml(f.evidence)}”</div>` : ""}
             <div class="finding-redline">Suggested redline: ${escapeHtml(f.redline)}</div>
           </div>`
       )
@@ -144,7 +160,7 @@ function renderAudit(audit) {
   }
 
   el("milestones-list").innerHTML = audit.scope.recommendedMilestones
-    .map((m) => `<li><strong>${escapeHtml(m.name)}</strong> — ${m.sharePct}% (${fmtUsd(m.amountUsd)} at floor)</li>`)
+    .map((m) => `<li><strong>${escapeHtml(m.name)}</strong> — ${m.sharePct}% (${fmtUsd(m.amountUsd)} ${milestoneBasisLabel(audit)})</li>`)
     .join("");
 }
 

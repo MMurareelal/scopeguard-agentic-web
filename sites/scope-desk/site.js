@@ -159,7 +159,7 @@ export class AssistantMount {
       return {
         Project: audit.title || "Untitled Project",
         "Estimated Effort": `${audit.scope.estimatedHours.min}–${audit.scope.estimatedHours.max} hrs`,
-        "Fair Fee (USD)": `$${Number(audit.scope.fairFeeUsd.min).toLocaleString("en-US")}–$${Number(audit.scope.fairFeeUsd.max).toLocaleString("en-US")}`,
+        "Fair Fee (USD)": `$${Number(audit.scope.fairFeeUsd.likely).toLocaleString("en-US")} likely ($${Number(audit.scope.fairFeeUsd.min).toLocaleString("en-US")}–$${Number(audit.scope.fairFeeUsd.max).toLocaleString("en-US")})`,
         "Combined Risk": `${audit.combinedRisk}/100 (${audit.combinedLevel})`,
         File: "scopeguard-sow.md",
       };
