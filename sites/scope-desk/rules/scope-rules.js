@@ -86,8 +86,11 @@ export function analyzeScope(briefText, options = {}, rulePack) {
   if (!rulePack) throw new Error("rulePack is required");
   const text = String(briefText || "").trim();
   const level = ["junior", "mid", "senior"].includes(options.level) ? options.level : "mid";
-  const budgetUsd = Number.isFinite(Number(options.budgetUsd)) && Number(options.budgetUsd) > 0
-    ? Number(options.budgetUsd)
+  // An offered budget of $0 is an offer (of free work), not a missing budget.
+  const rawBudget = options.budgetUsd;
+  const budgetUsd = rawBudget !== undefined && rawBudget !== null && rawBudget !== ""
+    && Number.isFinite(Number(rawBudget)) && Number(rawBudget) >= 0
+    ? Number(rawBudget)
     : null;
   const exchangeRate = resolveExchangeRate(options.usdToInr, rulePack);
   const usdToInr = exchangeRate.usdToInr;
@@ -188,6 +191,8 @@ export function analyzeScope(briefText, options = {}, rulePack) {
       budgetAssessment = `Tight budget: $${budgetUsd.toLocaleString("en-US")} sits below the $${feeUsdMin.toLocaleString("en-US")} floor. Trim features or negotiate a phased v1.`;
     } else if (budgetUsd <= feeUsdMax) {
       budgetAssessment = `Fair range: $${budgetUsd.toLocaleString("en-US")} aligns with the $${feeUsdMin.toLocaleString("en-US")}–$${feeUsdMax.toLocaleString("en-US")} estimate.`;
+    } else if (budgetUsd > feeUsdMax * 3) {
+      budgetAssessment = `Check this figure: $${budgetUsd.toLocaleString("en-US")} is more than three times the $${feeUsdMax.toLocaleString("en-US")} ceiling, which is often a typo or a brief that leaves out most of the work. Confirm the scope before quoting the full amount.`;
     } else {
       budgetAssessment = `Healthy margin: $${budgetUsd.toLocaleString("en-US")} is above the $${feeUsdMax.toLocaleString("en-US")} ceiling — ideal for adding polish, QA, or a 30-day warranty.`;
     }

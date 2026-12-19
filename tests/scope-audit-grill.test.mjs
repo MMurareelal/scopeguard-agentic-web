@@ -129,6 +129,23 @@ test("a budget with no brief is not reported as 'no budget entered'", () => {
   assert.match(res.budgetAssessment, /\$500/);
 });
 
+test("a $0 budget is an offer of free work, not a missing budget", () => {
+  const res = audit("Landing page with login", { budgetUsd: 0 });
+  assert.equal(res.budgetUsd, 0);
+  assert.match(res.budgetAssessment, /lowball/i);
+  assert.equal(res.milestoneBasis, "likely_fee");
+  for (const missing of [undefined, null, "", -5, "abc"]) {
+    assert.equal(audit("Landing page", { budgetUsd: missing }).budgetUsd, null, `budgetUsd ${missing}`);
+  }
+});
+
+test("a budget far above the fair range is flagged for a check, not just called healthy", () => {
+  const huge = audit("Landing page", { budgetUsd: 1000000 });
+  assert.match(huge.budgetAssessment, /Check this figure/);
+  const generous = audit("Landing page", { budgetUsd: 2000 });
+  assert.match(generous.budgetAssessment, /Healthy margin/);
+});
+
 test("an empty contract box doesn't halve the brief's risk", () => {
   const res = audit("I need an app for my business, you decide what works best. Budget is tight.");
   assert.equal(res.riskLevel, "HIGH");
