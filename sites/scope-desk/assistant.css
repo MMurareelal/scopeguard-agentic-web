@@ -44,6 +44,23 @@
 #agent-app .ns-modal-close:hover { background: transparent; }
 #agent-app .ns-w-choice:disabled:hover { background: #fafbfc; }
 
+/* Dark-theme overrides for hardcoded white surfaces inside runtime/ui.js. */
+#agent-app .ns-anode {
+  background: var(--ns-msgbg);
+  color: var(--ns-fg);
+  border-color: var(--ns-border);
+}
+#agent-app .ns-anode .ns-aname {
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.25;
+}
+#agent-app .ns-modal-card {
+  background: var(--ns-panelbg);
+  color: var(--ns-fg);
+  border: 1px solid var(--ns-border);
+}
+
 /* Keep partner consent cards high-contrast on dark backgrounds. */
 #agent-app .ns-consent { background: #fffbeb; color: #1f2328; }
 #agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }

@@ -10,7 +10,7 @@ const PRESETS = {
       "Need a simple app just like Amazon with ecommerce cart, auth login, Stripe payments, admin dashboard, AI chatbot, and more. Must be done ASAP this week with unlimited revisions and pay at the end after launch.",
     level: "mid",
     budgetUsd: 800,
-    contract:
+    contractText:
       "Contractor will provide unlimited revisions until Client is completely satisfied. All IP vests immediately upon creation. Invoices are payable Net 90 days. Client may terminate at any time without liability upon cancellation. Contractor shall not work for any competitor for 12 months after termination."
   },
   clean: {
@@ -19,7 +19,7 @@ const PRESETS = {
       "Build a responsive landing page, auth login with roles, PostgreSQL database CRUD backend, Stripe subscription billing, and Vercel deployment with QA testing.",
     level: "mid",
     budgetUsd: 6500,
-    contract:
+    contractText:
       "40% upfront deposit, 30% staging demo, 30% on delivery. Includes two revision rounds per milestone; out-of-scope requests require a written change order. Payment Net 14 with 1.5% monthly late fee. IP transfers strictly upon full receipt of payment."
   }
 };
