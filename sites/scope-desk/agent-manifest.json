@@ -29,12 +29,13 @@
   },
   "allowed_peers": [
     "https://scopeguard-rate-benchmarker.vercel.app",
-    "https://scopeguard-clause-guard.vercel.app"
+    "https://scopeguard-clause-guard.vercel.app",
+    "https://zoupeng-ai.github.io"
   ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Calls only the partner sites in allowed_peers after the visitor agrees on a consent card."
+    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees on a consent card: ScopeGuard's Rate Desk and Clause Guard, and ContractLens, an independent contract auditor run by another team."
   },
   "agent_mcp": {
     "protocol": "scopeguard-agent-mcp/v1",

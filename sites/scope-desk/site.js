@@ -7,7 +7,7 @@
  */
 export class AssistantMount {
   static GREETING =
-    "I can read your project brief, run deterministic scope & clause audits, consult Rate Desk or Clause Guard (with your permission), and lock a Markdown Statement of Work.";
+    "I can read your project brief, run deterministic scope & clause audits, draft a counter-proposal, get a second opinion on clauses from ContractLens or ask Rate Desk and Clause Guard (each with your permission), and lock a sealed Statement of Work.";
 
   static DIALOGS = {
     lock_approved_scope: {

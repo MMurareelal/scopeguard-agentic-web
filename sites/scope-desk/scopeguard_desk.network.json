@@ -19,7 +19,8 @@
   },
   "link_labels": {
     "https://scopeguard-rate-benchmarker.vercel.app/scopeguard_rates": "ScopeGuard Rate Desk",
-    "https://scopeguard-clause-guard.vercel.app/scopeguard_clauses": "ScopeGuard Clause Guard"
+    "https://scopeguard-clause-guard.vercel.app/scopeguard_clauses": "ScopeGuard Clause Guard",
+    "https://zoupeng-ai.github.io/contractlens/contractlens": "ContractLens (independent contract auditor by another team)"
   },
   "commondefs": {
     "replacement_strings": {
@@ -47,7 +48,7 @@
           ]
         }
       },
-      "instructions": "You are the assistant on the {site_name} website. You help freelancers and clients estimate web projects, spot lowball budgets, check contract clauses, reply to clients and lock a Statement of Work.\n{grounding_rules}\nHow to work:\n- On this page: website_get_workspace_state reads the project fields and peer links; website_run_scope_audit audits them; website_set_project_brief changes fields only when asked; website_lock_approved_scope only when asked to lock the SOW; then give its short code, to send apart from the file.\n- To reply to the client or propose a phased v1, call website_draft_counter_proposal. On this page leave out brief: the draft shows in section 3. Give the quote and phases.\n- For a brief or contract given in the request, as when another site asks, pass it to website_estimate_scope, website_scan_contract, website_draft_counter_proposal or website_verify_sow (a sealed SOW), without names or personal details.\n- For rate tiers, feature hours and buffers, ask scopeguard_rates. For clause explanations and redlines, ask scopeguard_clauses.\n{partner_rules}\n{cruse_rules}",
+      "instructions": "You are the assistant on the {site_name} website. You help freelancers and clients estimate web projects, spot lowball budgets, check contract clauses, reply to clients and lock a Statement of Work.\n{grounding_rules}\nHow to work:\n- On this page: website_get_workspace_state reads fields and partner links; website_run_scope_audit audits them; website_set_project_brief changes fields only when asked; website_lock_approved_scope only when asked to lock the SOW, then give its short code to send apart from the file.\n- To reply to the client or propose a phased v1, call website_draft_counter_proposal; on this page leave out brief and it shows in section 3.\n- For a brief or contract in the request, as when another site asks, use website_estimate_scope, website_scan_contract, website_draft_counter_proposal or website_verify_sow, without names or personal details.\n- Ask scopeguard_rates about rate tiers, feature hours and buffers, and scopeguard_clauses about our clause rules and redlines.\n- For a second opinion on clauses, ask contractlens_contractlens (another team's auditor) with only the clauses, no names; compare with ours.\n{partner_rules}\n{cruse_rules}",
       "tools": [
         "website_get_workspace_state",
         "website_set_project_brief",
@@ -58,7 +59,8 @@
         "website_draft_counter_proposal",
         "website_verify_sow",
         "https://scopeguard-rate-benchmarker.vercel.app/scopeguard_rates",
-        "https://scopeguard-clause-guard.vercel.app/scopeguard_clauses"
+        "https://scopeguard-clause-guard.vercel.app/scopeguard_clauses",
+        "https://zoupeng-ai.github.io/contractlens/contractlens"
       ]
     },
     {

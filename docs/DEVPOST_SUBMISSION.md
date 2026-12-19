@@ -10,6 +10,7 @@ A 3-site Open Agentic Web mesh and zero-dependency rules engine that stops freel
 - **Scope Desk (`scopeguard_desk`):** https://scopeguard-scope-desk.vercel.app
 - **Peer 1 — Rate Benchmarker (`scopeguard_rates`):** https://scopeguard-rate-benchmarker.vercel.app
 - **Peer 2 — Clause Guard (`scopeguard_clauses`):** https://scopeguard-clause-guard.vercel.app
+- **Partner — ContractLens** (another team's site, by Peng Zou): https://zoupeng-ai.github.io/contractlens/ — Scope Desk asks it for an independent second opinion on contract clauses, after a consent card.
 - **GitHub Repository (MIT):** https://github.com/MMurareelal/scopeguard-agentic-web
 - **Hackathon Submission Page:** https://cognizant-agenticweb.devpost.com/
 
@@ -30,6 +31,7 @@ On the **Open Agentic Web**, pricing benchmarks, contract redlines, and project 
   - Mounts the live official **Open Agentic Web BYOK / Mozilla Otari chat widget** (`site.js` + `assistant.css` + `runtime/index.js`) with an in-browser **AI model settings** panel and high-contrast cross-origin consent cards.
 - **Peer 1 — Rate Benchmarker (`scopeguard_rates`):** Closed leaf agentic site publishing 2026 web/full-stack hourly tiers (Junior/Mid/Senior, USD/INR) and baseline module hour ranges.
 - **Peer 2 — Clause Guard (`scopeguard_clauses`):** Closed leaf agentic site cataloging predatory contract clauses and plain-English redlines.
+- **Cross-team partner — ContractLens:** Scope Desk calls another team's independent, deterministic contract auditor (18 rules, shared read-only through its bridge) for a second opinion, so the mesh is not only our own sites.
 - **Reusable Open-Source Package:** `packages/scopeguard-rules/` is a zero-dependency ES module engine (`scope-rules.js`, `clause-rules.js`) plus forkable JSON rule pack (`rule-packs/default-web-dev.json`) anyone can adapt for mobile, design, video, or agency scoping.
 
 ## How We Built It

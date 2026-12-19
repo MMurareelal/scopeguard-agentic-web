@@ -139,3 +139,32 @@ for (const site of SITES) {
     assert.match(worker.headers[0].value, /connect-src 'none'/);
   });
 }
+
+// --- Partner sites ---------------------------------------------------------------------
+
+for (const site of SITES) {
+  test(`${site.dir}: every partner network is HTTPS, allowed in the manifest and labelled for the consent card`, () => {
+    const dir = path.join(root, "sites", site.dir);
+    const manifest = JSON.parse(fs.readFileSync(path.join(dir, "agent-manifest.json"), "utf8"));
+    const network = JSON.parse(fs.readFileSync(path.join(dir, `${site.network}.hocon`), "utf8"));
+    const partners = network.tools.flatMap((agent) => agent.tools || []).filter((t) => /^[a-z]+:\/\//i.test(t));
+    for (const url of partners) {
+      const parsed = new URL(url);
+      assert.equal(parsed.protocol, "https:", `${url} must use HTTPS`);
+      assert.ok(manifest.allowed_peers.includes(parsed.origin), `${parsed.origin} is called but not in allowed_peers`);
+      assert.ok(network.link_labels?.[url], `${url} has no consent-card label in link_labels`);
+    }
+    // No origin is allowed that no agent calls.
+    for (const origin of manifest.allowed_peers) {
+      assert.ok(partners.some((url) => new URL(url).origin === origin), `${origin} is in allowed_peers but no agent calls it`);
+    }
+  });
+}
+
+test("Scope Desk calls ContractLens, another team's site, and links to it on the page", () => {
+  const dir = path.join(root, "sites/scope-desk");
+  const network = JSON.parse(fs.readFileSync(path.join(dir, "scopeguard_desk.hocon"), "utf8"));
+  assert.ok(network.tools[0].tools.includes("https://zoupeng-ai.github.io/contractlens/contractlens"));
+  const html = fs.readFileSync(path.join(dir, "index.html"), "utf8");
+  assert.match(html, /id="partner-contractlens-link" href="https:\/\/zoupeng-ai\.github\.io\/contractlens\/"/);
+});

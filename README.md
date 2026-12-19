@@ -9,6 +9,7 @@ It helps solo developers, freelancers, and clients catch **scope creep, under-pr
 - **Scope Desk (`scopeguard_desk`):** https://scopeguard-scope-desk.vercel.app
 - **Peer 1 — Rate Benchmarker (`scopeguard_rates`):** https://scopeguard-rate-benchmarker.vercel.app
 - **Peer 2 — Clause Guard (`scopeguard_clauses`):** https://scopeguard-clause-guard.vercel.app
+- **Partner — ContractLens** (another team's site, by Peng Zou): https://zoupeng-ai.github.io/contractlens/ — Scope Desk asks it for an independent second opinion on contract clauses, after a consent card.
 
 ## Repository Layout
 

@@ -54,6 +54,7 @@ makes mistakes a judge would trigger in a live demo.
 - [x] Feature #3, counter-proposal generator: Scope Desk section 3 and `draft_counter_proposal`, also shared through the bridge *(done)*
 - [x] Feature #5, tamper-evident SOW: SHA-256 receipt and short code on lock, Scope Desk section 4 and `verify_sow` *(done)*
 - [x] Feature #6, dated benchmarks and a user-set exchange rate: `provenance` in the rule pack, shown on Rate Desk and Scope Desk; Scope Desk takes the visitor's USD→INR rate *(done; no published sources are recorded yet, so every section is labelled an estimate)*
+- [x] Feature #2, work with another team's site: Scope Desk calls ContractLens (`https://zoupeng-ai.github.io/contractlens/contractlens`) for a second opinion on clauses *(done; listing ScopeGuard in `agentic_websites.md` not done, by choice)*
 
 ## Features that could win
 

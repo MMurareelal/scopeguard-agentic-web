@@ -322,7 +322,8 @@ window.ScopeGuardApp = {
       contractText: el("contract-text").value,
       peerUrls: {
         rateBenchmarker: el("peer-rates-link").href,
-        clauseGuard: el("peer-clauses-link").href
+        clauseGuard: el("peer-clauses-link").href,
+        contractLens: el("partner-contractlens-link").href
       },
       lastAudit
     };
