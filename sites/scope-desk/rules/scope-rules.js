@@ -48,6 +48,40 @@ export function resolveExchangeRate(visitorRate, rulePack) {
   };
 }
 
+/**
+ * Split an amount by MILESTONE_SPLIT in whole dollars. The last milestone takes what
+ * rounding leaves, so the milestones always add up to the amount.
+ *
+ * :param amountUsd: The milestone basis.
+ * :return: [{name, sharePct, amountUsd}].
+ */
+export function splitMilestones(amountUsd) {
+  const total = Math.round(amountUsd);
+  let assigned = 0;
+  return MILESTONE_SPLIT.map((m, i) => {
+    const amount = i === MILESTONE_SPLIT.length - 1 ? total - assigned : Math.round(amountUsd * (m.sharePct / 100));
+    assigned += amount;
+    return { name: m.name, sharePct: m.sharePct, amountUsd: amount };
+  });
+}
+
+/**
+ * Combine the brief's risk with the contract's into the page's one risk score. With no
+ * contract to scan, the brief's risk stands alone: averaging it with an empty contract's
+ * 0 would halve it.
+ *
+ * :param scopeRiskScore: The brief's risk score, 0-100.
+ * :param clauseRiskScore: The contract's clause risk score, 0-100.
+ * :param hasContract: Whether any contract text was given.
+ * :return: {score, level}.
+ */
+export function combineRisk(scopeRiskScore, clauseRiskScore, hasContract) {
+  const score = hasContract
+    ? Math.min(100, Math.round(scopeRiskScore * 0.5 + clauseRiskScore * 0.5))
+    : Math.min(100, scopeRiskScore);
+  return { score, level: score >= 50 ? "HIGH" : score >= 25 ? "MEDIUM" : "LOW" };
+}
+
 export function analyzeScope(briefText, options = {}, rulePack) {
   if (!rulePack) throw new Error("rulePack is required");
   const text = String(briefText || "").trim();
@@ -61,19 +95,21 @@ export function analyzeScope(briefText, options = {}, rulePack) {
   const detectedModules = [];
   for (const mod of rulePack.featureModules || []) {
     // keywords match as whole words (with plurals); patterns are regex source for terms a
-    // plain keyword can't pin down, such as "search" but not "search engine".
-    const matchedKeywords = [
-      ...findAllTerms(text, mod.keywords),
-      ...findAllTerms(text, mod.patterns, { isRegex: true })
-    ];
-    if (matchedKeywords.length > 0) {
+    // plain keyword can't pin down, such as "search" but not "search engine". A pattern is
+    // reported by the words it matched, and the evidence is the module's first match.
+    const keywordHits = findAllTerms(text, mod.keywords).map((term) => findMatch(text, [term]));
+    const patternHits = (mod.patterns || []).map((p) => findMatch(text, [p], { isRegex: true })).filter(Boolean);
+    const hits = [...keywordHits, ...patternHits];
+    const matchedKeywords = [...new Set(hits.map((hit) => hit.text.toLowerCase()))];
+    if (hits.length > 0) {
+      const first = hits.reduce((a, b) => (b.index < a.index ? b : a));
       detectedModules.push({
         id: mod.id,
         label: mod.label,
         hoursMin: mod.hoursMin,
         hoursMax: mod.hoursMax,
         matchedKeywords,
-        evidence: findMatch(text, matchedKeywords)?.snippet ?? ""
+        evidence: first.snippet
       });
     }
   }
@@ -143,7 +179,9 @@ export function analyzeScope(briefText, options = {}, rulePack) {
   const feeInrLikely = Math.round(feeUsdLikely * usdToInr);
 
   let budgetAssessment = "No target budget entered.";
-  if (budgetUsd !== null && feeUsdMin > 0) {
+  if (budgetUsd !== null && feeUsdMin <= 0) {
+    budgetAssessment = `Budget of $${budgetUsd.toLocaleString("en-US")} entered, but there is no brief to compare it with yet.`;
+  } else if (budgetUsd !== null) {
     if (budgetUsd < feeUsdMin * 0.75) {
       budgetAssessment = `Under-scoped / lowball alert: $${budgetUsd.toLocaleString("en-US")} is significantly below the $${feeUsdMin.toLocaleString("en-US")}–$${feeUsdMax.toLocaleString("en-US")} deterministic estimate.`;
     } else if (budgetUsd < feeUsdMin) {
@@ -180,10 +218,6 @@ export function analyzeScope(briefText, options = {}, rulePack) {
     budgetAssessment,
     milestoneBasisUsd,
     milestoneBasis,
-    recommendedMilestones: MILESTONE_SPLIT.map((m) => ({
-      name: m.name,
-      sharePct: m.sharePct,
-      amountUsd: Math.round(milestoneBasisUsd * (m.sharePct / 100))
-    }))
+    recommendedMilestones: splitMilestones(milestoneBasisUsd)
   };
 }
