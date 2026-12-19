@@ -5,7 +5,7 @@
       "name": "scopeguard_clauses",
       "front_man": "clause_guard_assistant",
       "hocon": "./scopeguard_clauses.network.json",
-      "description": "Independent contract and IP guard desk explaining predatory freelance clause patterns and plain-English redlines.",
+      "description": "Explains risky freelance contract clauses with plain-English redlines, and scans contract text for risky clauses and missing protections. Educational templates, not legal advice.",
       "tags": [
         "agentified-website",
         "contracts",
@@ -13,8 +13,8 @@
       ],
       "sample_queries": [
         "Why is an unlimited revisions clause risky?",
+        "Scan this clause: Invoices are payable Net 90 days and all IP vests on creation.",
         "Give me a plain-English redline for IP transfer before payment.",
-        "What should replace a Net 90 payment term?",
         "Can you give formal legal representation?"
       ]
     }
@@ -28,7 +28,7 @@
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Leaf contract-risk desk: explains predatory clause patterns and plain-English redlines without calling other origins."
+    "note": "Leaf clause desk: shares get_clause_catalog and scan_contract with any agent site and calls no other origins."
   },
   "agent_mcp": {
     "protocol": "scopeguard-agent-mcp/v1",
@@ -65,5 +65,14 @@
     "direct_byok": true,
     "direct_mcp_requires_cors": true,
     "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_clause_catalog",
+      "scan_contract"
+    ]
   }
 }

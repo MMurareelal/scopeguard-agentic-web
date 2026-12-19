@@ -48,8 +48,9 @@ makes mistakes a judge would trigger in a live demo.
 - [x] Skip a match when a negation ("not", "no", "never", "without", "shall not") comes just before it *(done)*
 - [x] A likely fee and an "evidence" list next to the min/max range; milestones based on the likely fee *(done)*
 - [x] Regression tests for every bug above *(done)*
-- [ ] Peers: real read actions plus the chat widget (see `REVIEW_ISSUES.md`, Issue 1)
-- [ ] GitHub Action: `npm test` plus `build_network.mjs --check` on every push
+- [x] Peers: real read actions plus the chat widget (see `REVIEW_ISSUES.md`, Issue 1) *(done: `get_rate_tiers`; `get_clause_catalog` and `scan_contract`; all three sites pass `check_site.mjs --local-site`)*
+- [x] GitHub Action: `npm test` plus `build_network.mjs --check` on every push *(done: `.github/workflows/ci.yml`)*
+- [x] Feature #1, scope check as a service: Scope Desk shares `estimate_scope` and `scan_contract` through its bridge *(done)*
 
 ## Features that could win
 

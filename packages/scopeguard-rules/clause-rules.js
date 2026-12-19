@@ -6,7 +6,7 @@
 import { findMatch } from "./text-match.js";
 
 // A protection only counts when it is stated, not when it is negated ("no deposit").
-const PROTECTION_CHECKS = [
+export const PROTECTION_CHECKS = [
   {
     patterns: ["deposit", "upfront", "up-front", "advance payment", "milestones?"],
     message: "No upfront deposit or milestone schedule detected — add 40/30/30 milestones before starting."

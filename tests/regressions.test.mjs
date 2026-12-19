@@ -155,7 +155,11 @@ test("every site copy of the engine and rule pack matches packages/scopeguard-ru
     ["text-match.js", "sites/scope-desk/rules/text-match.js"],
     ["rule-packs/default-web-dev.json", "sites/scope-desk/rules/default-web-dev.json"],
     ["rule-packs/default-web-dev.json", "sites/rate-benchmarker/rules/default-web-dev.json"],
-    ["rule-packs/default-web-dev.json", "sites/clause-guard/rules/default-web-dev.json"]
+    ["scope-rules.js", "sites/rate-benchmarker/rules/scope-rules.js"],
+    ["text-match.js", "sites/rate-benchmarker/rules/text-match.js"],
+    ["rule-packs/default-web-dev.json", "sites/clause-guard/rules/default-web-dev.json"],
+    ["clause-rules.js", "sites/clause-guard/rules/clause-rules.js"],
+    ["text-match.js", "sites/clause-guard/rules/text-match.js"]
   ];
   for (const [src, copy] of pairs) {
     assert.equal(

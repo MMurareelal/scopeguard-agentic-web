@@ -5,6 +5,23 @@
 
 import { findAllTerms, findMatch } from "./text-match.js";
 
+/**
+ * Effort buffer by scope-risk score: the first rule whose minRiskScore the score reaches
+ * applies. Exported so the Rate Desk publishes the same numbers the estimate uses.
+ */
+export const BUFFER_RULES = Object.freeze([
+  Object.freeze({ level: "high", minRiskScore: 40, multiplier: 1.25 }),
+  Object.freeze({ level: "medium", minRiskScore: 20, multiplier: 1.15 }),
+  Object.freeze({ level: "low", minRiskScore: 0, multiplier: 1.0 })
+]);
+
+/** The recommended payment schedule, as shares of the milestone basis. */
+export const MILESTONE_SPLIT = Object.freeze([
+  Object.freeze({ name: "Milestone 1: Kickoff & Architecture", sharePct: 40 }),
+  Object.freeze({ name: "Milestone 2: Working Staging Demo", sharePct: 30 }),
+  Object.freeze({ name: "Milestone 3: QA, Final Delivery & IP Transfer", sharePct: 30 })
+]);
+
 export function analyzeScope(briefText, options = {}, rulePack) {
   if (!rulePack) throw new Error("rulePack is required");
   const text = String(briefText || "").trim();
@@ -60,7 +77,7 @@ export function analyzeScope(briefText, options = {}, rulePack) {
 
   // Buffer multiplier for high risk/ambiguity
   const riskScore = Math.min(100, riskSignals.reduce((acc, s) => acc + s.weight, 0));
-  const bufferMultiplier = riskScore >= 40 ? 1.25 : riskScore >= 20 ? 1.15 : 1.0;
+  const bufferMultiplier = BUFFER_RULES.find((rule) => riskScore >= rule.minRiskScore).multiplier;
 
   const hoursMin = Math.round(baseHoursMin * bufferMultiplier);
   const hoursMax = Math.round(baseHoursMax * bufferMultiplier);
@@ -115,10 +132,10 @@ export function analyzeScope(briefText, options = {}, rulePack) {
     budgetAssessment,
     milestoneBasisUsd,
     milestoneBasis,
-    recommendedMilestones: [
-      { name: "Milestone 1: Kickoff & Architecture", sharePct: 40, amountUsd: Math.round(milestoneBasisUsd * 0.4) },
-      { name: "Milestone 2: Working Staging Demo", sharePct: 30, amountUsd: Math.round(milestoneBasisUsd * 0.3) },
-      { name: "Milestone 3: QA, Final Delivery & IP Transfer", sharePct: 30, amountUsd: Math.round(milestoneBasisUsd * 0.3) }
-    ]
+    recommendedMilestones: MILESTONE_SPLIT.map((m) => ({
+      name: m.name,
+      sharePct: m.sharePct,
+      amountUsd: Math.round(milestoneBasisUsd * (m.sharePct / 100))
+    }))
   };
 }

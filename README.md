@@ -52,7 +52,28 @@ Requires **Node.js 22+**.
    node ../agentic-web/skills/agentify-website/scripts/serve_site.mjs sites/clause-guard --port 8082 --open-as 127.0.0.1
    ```
 
-5. **Before production deploy:** Replace `http://localhost:8081` and `http://127.0.0.1:8082` in `sites/scope-desk/agent-manifest.json` and `sites/scope-desk/scopeguard_desk.hocon` with your live HTTPS origins (e.g., Vercel or Cloudflare Pages), rebuild with `build_network.mjs`, and verify each peer with `check_partner.mjs`.
+5. **Production origins:** `sites/scope-desk/agent-manifest.json` and `sites/scope-desk/scopeguard_desk.hocon` already point at the live Vercel peers (`https://scopeguard-rate-benchmarker.vercel.app` and `https://scopeguard-clause-guard.vercel.app`). If you fork the repo, swap in your own HTTPS origins, rebuild with `build_network.mjs`, and verify each peer with `check_partner.mjs`.
+
+6. **Run the official conformance check** on each site (add `CONFORMANCE_OTARI_API_KEY=<key>` to include the one real model request):
+   ```bash
+   node ../agentic-web/conformance/check_site.mjs http://127.0.0.1:8080/ --local-site
+   node ../agentic-web/conformance/check_site.mjs http://127.0.0.1:8081/ --local-site
+   node ../agentic-web/conformance/check_site.mjs http://127.0.0.1:8082/ --local-site
+   ```
+
+CI (`.github/workflows/ci.yml`) runs `npm test`, checks each site's `runtime/` against the pinned official runtime, and runs `build_network.mjs --check` on every push.
+
+## Use ScopeGuard from your own agent site
+
+Each site shares read-only actions through its action bridge with every agent site (`callerOrigins: ["*"]`). They run the public rule pack on the text you send, store nothing, and return nothing about other visitors. Add a site's network URL to your agent's `tools` and `allowed_peers`, and its assistant can call:
+
+| Site | Network URL | Shared reads |
+|---|---|---|
+| Scope Desk | `https://scopeguard-scope-desk.vercel.app/scopeguard_desk` | `estimate_scope` (brief, level, budgetUsd), `scan_contract` (contractText) |
+| Rate Desk | `https://scopeguard-rate-benchmarker.vercel.app/scopeguard_rates` | `get_rate_tiers` |
+| Clause Guard | `https://scopeguard-clause-guard.vercel.app/scopeguard_clauses` | `get_clause_catalog`, `scan_contract` (contractText) |
+
+Send briefs and clauses without names, emails or other personal details.
 
 ## License
 

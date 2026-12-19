@@ -1,0 +1,162 @@
+/**
+ * ScopeGuard's scope check as a service: the estimate and clause scan run on text the
+ * caller gives, not on this page's fields. Registered on the page (site-actions.js) and
+ * shared with other agent sites (bridge/bridge-actions.js), so a marketplace or agency
+ * site's assistant can check a brief or a contract with ScopeGuard's rules.
+ * Changes nothing, stores nothing, and keeps no copy of the text it is given.
+ */
+import { analyzeScope } from "./rules/scope-rules.js";
+import { scanContractClauses } from "./rules/clause-rules.js";
+
+export const RULE_PACK_URL = new URL("./rules/default-web-dev.json", import.meta.url).href;
+export const PAGE_URL = new URL("./", import.meta.url).href;
+
+/** The longest brief and contract text accepted, to keep partner calls small. */
+export const MAX_BRIEF_CHARS = 8000;
+export const MAX_CONTRACT_CHARS = 20000;
+
+const LEVELS = ["junior", "mid", "senior"];
+
+/**
+ * Fetch the published rule pack.
+ *
+ * :return: A promise of the rule pack object.
+ * :raises Error: When the rule pack cannot be read.
+ */
+export async function loadRulePack() {
+  const response = await fetch(RULE_PACK_URL);
+  if (!response.ok) {
+    throw new Error(`The rule pack answered ${response.status}.`);
+  }
+  return response.json();
+}
+
+/**
+ * Check a text argument.
+ *
+ * :param value: The argument.
+ * :param label: Its name in the reason.
+ * :param max: The longest length allowed.
+ * :return: {text} or {reason}.
+ */
+function checkText(value, label, max) {
+  const text = typeof value === "string" ? value.trim() : "";
+  if (!text) {
+    return { reason: `Give the ${label} to check.` };
+  }
+  if (text.length > max) {
+    return { reason: `The ${label} is ${text.length} characters; at most ${max} are accepted.` };
+  }
+  return { text };
+}
+
+/**
+ * Estimate hours, a fair fee and milestones for a project brief. Pure, so tests can call it.
+ *
+ * :param pack: The rule pack object.
+ * :param args: brief (required), level (junior, mid or senior; default mid) and budgetUsd.
+ * :return: The estimate, or {ok: false, reason} when the input is refused.
+ */
+export function estimateScope(pack, args = {}) {
+  const brief = checkText(args.brief, "project brief", MAX_BRIEF_CHARS);
+  if (brief.reason) {
+    return { ok: false, reason: brief.reason };
+  }
+  if (args.level !== undefined && !LEVELS.includes(args.level)) {
+    return { ok: false, reason: `level must be one of ${LEVELS.join(", ")}.` };
+  }
+  const scope = analyzeScope(brief.text, { level: args.level || "mid", budgetUsd: args.budgetUsd }, pack);
+  return {
+    ok: true,
+    rulePackId: scope.rulePackId,
+    experienceLevel: scope.experienceLevel,
+    detectedModules: scope.detectedModules.map((m) => ({
+      label: m.label,
+      hoursMin: m.hoursMin,
+      hoursMax: m.hoursMax,
+      evidence: m.evidence || "",
+    })),
+    riskSignals: scope.riskSignals.map((s) => ({
+      label: s.label,
+      weight: s.weight,
+      evidence: s.evidence,
+      advice: s.advice,
+    })),
+    riskScore: scope.riskScore,
+    riskLevel: scope.riskLevel,
+    bufferMultiplier: scope.bufferMultiplier,
+    estimatedHours: scope.estimatedHours,
+    hourlyRateUsd: scope.hourlyRateUsd,
+    fairFeeUsd: scope.fairFeeUsd,
+    fairFeeInr: scope.fairFeeInr,
+    usdToInr: scope.usdToInr,
+    budgetUsd: scope.budgetUsd,
+    budgetAssessment: scope.budgetAssessment,
+    milestoneBasis: scope.milestoneBasis,
+    recommendedMilestones: scope.recommendedMilestones,
+    source: PAGE_URL,
+  };
+}
+
+/**
+ * Scan contract text for risky clauses and missing protections. Pure, so tests can call it.
+ *
+ * :param pack: The rule pack object.
+ * :param args: contractText (required).
+ * :return: The scan, or {ok: false, reason} when the input is refused.
+ */
+export function scanContract(pack, args = {}) {
+  const contract = checkText(args.contractText, "contract text", MAX_CONTRACT_CHARS);
+  if (contract.reason) {
+    return { ok: false, reason: contract.reason };
+  }
+  return {
+    ok: true,
+    disclaimer: "Educational templates, not legal advice.",
+    ...scanContractClauses(contract.text, pack),
+    source: PAGE_URL,
+  };
+}
+
+/**
+ * The read actions both the page and the bridge register. The bridge adds its own
+ * availability and callerOrigins.
+ *
+ * :return: The action definitions.
+ */
+export function serviceActions() {
+  return [
+    {
+      name: "estimate_scope",
+      description:
+        "Estimates a freelance web/full-stack project from the brief you give (not this page's fields): detected feature modules, scope-creep risk signals, hours, a likely fee with its USD/INR range, a verdict on the offered budget, and 40/30/30 milestones. Deterministic, changes nothing and keeps no copy. Leave out names, emails and other personal details.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          brief: { type: "string", description: "What the client wants built, in plain words.", maxLength: MAX_BRIEF_CHARS },
+          level: { type: "string", enum: LEVELS, description: "The freelancer's experience tier. Default mid." },
+          budgetUsd: { type: "number", minimum: 0, description: "The client's offered budget in USD, if known." },
+        },
+        required: ["brief"],
+      },
+      execute: async (args) => estimateScope(await loadRulePack(), args || {}),
+    },
+    {
+      name: "scan_contract",
+      description:
+        "Scans the contract or SOW text you give (not this page's field) for risky clauses and missing protections, with the matching text, a plain-English explanation and a redline for each, and a 0-100 clause risk score. Deterministic, changes nothing and keeps no copy. Leave out names, emails and other personal details.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          contractText: { type: "string", description: "The contract or SOW clauses to scan.", maxLength: MAX_CONTRACT_CHARS },
+        },
+        required: ["contractText"],
+      },
+      execute: async (args) => scanContract(await loadRulePack(), args || {}),
+    },
+  ];
+}

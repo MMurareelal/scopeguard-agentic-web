@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Unit and regression tests
+        run: npm test
+
+      # The official tooling, pinned so a change upstream can't break CI without notice.
+      # Bump the ref deliberately, together with each site's runtime/ copy.
+      - name: Check out cognizant-ai-labs/agentic-web
+        uses: actions/checkout@v4
+        with:
+          repository: cognizant-ai-labs/agentic-web
+          ref: b33d11b22326668f030ab7496083980b0b6fc5db
+          path: .agentic-web
+
+      - name: Site runtimes match the official runtime
+        run: |
+          for site in scope-desk rate-benchmarker clause-guard; do
+            diff -r .agentic-web/skills/agentify-website/runtime "sites/$site/runtime"
+          done
+
+      - name: Generated network files are up to date
+        run: |
+          set -e
+          for pair in "scope-desk scopeguard_desk" "rate-benchmarker scopeguard_rates" "clause-guard scopeguard_clauses"; do
+            set -- $pair
+            node .agentic-web/skills/agentify-website/scripts/build_network.mjs \
+              "sites/$1/$2.hocon" --manifest "sites/$1/agent-manifest.json" --check
+          done

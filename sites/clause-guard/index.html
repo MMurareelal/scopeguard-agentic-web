@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ScopeGuard Clause Guard — Contract &amp; IP Risk Reference</title>
   <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./assistant.css" />
+  <script type="module" src="./site.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -13,7 +15,7 @@
         <span class="brand-badge">C2</span>
         <div>
           <h1>ScopeGuard Clause Guard</h1>
-          <p class="subtitle">Peer 2 &middot; Leaf Contract &amp; IP Redline Reference</p>
+          <p class="subtitle">Peer 2 &middot; Open Agentic Contract &amp; IP Redline Reference</p>
         </div>
       </div>
       <nav class="peer-nav">
@@ -24,20 +26,93 @@
   </header>
   <main class="container" style="margin-top:22px;">
     <section class="panel">
+      <h2>Scan Contract Text</h2>
+      <p class="hint">Paste payment, IP, revision and termination clauses. The scan runs in your browser; nothing is sent or stored.
+        Leave out names and personal details. Educational templates only — not legal advice.</p>
+      <label for="contract-input" class="hint">Contract or SOW clauses</label>
+      <textarea id="contract-input" rows="6" style="width:100%; margin-top:6px;" placeholder="e.g. Contractor will provide unlimited revisions until Client is completely satisfied. Invoices are payable Net 90 days."></textarea>
+      <p><button id="scan-button" class="btn btn-primary" type="button">Scan clauses</button></p>
+      <div id="scan-result" role="status"></div>
+    </section>
+    <section class="panel">
       <h2>Predatory Clause Catalog &amp; Plain-English Redlines</h2>
-      <p class="hint">Educational templates only — not legal advice. Fork <code>default-web-dev.json</code> to customize for your jurisdiction or trade.</p>
+      <p class="hint">Fork <code>default-web-dev.json</code> (<a href="./rules/default-web-dev.json">raw JSON</a>) to customize for your jurisdiction or trade.</p>
       <div id="clauses-box" style="margin-top:14px;">Loading rule pack…</div>
     </section>
   </main>
+
+  <section class="container panel assistant" id="assistant" aria-labelledby="assistant-heading">
+    <h2 id="assistant-heading">Ask Clause Guard</h2>
+    <p>Ask why a clause is risky, get a plain-English redline, or paste clauses for the assistant to scan.
+      Scope Desk and other agent sites can ask too, with their visitor's permission.</p>
+    <p class="assistant-note">Your messages and this page's data go to the LLM provider you choose in the settings below. You confirm anything that cannot be undone before it happens.</p>
+    <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
+    <div id="agent-app">
+      <div data-ns-slot="header"></div>
+      <div class="assistant-panels">
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents"></div>
+      </div>
+      <div data-ns-slot="settings"></div>
+    </div>
+  </section>
+
+  <footer class="container footer">
+    <p>ScopeGuard &middot; MIT License &middot; Built for the Open Agentic Web Challenge (2026–27). Not legal advice.</p>
+  </footer>
+
   <script type="module">
-    const res = await fetch("./rules/default-web-dev.json");
-    const pack = await res.json();
-    document.getElementById("clauses-box").innerHTML = pack.clauseRules.map((c) => `
-      <div class="finding-card ${c.severity}">
-        <strong>${c.title}</strong> (${c.severity.toUpperCase()} &middot; +${c.points} pts)
-        <div>${c.explanation}</div>
-        <div class="finding-redline">Redline: ${c.redline}</div>
-      </div>`).join("");
+    import { clauseCatalog, loadRulePack, scanContract } from "./clause-facts.js";
+
+    const div = (className, text) => {
+      const node = document.createElement("div");
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      return node;
+    };
+    const findingCard = (title, severity, points, explanation, redline, evidence) => {
+      const card = div(`finding-card ${severity}`);
+      const heading = document.createElement("strong");
+      heading.textContent = title;
+      card.append(heading, ` (${severity.toUpperCase()} · +${points} pts)`, div("", explanation));
+      if (evidence) card.append(div("muted", `Found in: “${evidence}”`));
+      card.append(div("finding-redline", `Redline: ${redline}`));
+      return card;
+    };
+
+    const box = document.getElementById("clauses-box");
+    let pack = null;
+    try {
+      pack = await loadRulePack();
+      const catalog = clauseCatalog(pack);
+      box.replaceChildren(...catalog.riskyClauses.map((c) =>
+        findingCard(c.title, c.severity, c.points, c.explanation, c.redline)));
+    } catch (error) {
+      box.textContent = "The rule pack could not be loaded.";
+      console.error(error);
+    }
+
+    const result = document.getElementById("scan-result");
+    document.getElementById("scan-button").addEventListener("click", () => {
+      if (!pack) return;
+      const scan = scanContract(pack, document.getElementById("contract-input").value);
+      if (!scan.ok) {
+        result.replaceChildren(div("muted", scan.reason));
+        return;
+      }
+      const summary = document.createElement("p");
+      summary.textContent = `Clause risk ${scan.clauseRiskScore}/100 (${scan.riskLevel}). ${scan.disclaimer}`;
+      const cards = scan.findings.map((f) =>
+        findingCard(f.title, f.severity, f.points, f.explanation, f.redline, f.evidence));
+      const missing = document.createElement("ul");
+      missing.className = "clean-list";
+      for (const message of scan.missingProtections) {
+        const item = document.createElement("li");
+        item.textContent = message;
+        missing.append(item);
+      }
+      result.replaceChildren(summary, ...cards, missing);
+    });
   </script>
 </body>
 </html>

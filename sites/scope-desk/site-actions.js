@@ -5,6 +5,8 @@
  * called as `website_<name>`.
  */
 
+import { serviceActions } from "./scope-service.js";
+
 function requireApp() {
   if (!window.ScopeGuardApp) {
     throw new Error("ScopeGuard page API is not initialized yet.");
@@ -23,6 +25,10 @@ class SiteActions {
     actions.register(SiteActions.setProjectBriefAction());
     actions.register(SiteActions.runScopeAuditAction());
     actions.register(SiteActions.lockApprovedScopeAction());
+    // The scope check as a service: same names and input as the reads the bridge shares.
+    for (const action of serviceActions()) {
+      actions.register(action);
+    }
   }
 
   static getWorkspaceStateAction() {

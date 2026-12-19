@@ -35,7 +35,7 @@ On the **Open Agentic Web**, pricing benchmarks, contract redlines, and project 
 ## How We Built It
 - **3-Site Independent Cross-Origin Mesh:** Deployed each site (`sites/scope-desk`, `sites/rate-benchmarker`, `sites/clause-guard`) as its own self-contained static root on Vercel with CORS headers (`vercel.json` and `_headers`) for `*.json`, `*.hocon`, `.well-known/*`, and `bridge/*`.
 - **Official `cognizant-ai-labs/agentic-web` Runtime:** Bundled the unmodified browser runtime into all 3 sites, generated `*.network.json`, `agent-mcp.json`, `.well-known/*`, and `bridge/*` using `build_network.mjs`, and verified live cross-origin discoverability with `check_partner.mjs` (all 3 origins return **`OK`** / HTTP `200`).
-- **Deterministic Rules Engine:** Pure ES modules + JSON rule pack tested with Node's built-in test runner (`npm test` — 5/5 passing on Node 24).
+- **Deterministic Rules Engine:** Pure ES modules + JSON rule pack tested with Node's built-in test runner (`npm test` on Node 22+, run in CI on every push).
 - **Safety & Privacy by Design:** Zero backend database; visitor messages and brief data go only to the LLM provider configured in **AI model settings**. Closed `peer_policy` gates partner calls behind consent cards, and `lock_approved_scope` requires explicit confirmation before exporting.
 
 ## Challenges We Faced & Fixes
@@ -69,7 +69,7 @@ On the **Open Agentic Web**, pricing benchmarks, contract redlines, and project 
   > "Below, the official Open Agentic Web runtime mounts right into the page with BYOK and Mozilla Otari settings. Under a closed `peer_policy`, `scopeguard_desk` coordinates with two independent HTTPS peer sites—**Rate Benchmarker** and **Clause Guard**—and asks the visitor on a consent card before calling either partner."
 - **1:38–1:50 (Verification & Open Source Wrap):**
   > *Flash `check_partner.mjs` `OK` output or the GitHub repo `packages/scopeguard-rules/` folder.*
-  > "All three live Vercel origins pass `build_network.mjs` and `check_partner.mjs` with zero errors. The MIT-licensed rules engine is forkable for any freelance discipline—links are in the description."
+  > "All three sites pass the official `check_site.mjs` conformance check, and each shares read-only actions any agent site can call. The MIT-licensed rules engine is forkable for any freelance discipline—links are in the description."
 
 ---
 

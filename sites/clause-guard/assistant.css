@@ -1,0 +1,111 @@
+/* Assistant layout — adapted from cognizant-ai-labs/agentic-web templates/assistant.css
+   for ScopeGuard's dark theme while preserving all focus, contrast, and consent-card rules. */
+.assistant { margin-top: 24px; }
+.assistant-note { font-size: 0.85rem; color: var(--muted, #93a4c7); margin: 8px 0; }
+#assistant-status { font-size: 0.88rem; color: var(--accent, #38bdf8); margin: 8px 0 12px; }
+
+#agent-app {
+  --ns-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --ns-bg: #0b1020;
+  --ns-fg: #e8eefc;
+  --ns-primary: #0369a1;
+  --ns-accent: #0369a1;
+  --ns-border: #253459;
+  --ns-panelbg: #131b31;
+  --ns-msgbg: #18233e;
+  --ns-muted: #93a4c7;
+}
+
+.assistant-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 240px;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+/* Set the height once the runtime has mounted the chat, so a failed load leaves no empty box. */
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 640px; }
+#agent-app .ns-chat { background: var(--ns-bg); border-radius: 10px; }
+
+/* Undo site-wide form rules on the runtime's own controls. */
+#agent-app input[type="checkbox"],
+#agent-app input[type="radio"] { width: auto; }
+#agent-app .ns-header { flex-wrap: wrap; }
+#agent-app .ns-settings-body label { margin: 4px 0; font-weight: 400; }
+#agent-app .ns-w-label { font-family: inherit; }
+#agent-app .ns-widget label { margin: 0; }
+#agent-app .ns-w-radio label,
+#agent-app .ns-w-multi label,
+#agent-app .ns-w-toggle { font-weight: 400; }
+#agent-app .ns-w-toggle { font-size: 13px; }
+#agent-app button { margin: 0; }
+#agent-app .ns-w-choice { color: #1f2328; }
+#agent-app .ns-devtoggle:not(.on):hover,
+#agent-app .ns-modal-close:hover { background: transparent; }
+#agent-app .ns-w-choice:disabled:hover { background: #fafbfc; }
+
+/* Dark-theme overrides for hardcoded white surfaces inside runtime/ui.js. */
+#agent-app .ns-anode {
+  background: var(--ns-msgbg);
+  color: var(--ns-fg);
+  border-color: var(--ns-border);
+}
+#agent-app .ns-anode .ns-aname {
+  white-space: normal;
+  overflow-wrap: break-word;
+  line-height: 1.25;
+}
+#agent-app .ns-modal-card {
+  background: var(--ns-panelbg);
+  color: var(--ns-fg);
+  border: 1px solid var(--ns-border);
+}
+
+/* Keep partner consent cards high-contrast on dark backgrounds. */
+#agent-app .ns-consent { background: #fffbeb; color: #1f2328; }
+#agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
+#agent-app .ns-msg { overflow-wrap: break-word; }
+#agent-app .ns-consent-actions { flex-wrap: wrap; }
+#agent-app .ns-consent-actions button { white-space: nowrap; }
+
+/* Confirmation dialogs appended to <body> by site.js and the runtime. */
+body > dialog h2 { margin: 0 0 12px; font: 700 1.25em system-ui, sans-serif; }
+body > dialog button { margin-right: 8px; }
+
+.assistant-review {
+  max-width: 640px;
+  width: 85%;
+  max-height: 85vh;
+  overflow: auto;
+  background: var(--panel, #131b31);
+  color: var(--text, #e8eefc);
+  border: 1px solid var(--border, #253459);
+  border-radius: 12px;
+  padding: 24px;
+  font: 15px system-ui, sans-serif;
+}
+.assistant-review dl { display: grid; grid-template-columns: fit-content(40%) 1fr; gap: 4px 16px; margin: 12px 0; }
+.assistant-review dt { font-weight: 600; color: var(--muted, #93a4c7); }
+.assistant-review dd { margin: 0; overflow-wrap: anywhere; }
+.assistant-review details { margin: 12px 0; }
+.assistant-review pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.assistant-review button {
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: #0369a1;
+  color: #ffffff;
+  font-weight: 600;
+  cursor: pointer;
+}
+.assistant-review .assistant-decline {
+  background: transparent;
+  color: inherit;
+  border: 1px solid currentColor;
+}
+
+@media (max-width: 760px) {
+  .assistant-panels { grid-template-columns: 1fr; }
+  .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
+  .assistant-review dd { margin-bottom: 8px; }
+}

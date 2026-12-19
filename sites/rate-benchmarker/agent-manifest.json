@@ -5,7 +5,7 @@
       "name": "scopeguard_rates",
       "front_man": "rate_benchmarker_assistant",
       "hocon": "./scopeguard_rates.network.json",
-      "description": "Leaf benchmark desk publishing 2026 web/full-stack hourly rate tiers, effort buffers, and 40/30/30 milestone splits.",
+      "description": "Publishes ScopeGuard's 2026 web/full-stack hourly rate tiers (USD and INR), baseline hours per feature module, effort buffers and the 40/30/30 milestone split.",
       "tags": [
         "agentified-website",
         "benchmarks",
@@ -28,7 +28,7 @@
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Leaf benchmark desk: answers rate-band and scope-multiplier questions and does not call other origins."
+    "note": "Leaf benchmark desk: shares get_rate_tiers with any agent site and calls no other origins."
   },
   "agent_mcp": {
     "protocol": "scopeguard-agent-mcp/v1",
@@ -65,5 +65,13 @@
     "direct_byok": true,
     "direct_mcp_requires_cors": true,
     "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_rate_tiers"
+    ]
   }
 }
