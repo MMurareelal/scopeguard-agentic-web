@@ -31,9 +31,10 @@ Requires **Node.js 22+**.
    npm test
    ```
 
-2. **Copy the unmodified official browser runtime** from `cognizant-ai-labs/agentic-web`:
+2. **Copy the unmodified official browser runtime** from `cognizant-ai-labs/agentic-web`, at the commit CI pins (`b33d11b`), so your copy matches what CI checks:
    ```bash
    git clone https://github.com/cognizant-ai-labs/agentic-web ../agentic-web
+   git -C ../agentic-web checkout b33d11b22326668f030ab7496083980b0b6fc5db
    for site in scope-desk rate-benchmarker clause-guard; do
      rm -rf "sites/$site/runtime"
      cp -R ../agentic-web/skills/agentify-website/runtime "sites/$site/runtime"

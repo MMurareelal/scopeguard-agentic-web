@@ -47,3 +47,23 @@ test("every site ships the same runtime, so the peers run exactly what Scope Des
     assert.deepEqual(hashTree(path.join(root, "sites", site, "runtime")), reference, `${site}/runtime differs from scope-desk/runtime`);
   }
 });
+
+// A page with no icon makes every visit log a 404 for /favicon.ico in the console, which is
+// the first thing a judge with DevTools open sees.
+for (const site of SITES) {
+  test(`${site}: the page declares an inline icon and a description`, () => {
+    const html = fs.readFileSync(path.join(root, "sites", site, "index.html"), "utf8");
+    assert.match(html, /<link rel="icon" href="data:image\/svg\+xml,/);
+    assert.match(html, /<meta name="description" content="[^"]{40,}" \/>/);
+  });
+}
+
+test("scope-desk: screen readers hear a short audit status and a named confirm dialog", () => {
+  const html = fs.readFileSync(path.join(root, "sites/scope-desk/index.html"), "utf8");
+  // The whole results panel used to be a live region, so each audit read out every module,
+  // signal and redline. Only the overall badge announces now.
+  assert.doesNotMatch(html, /class="panel results-panel"[^>]*aria-live/);
+  assert.match(html, /id="overall-badge"[^>]*role="status"/);
+  assert.match(html, /<dialog id="confirm-lock-dialog"[^>]*aria-labelledby="confirm-lock-title"/);
+  assert.match(html, /<h3 id="confirm-lock-title">/);
+});
