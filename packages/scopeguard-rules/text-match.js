@@ -90,3 +90,28 @@ export function snippetAround(text, index, length, pad = 40) {
   const end = Math.min(text.length, index + length + pad);
   return `${start > 0 ? "…" : ""}${text.slice(start, end).replace(/\s+/g, " ").trim()}${end < text.length ? "…" : ""}`;
 }
+
+/**
+ * Returns the whole sentence or clause that contains `index`, so a redline can quote the
+ * text it replaces. Sentences end at ". ", "; ", "! ", "? " or a line break; a decimal
+ * point such as "1.5%" does not end one.
+ *
+ * :param text: The full text.
+ * :param index: An index inside the sentence.
+ * :returns: The trimmed sentence, with its closing punctuation.
+ */
+export function sentenceAround(text, index) {
+  const boundary = /[.;!?](?=\s|$)|\n/g;
+  let start = 0;
+  let end = text.length;
+  let m;
+  while ((m = boundary.exec(text)) !== null) {
+    if (m.index < index) {
+      start = m.index + 1;
+    } else {
+      end = m[0] === "\n" ? m.index : m.index + 1;
+      break;
+    }
+  }
+  return text.slice(start, end).replace(/\s+/g, " ").trim();
+}

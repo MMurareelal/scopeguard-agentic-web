@@ -26,7 +26,8 @@ class SiteActions {
     actions.register(SiteActions.runScopeAuditAction());
     actions.register(SiteActions.lockApprovedScopeAction());
     // The scope check as a service: same names and input as the reads the bridge shares.
-    for (const action of serviceActions()) {
+    const fromPage = () => requireApp().draftCounterProposal();
+    for (const action of serviceActions({ fromPage })) {
       actions.register(action);
     }
   }

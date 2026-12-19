@@ -15,6 +15,7 @@
       "sample_queries": [
         "Read the current project brief and run a deterministic scope and contract audit.",
         "Update the budget to $2,500 USD and re-run the audit.",
+        "Draft a counter-proposal I can send the client for this brief.",
         "Estimate this brief for a senior developer: a Shopify store with Stripe checkout and an admin dashboard, budget $3,000.",
         "Lock this approved scope and export the Markdown Statement of Work.",
         "Can you file a legal lawsuit or guarantee this contract in court?"
@@ -81,7 +82,8 @@
       "run_scope_audit",
       "lock_approved_scope",
       "estimate_scope",
-      "scan_contract"
+      "scan_contract",
+      "draft_counter_proposal"
     ]
   }
 }

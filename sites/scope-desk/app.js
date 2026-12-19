@@ -1,5 +1,6 @@
 import { analyzeScope } from "./rules/scope-rules.js";
 import { scanContractClauses } from "./rules/clause-rules.js";
+import { buildCounterProposal } from "./rules/counter-proposal.js";
 
 const RULE_PACK_URL = "./rules/default-web-dev.json";
 
@@ -26,6 +27,7 @@ const PRESETS = {
 
 let rulePack = null;
 let lastAudit = null;
+let lastProposal = null;
 
 const el = (id) => document.getElementById(id);
 
@@ -164,6 +166,82 @@ function renderAudit(audit) {
     .join("");
 }
 
+const DECISION_LABELS = {
+  phased: "PHASED v1",
+  full_scope: "FULL SCOPE",
+  no_budget: "FULL SCOPE (NO BUDGET GIVEN)",
+  no_cheaper_phase: "FULL SCOPE (CAN'T SPLIT)"
+};
+
+function counterSummary(p) {
+  if (p.decision === "phased") {
+    const fit = p.phase1OverBudget
+      ? `Even the smallest working Phase 1 (${fmtUsd(p.revisedBudgetUsd)}) is above the ${fmtUsd(p.offeredBudgetUsd)} budget.`
+      : `Phase 1 at ${fmtUsd(p.revisedBudgetUsd)} fits the ${fmtUsd(p.offeredBudgetUsd)} budget.`;
+    return `${fit} Full scope: ${fmtUsd(p.fullScope.feeUsd.likely)}. Both phases: ${fmtUsd(p.totalAllPhasesUsd)} (each phase carries its own testing and handoff).`;
+  }
+  if (p.decision === "full_scope") {
+    return `The ${fmtUsd(p.offeredBudgetUsd)} budget covers the full scope (fair range ${fmtUsd(p.fullScope.feeUsd.min)}–${fmtUsd(p.fullScope.feeUsd.max)}). Quote: ${fmtUsd(p.revisedBudgetUsd)}.`;
+  }
+  if (p.decision === "no_cheaper_phase") {
+    return `The scope can't be split into a smaller working phase. Quote: ${fmtUsd(p.revisedBudgetUsd)} against a ${fmtUsd(p.offeredBudgetUsd)} budget.`;
+  }
+  return `No client budget entered. Quote at the likely fee: ${fmtUsd(p.revisedBudgetUsd)}.`;
+}
+
+function renderDiff(diff) {
+  const pre = el("counter-diff");
+  if (!diff) {
+    pre.textContent = "No clause changes: paste contract text in section 1 to get redlines.";
+    return;
+  }
+  pre.replaceChildren(
+    ...diff.split("\n").map((line) => {
+      const span = document.createElement("span");
+      span.className = line.startsWith("- ") ? "del" : line.startsWith("+ ") ? "add" : line.startsWith("# ") ? "note" : "";
+      span.textContent = `${line}\n`;
+      return span;
+    })
+  );
+}
+
+function renderCounterProposal(p) {
+  const badge = el("counter-badge");
+  badge.textContent = DECISION_LABELS[p.decision] || "DRAFTED";
+  badge.className = `status-badge ${p.phase1OverBudget ? "high" : p.decision === "phased" ? "medium" : "low"}`;
+  el("counter-summary").textContent = counterSummary(p);
+  el("counter-phases").replaceChildren(
+    ...p.phases.map((ph) => {
+      const row = document.createElement("tr");
+      for (const text of [ph.name, ph.modules.join(", "), `${ph.hours.min}–${ph.hours.max} hrs`, fmtUsd(ph.quoteUsd)]) {
+        const td = document.createElement("td");
+        td.textContent = text;
+        row.append(td);
+      }
+      return row;
+    })
+  );
+  el("counter-message").value = p.message;
+  renderDiff(p.redlineDiff);
+  el("counter-output").classList.remove("hidden");
+  el("copy-counter").disabled = false;
+  el("download-counter").disabled = false;
+  el("counter-status").textContent = "";
+}
+
+export function draftCounterProposal() {
+  const audit = runAuditFromInputs();
+  lastProposal = buildCounterProposal({ scope: audit.scope, clauses: audit.clauses, title: audit.title });
+  renderCounterProposal(lastProposal);
+  return lastProposal;
+}
+
+function counterMarkdown() {
+  const message = el("counter-message").value;
+  const diff = lastProposal?.redlineDiff;
+  return diff ? `${message}\n\n---\n\n## Contract redlines\n\n\`\`\`diff\n${diff}\n\`\`\`\n` : `${message}\n`;
+}
+
 function downloadMarkdown(filename, content) {
   const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
   const url = URL.createObjectURL(blob);
@@ -201,6 +279,9 @@ window.ScopeGuardApp = {
   analyzeScopeAndClauses() {
     return runAuditFromInputs();
   },
+  draftCounterProposal() {
+    return draftCounterProposal();
+  },
   lockAndExportSow() {
     const audit = lastAudit || runAuditFromInputs();
     const md = buildMarkdownSow(audit);
@@ -222,6 +303,20 @@ async function init() {
     runAuditFromInputs();
   });
   el("run-audit").addEventListener("click", runAuditFromInputs);
+  el("draft-counter").addEventListener("click", draftCounterProposal);
+  el("copy-counter").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(el("counter-message").value);
+      el("counter-status").textContent = "Message copied.";
+    } catch {
+      el("counter-message").select();
+      el("counter-status").textContent = "Copy was blocked: the message is selected, so press Ctrl+C or Cmd+C.";
+    }
+  });
+  el("download-counter").addEventListener("click", () => {
+    downloadMarkdown("scopeguard-counter-proposal.md", counterMarkdown());
+    el("counter-status").textContent = "Downloaded scopeguard-counter-proposal.md.";
+  });
 
   const dialog = el("confirm-lock-dialog");
   el("lock-scope-btn").addEventListener("click", () => {

@@ -51,6 +51,7 @@ makes mistakes a judge would trigger in a live demo.
 - [x] Peers: real read actions plus the chat widget (see `REVIEW_ISSUES.md`, Issue 1) *(done: `get_rate_tiers`; `get_clause_catalog` and `scan_contract`; all three sites pass `check_site.mjs --local-site`)*
 - [x] GitHub Action: `npm test` plus `build_network.mjs --check` on every push *(done: `.github/workflows/ci.yml`)*
 - [x] Feature #1, scope check as a service: Scope Desk shares `estimate_scope` and `scan_contract` through its bridge *(done)*
+- [x] Feature #3, counter-proposal generator: Scope Desk section 3 and `draft_counter_proposal`, also shared through the bridge *(done)*
 
 ## Features that could win
 

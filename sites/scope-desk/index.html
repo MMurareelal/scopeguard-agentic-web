@@ -117,13 +117,50 @@
     </section>
   </main>
 
+  <section class="container panel counter-panel" id="counter-section" aria-labelledby="counter-heading">
+    <div class="panel-header">
+      <h2 id="counter-heading">3. Counter-Proposal</h2>
+      <span id="counter-badge" class="status-badge neutral">Not drafted</span>
+    </div>
+    <p class="hint">
+      Turns the audit into a ready-to-send reply: a phased v1 that fits the client's budget, a revised quote, and the
+      contract redlines as a diff. Deterministic, drafted in your browser, and it names nobody — add names when you send it.
+    </p>
+    <div class="action-bar">
+      <button type="button" class="btn btn-primary" id="draft-counter">Draft Counter-Proposal</button>
+      <button type="button" class="btn btn-secondary" id="copy-counter" disabled>Copy Message</button>
+      <button type="button" class="btn btn-secondary" id="download-counter" disabled>Download .md</button>
+    </div>
+    <p id="counter-status" class="muted" role="status"></p>
+    <div id="counter-output" class="hidden">
+      <div class="result-section">
+        <h3>Offer</h3>
+        <div id="counter-summary" class="callout"></div>
+        <table class="counter-table">
+          <thead><tr><th scope="col">Phase</th><th scope="col">Includes</th><th scope="col">Hours</th><th scope="col">Quote</th></tr></thead>
+          <tbody id="counter-phases"></tbody>
+        </table>
+      </div>
+      <div class="counter-grid">
+        <div class="result-section">
+          <h3><label for="counter-message">Message to the client (editable)</label></h3>
+          <textarea id="counter-message" rows="18"></textarea>
+        </div>
+        <div class="result-section">
+          <h3>Contract Redlines</h3>
+          <pre id="counter-diff" class="redline-diff"></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="container panel assistant" id="assistant-section" aria-labelledby="assistant-heading">
     <div class="panel-header">
-      <h2 id="assistant-heading">3. Open Agentic Assistant</h2>
+      <h2 id="assistant-heading">4. Open Agentic Assistant</h2>
       <span class="status-badge neutral">BYOK / Mozilla Otari Live</span>
     </div>
     <p class="hint">
-      Chat directly with <code>scopeguard_desk</code> to inspect this brief, run audits, consult
+      Chat directly with <code>scopeguard_desk</code> to inspect this brief, run audits, draft a counter-proposal, consult
       <strong>Rate Desk</strong> and <strong>Clause Guard</strong> (with cross-origin consent cards), or lock your
       Statement of Work.
     </p>

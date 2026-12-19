@@ -247,3 +247,14 @@ input:focus, select:focus, textarea:focus {
   font-size: 0.8rem;
   padding: 24px 20px 36px;
 }
+
+/* Counter-proposal panel */
+.counter-panel { margin-top: 24px; }
+.counter-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-top: 10px; }
+.counter-table th, .counter-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.counter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+#counter-message { width: 100%; font-family: inherit; }
+.redline-diff { white-space: pre-wrap; font-size: 0.82rem; line-height: 1.5; background: var(--panel-alt); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin: 0; max-height: 440px; overflow: auto; }
+.redline-diff .del { color: #fca5a5; text-decoration: line-through; }
+.redline-diff .add { color: #86efac; }
+.redline-diff .note { color: var(--muted); font-weight: 600; }

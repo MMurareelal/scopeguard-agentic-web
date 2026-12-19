@@ -7,6 +7,7 @@
  */
 import { analyzeScope } from "./rules/scope-rules.js";
 import { scanContractClauses } from "./rules/clause-rules.js";
+import { buildCounterProposal } from "./rules/counter-proposal.js";
 
 export const RULE_PACK_URL = new URL("./rules/default-web-dev.json", import.meta.url).href;
 export const PAGE_URL = new URL("./", import.meta.url).href;
@@ -14,6 +15,7 @@ export const PAGE_URL = new URL("./", import.meta.url).href;
 /** The longest brief and contract text accepted, to keep partner calls small. */
 export const MAX_BRIEF_CHARS = 8000;
 export const MAX_CONTRACT_CHARS = 20000;
+export const MAX_TITLE_CHARS = 120;
 
 const LEVELS = ["junior", "mid", "senior"];
 
@@ -119,12 +121,43 @@ export function scanContract(pack, args = {}) {
 }
 
 /**
+ * Draft a counter-proposal for a brief, an offered budget and optional contract text.
+ * Pure, so tests can call it.
+ *
+ * :param pack: The rule pack object.
+ * :param args: brief (required), level, budgetUsd, contractText and title.
+ * :return: The counter-proposal, or {ok: false, reason} when the input is refused.
+ */
+export function draftCounterProposal(pack, args = {}) {
+  const brief = checkText(args.brief, "project brief", MAX_BRIEF_CHARS);
+  if (brief.reason) {
+    return { ok: false, reason: brief.reason };
+  }
+  if (args.level !== undefined && !LEVELS.includes(args.level)) {
+    return { ok: false, reason: `level must be one of ${LEVELS.join(", ")}.` };
+  }
+  let clauses = null;
+  if (args.contractText !== undefined && String(args.contractText).trim()) {
+    const contract = checkText(args.contractText, "contract text", MAX_CONTRACT_CHARS);
+    if (contract.reason) {
+      return { ok: false, reason: contract.reason };
+    }
+    clauses = scanContractClauses(contract.text, pack);
+  }
+  const title = typeof args.title === "string" ? args.title.trim().slice(0, MAX_TITLE_CHARS) : "";
+  const scope = analyzeScope(brief.text, { level: args.level || "mid", budgetUsd: args.budgetUsd }, pack);
+  return { ...buildCounterProposal({ scope, clauses, title }), source: PAGE_URL };
+}
+
+/**
  * The read actions both the page and the bridge register. The bridge adds its own
  * availability and callerOrigins.
  *
+ * :param fromPage: On Scope Desk's own page only, a function that drafts from the page's
+ *   fields and shows the result there. Called when draft_counter_proposal gets no brief.
  * :return: The action definitions.
  */
-export function serviceActions() {
+export function serviceActions({ fromPage } = {}) {
   return [
     {
       name: "estimate_scope",
@@ -157,6 +190,30 @@ export function serviceActions() {
         required: ["contractText"],
       },
       execute: async (args) => scanContract(await loadRulePack(), args || {}),
+    },
+    {
+      name: "draft_counter_proposal",
+      description:
+        "Drafts a ready-to-send reply to the client: a phased v1 offer that fits their budget, a revised quote with 40/30/30 milestones, scope clarifications, and contract redlines as a diff, plus the protections to add. Deterministic, changes nothing and keeps no copy. On ScopeGuard Scope Desk's own page, leave out brief to draft from the page's fields and show it there. From another site, give the brief. Leave out names, emails and other personal details.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          brief: { type: "string", description: "What the client wants built. Leave out on Scope Desk's page to use its fields.", maxLength: MAX_BRIEF_CHARS },
+          level: { type: "string", enum: LEVELS, description: "The freelancer's experience tier. Default mid." },
+          budgetUsd: { type: "number", minimum: 0, description: "The client's offered budget in USD, if known." },
+          contractText: { type: "string", description: "The contract or SOW clauses to redline, if any.", maxLength: MAX_CONTRACT_CHARS },
+          title: { type: "string", description: "A short project title for the message.", maxLength: MAX_TITLE_CHARS },
+        },
+      },
+      execute: async (args) => {
+        const given = args || {};
+        if (!given.brief && fromPage) {
+          return fromPage();
+        }
+        return draftCounterProposal(await loadRulePack(), given);
+      },
     },
   ];
 }
