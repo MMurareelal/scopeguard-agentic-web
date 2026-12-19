@@ -22,22 +22,24 @@ Freelancers and solo developers lose thousands of dollars every year to vague pr
 On the **Open Agentic Web**, pricing benchmarks, contract redlines, and project scoping can live as **three independent, auditable, zero-backend websites** running directly in the visitor's browser—with deterministic math first and explicit user consent before any cross-origin agent call or irreversible action.
 
 ## What It Does
-- **ScopeGuard Scope Desk (`scopeguard_desk`):** Paste any client brief and optional contract text. Immediately computes detected feature modules, risk-buffered hours, fair USD/INR fee bands, a 40/30/30 milestone schedule, and plain-English clause redlines—with **zero API key required**.
-  - Exposes 4 typed `website_*` actions via `site-actions.js` (`registerActions` + `execute`):
-    - `get_workspace_state` (`read`)
-    - `set_project_brief` (`write`)
-    - `run_scope_audit` (`read`)
-    - `lock_approved_scope` (`irreversible` — confirmation-gated Markdown SOW export to `scopeguard-sow.md`)
-  - Mounts the live official **Open Agentic Web BYOK / Mozilla Otari chat widget** (`site.js` + `assistant.css` + `runtime/index.js`) with an in-browser **AI model settings** panel and high-contrast cross-origin consent cards.
-- **Peer 1 — Rate Benchmarker (`scopeguard_rates`):** Closed leaf agentic site publishing 2026 web/full-stack hourly tiers (Junior/Mid/Senior, USD/INR) and baseline module hour ranges.
-- **Peer 2 — Clause Guard (`scopeguard_clauses`):** Closed leaf agentic site cataloging predatory contract clauses and plain-English redlines.
-- **Cross-team partner — ContractLens:** Scope Desk calls another team's independent, deterministic contract auditor (18 rules, shared read-only through its bridge) for a second opinion, so the mesh is not only our own sites.
-- **Reusable Open-Source Package:** `packages/scopeguard-rules/` is a zero-dependency ES module engine (`scope-rules.js`, `clause-rules.js`) plus forkable JSON rule pack (`rule-packs/default-web-dev.json`) anyone can adapt for mobile, design, video, or agency scoping.
+ScopeGuard's edge is **scope and pricing**: it turns a messy client brief into hours, a fair fee band and a phased offer the freelancer can send. Contract review backs that up, and for a second opinion on clauses ScopeGuard asks a specialist from another team, ContractLens.
+
+- **ScopeGuard Scope Desk (`scopeguard_desk`):** Paste any client brief and optional contract text. With **zero API key**, it detects feature modules from 17 (including mobile apps, uploads, search, maps, multi-language, SEO and migrations), flags vague or unscoped briefs, adds a risk buffer, and gives fair USD/INR fee bands, a 40/30/30 milestone schedule and plain-English redlines from 15 clause rules.
+  - **1. Project Brief & Terms** and **2. Audit Results:** the deterministic audit, with the evidence behind every module and risk.
+  - **3. Counter-Proposal:** a ready-to-send reply with a phased v1 that fits the client's budget, a revised quote and the contract redlines as a diff.
+  - **Lock & Export SOW:** an irreversible, confirmation-gated export that seals `scopeguard-sow.md` with a SHA-256 integrity receipt and a short code.
+  - **4. Verify a Locked SOW:** paste or upload a sealed SOW and its code to prove it hasn't been edited.
+  - **5. Open Agentic Assistant:** the official BYOK / Mozilla Otari chat widget, with 8 typed `website_*` actions: `get_workspace_state`, `set_project_brief`, `run_scope_audit`, `lock_approved_scope` (irreversible), `estimate_scope`, `scan_contract`, `draft_counter_proposal` and `verify_sow`.
+  - **Scope check as a service:** Scope Desk's bridge shares `estimate_scope`, `scan_contract`, `draft_counter_proposal` and `verify_sow` with any agentic site, read-only.
+- **Peer 1 — Rate Benchmarker (`scopeguard_rates`):** its own chat agent and a shared `get_rate_tiers` action with 2026 Junior/Mid/Senior tiers in USD and INR, hours per feature, buffers and the milestone split. Hourly tiers cite Upwork and Arc rate pages, and the INR default cites the RBI reference rate.
+- **Peer 2 — Clause Guard (`scopeguard_clauses`):** its own chat agent and shared `get_clause_catalog` and `scan_contract` actions for risky clauses and redlines.
+- **Cross-team partner — ContractLens:** another team's independent contract auditor. Scope Desk asks it for a second opinion on clauses, after a consent card, and compares its findings with ScopeGuard's own.
+- **Reusable Open-Source Package:** `packages/scopeguard-rules/` is a zero-dependency ES module engine (scope, clauses, counter-proposal, SOW integrity) plus a forkable JSON rule pack (`rule-packs/default-web-dev.json`).
 
 ## How We Built It
 - **3-Site Independent Cross-Origin Mesh:** Deployed each site (`sites/scope-desk`, `sites/rate-benchmarker`, `sites/clause-guard`) as its own self-contained static root on Vercel with CORS headers (`vercel.json` and `_headers`) for `*.json`, `*.hocon`, `.well-known/*`, and `bridge/*`.
 - **Official `cognizant-ai-labs/agentic-web` Runtime:** Bundled the unmodified browser runtime into all 3 sites, generated `*.network.json`, `agent-mcp.json`, `.well-known/*`, and `bridge/*` using `build_network.mjs`, and verified live cross-origin discoverability with `check_partner.mjs` (all 3 origins return **`OK`** / HTTP `200`).
-- **Deterministic Rules Engine:** Pure ES modules + JSON rule pack tested with Node's built-in test runner (`npm test` on Node 22+, run in CI on every push).
+- **Deterministic Rules Engine:** Pure ES modules + JSON rule pack tested with Node's built-in test runner (`npm test` on Node 22+, run in CI on every push), including 23 realistic briefs and contracts written the way clients send them.
 - **Safety & Privacy by Design:** Zero backend database; visitor messages and brief data go only to the LLM provider configured in **AI model settings**. Closed `peer_policy` gates partner calls behind consent cards, and `lock_approved_scope` requires explicit confirmation before exporting.
 
 ## Challenges We Faced & Fixes
@@ -46,7 +48,7 @@ On the **Open Agentic Web**, pricing benchmarks, contract redlines, and project 
 - **Dark-Theme Consent Contrast:** Adapted `assistant.css` for ScopeGuard's dark palette while preserving readable high-contrast partner consent cards and keyboard focus management.
 
 ## What's Next
-- Add community-contributed rule packs (mobile apps, UI/UX design sprints, AI/data consulting, and regional tax/currency presets).
+- Add community-contributed rule packs (UI/UX design sprints, video, AI/data consulting, and regional tax/currency presets), and published sources for per-feature hours.
 - Publish `packages/scopeguard-rules` to npm for plug-and-play deterministic estimation in other Open Agentic Web apps.
 - Optional PDF export alongside Markdown SOW downloads.
 
@@ -59,29 +61,34 @@ On the **Open Agentic Web**, pricing benchmarks, contract redlines, and project 
 *(Target length: ~1:50 — record in your own voice, no AI voiceover)*
 
 - **0:00–0:15 (Hook & Problem):**
-  > "Freelancers lose money every year to vague briefs, lowball budgets, and predatory contract clauses. I built **ScopeGuard** for the Open Agentic Web Challenge—a 3-site, browser-native mesh that catches scope creep and bad clauses before you sign."
-- **0:15–0:45 (Zero-Key Deterministic Audit — Risky Brief):**
-  > *Show `https://scopeguard-scope-desk.vercel.app`.*
-  > "Everything works instantly with zero API key. Here's **Load Risky Brief**: ScopeGuard detects the feature modules, applies a scope-creep risk buffer, flags the $800 budget against the fair USD/INR band, shows a 40/30/30 milestone schedule, and highlights plain-English contract redlines."
-- **0:45–1:10 (Clean Brief & Confirmation-Gated SOW):**
-  > *Click **Load Clean Brief** → click **Lock & Export SOW** → show the confirmation dialog → click **Lock & Download Markdown SOW**.*
-  > "Loading a clean brief drops the risk score to LOW. Locking the Statement of Work is modeled as an irreversible action—so ScopeGuard opens an explicit confirmation dialog before downloading `scopeguard-sow.md`."
-- **1:10–1:38 (Live Open Agentic Web Chat + Cross-Origin Peers):**
-  > *Scroll to **3. Open Agentic Assistant**, expand **AI model settings** (BYOK / Mozilla Otari), then click open **Peer 1: Rate Desk** and **Peer 2: Clause Guard**.*
-  > "Below, the official Open Agentic Web runtime mounts right into the page with BYOK and Mozilla Otari settings. Under a closed `peer_policy`, `scopeguard_desk` coordinates with two independent HTTPS peer sites—**Rate Benchmarker** and **Clause Guard**—and asks the visitor on a consent card before calling either partner."
-- **1:38–1:50 (Verification & Open Source Wrap):**
-  > *Flash `check_partner.mjs` `OK` output or the GitHub repo `packages/scopeguard-rules/` folder.*
-  > "All three sites pass the official `check_site.mjs` conformance check, and each shares read-only actions any agent site can call. The MIT-licensed rules engine is forkable for any freelance discipline—links are in the description."
+  > "Freelancers lose money to vague briefs, lowball budgets and one-sided contracts. I built **ScopeGuard** for the Open Agentic Web Challenge: three agentic sites that price a brief fairly and catch bad clauses before you sign."
+- **0:15–0:40 (1 & 2: Risky Brief Audit, no key):**
+  > *Show `https://scopeguard-scope-desk.vercel.app`, click **Load Risky Brief**, then **Run Deterministic Audit**.*
+  > "No API key needed. ScopeGuard finds each feature in the brief, adds a buffer for scope risk, flags the lowball budget against a fair USD and INR band, and shows plain-English redlines for each risky clause."
+- **0:40–1:00 (3: Counter-Proposal):**
+  > *Scroll to **3. Counter-Proposal**, click **Draft Counter-Proposal**.*
+  > "Instead of just saying no, it drafts the reply: a phased v1 that fits the client's budget, a revised quote and the contract changes as a diff."
+- **1:00–1:20 (Sealed SOW & 4: Verify):**
+  > *Click **Lock & Export SOW** → confirmation dialog → **Lock & Download Sealed SOW**, then paste the file and code into **4. Verify a Locked SOW**.*
+  > "Locking the scope is irreversible, so the browser asks first. The SOW is sealed with a SHA-256 receipt, and anyone can verify it hasn't been changed."
+- **1:20–1:42 (5: Agentic Assistant & Partners):**
+  > *Scroll to **5. Open Agentic Assistant**, ask it to check a clause with ContractLens, show the consent card.*
+  > "The official Open Agentic Web runtime runs right in the page. It asks Rate Desk and Clause Guard, and ContractLens, another team's contract specialist, for a second opinion, each only after I agree on a consent card. Any agentic site can call Scope Desk's scope check too."
+- **1:42–1:50 (Wrap):**
+  > *Flash the GitHub repo `packages/scopeguard-rules/` folder.*
+  > "The rules engine is MIT-licensed and forkable for any freelance discipline. Links are in the description."
 
 ---
 
 ## Pre-Submit Checklist
 - [ ] Run visual smoke test on all 3 live URLs (in progress)
-- [ ] Redeploy all 3 Vercel sites from the latest `main`, then run `check_site.mjs` on each live URL (needs Google Chrome and `CONFORMANCE_OTARI_API_KEY`). The video line "All three sites pass the official `check_site.mjs` conformance check" holds only once those three runs pass.
-- [ ] Capture 2–3 screenshots:
+- [ ] Redeploy all 3 Vercel sites from the latest `main`, then run `check_site.mjs` on each live URL (needs Google Chrome and `CONFORMANCE_OTARI_API_KEY`). Say that all three pass, in the video or on Devpost, only once those three runs pass.
+- [ ] Capture 3–4 screenshots:
   1. Risky Brief KPI cards + redline cards
   2. Clean Brief + Lock & Export SOW confirmation modal
-  3. Section 3 live BYOK / Mozilla Otari chat widget with **AI model settings** expanded (or a live cross-origin consent card)
+  3. Section 3 counter-proposal with its phased v1 and redline diff
+  4. Section 5 live BYOK / Mozilla Otari chat widget with **AI model settings** expanded (or a live cross-origin consent card)
 - [ ] Upload under-2:00 **Public** self-narrated YouTube demo
+- [ ] *(Optional)* Open a pull request adding ScopeGuard to `agentic_websites.md` in cognizant-ai-labs/agentic-web, using the entry drafted in `docs/AGENTIC_WEBSITES_ENTRY.md`
 - [ ] Submit at https://cognizant-agenticweb.devpost.com/ (deadline: **Jan 11, 2027, 9:30 PM IST**)
 - [ ] *(If using Mozilla Otari)* Add your Otari account email + 1–2 sentences of feedback on the Devpost form

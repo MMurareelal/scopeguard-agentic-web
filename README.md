@@ -19,6 +19,7 @@ It helps solo developers, freelancers, and clients catch **scope creep, under-pr
 - `sites/clause-guard/` — Peer 2 (`scopeguard_clauses`): closed leaf contract-risk desk with plain-English redlines.
 - `tests/` — Automated Node.js 22+ tests for the rules engine, site actions, counter-proposal, benchmarks and SOW integrity (`npm test`).
 - `docs/DEVPOST_SUBMISSION.md` — Draft Devpost write-up and sub-2-minute video narration script.
+- `docs/AGENTIC_WEBSITES_ENTRY.md` — Draft rows for the community `agentic_websites.md` list.
 - `vercel.json` & `_headers` — Pre-configured `Access-Control-Allow-Origin: *` headers for public agent files.
 
 ## Quick Start (Local Testing)
