@@ -170,6 +170,7 @@ test("every site copy of the engine and rule pack matches packages/scopeguard-ru
     ["text-match.js", "sites/scope-desk/rules/text-match.js"],
     ["counter-proposal.js", "sites/scope-desk/rules/counter-proposal.js"],
     ["sow-integrity.js", "sites/scope-desk/rules/sow-integrity.js"],
+    ["privacy-guard.js", "sites/scope-desk/rules/privacy-guard.js"],
     ["rule-packs/default-web-dev.json", "sites/scope-desk/rules/default-web-dev.json"],
     ["rule-packs/default-web-dev.json", "sites/rate-benchmarker/rules/default-web-dev.json"],
     ["scope-rules.js", "sites/rate-benchmarker/rules/scope-rules.js"],

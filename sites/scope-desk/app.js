@@ -3,7 +3,7 @@ import { scanContractClauses } from "./rules/clause-rules.js";
 import { buildCounterProposal } from "./rules/counter-proposal.js";
 import { sealSow, verifySow } from "./rules/sow-integrity.js";
 import { buildSowMarkdown } from "./sow-document.js";
-import { buildSanitizedPeerPayload, redactSensitiveText } from "./rules/privacy-guard.js";
+import { consentLogEntry, describePartnerSharing } from "./rules/privacy-guard.js";
 
 const RULE_PACK_URL = "./rules/default-web-dev.json";
 
@@ -33,6 +33,7 @@ let lastAudit = null;
 let lastProposal = null;
 let lastReceipt = null;
 const consentLog = [];
+const CONSENT_LOG_LIMIT = 50;
 
 const el = (id) => document.getElementById(id);
 
@@ -186,7 +187,7 @@ function renderAudit(audit) {
             <div class="finding-card__head"><strong>${escapeHtml(f.title)}</strong><span class="status-badge ${f.severity}">${f.severity}</span></div>
             <div>${escapeHtml(f.explanation)}</div>
             ${f.evidence ? `<div class="muted">Found in: “${escapeHtml(f.evidence)}”</div>` : ""}
-            <div class="finding-redline">Suggested redline: ${escapeHtml(f.redline)} <button type="button" class="btn btn-secondary copy-redline-btn" data-copy-text="${escapeHtml(f.redline)}">Copy</button></div>
+            <div class="finding-redline">Suggested redline: ${escapeHtml(f.redline)} <button type="button" class="btn btn-secondary copy-redline-btn" data-copy-text="${escapeHtml(f.redline)}" aria-label="Copy the suggested redline for ${escapeHtml(f.title)}">Copy</button></div>
           </div>`
       )
       .join("");
@@ -202,32 +203,41 @@ function renderAudit(audit) {
 
   renderBriefFit(audit.scope);
   showRateWarning(audit.scope.exchangeRate.warning || "");
-  renderPrivacyPreviews(audit);
+  renderPrivacyPanel();
 }
 
-function renderPrivacyPreviews(audit) {
-  const ratesPre = el("privacy-rates-preview");
-  const clausesPre = el("privacy-clauses-preview");
-  if (ratesPre) {
-    ratesPre.textContent = JSON.stringify(buildSanitizedPeerPayload(audit, "scopeguard_rates"), null, 2);
-  }
-  if (clausesPre) {
-    clausesPre.textContent = JSON.stringify(buildSanitizedPeerPayload(audit, "scopeguard_clauses"), null, 2);
-  }
+// What each partner receives, with this page's own data, for the privacy panel.
+function privacySharing() {
+  return describePartnerSharing({
+    contractText: el("contract-text")?.value || "",
+    clientName: el("demo-client")?.value || ""
+  });
+}
+
+function renderPrivacyPanel() {
+  const list = el("privacy-partner-list");
+  if (!list) return;
+  list.innerHTML = privacySharing()
+    .map(
+      (p) => `<li><strong>${escapeHtml(p.label)}</strong> <span class="muted">(run by ${escapeHtml(p.runBy)})</span>
+        <div>${escapeHtml(p.receives)}</div>
+        <div class="muted">From this page now: ${escapeHtml(p.preview)}</div></li>`
+    )
+    .join("");
 }
 
 function renderConsentLog() {
   const list = el("consent-log-list");
   if (!list) return;
   if (consentLog.length === 0) {
-    list.innerHTML = `<li class="muted">No cross-origin partner calls requested yet in this session.</li>`;
+    list.innerHTML = `<li class="muted">No partner has been asked yet in this visit.</li>`;
     return;
   }
   list.innerHTML = consentLog
     .map((entry) => {
-      const label = entry.decision === "approved" ? "APPROVED" : "DECLINED";
-      const snippet = entry.redactedRequest ? ` — <code>${escapeHtml(entry.redactedRequest)}</code>` : "";
-      return `<li><strong>${label}</strong> · <code>${escapeHtml(entry.peer)}</code> (${escapeHtml(entry.timestamp)})${snippet}</li>`;
+      const where = entry.source === "demo" ? "scripted demo" : "assistant";
+      const request = entry.request ? `<div class="muted"><code>${escapeHtml(entry.request)}</code></div>` : "";
+      return `<li><strong>${escapeHtml(entry.decision)}</strong> · ${escapeHtml(entry.partner)} <span class="muted">(${escapeHtml(where)}, <time datetime="${escapeHtml(entry.timestamp)}">${escapeHtml(entry.timestamp.slice(11, 19))} UTC</time>)</span>${request}</li>`;
     })
     .join("");
 }
@@ -501,32 +511,29 @@ window.ScopeGuardApp = {
   verifySow(sowText, expectedCode) {
     return verifySow(sowText, expectedCode);
   },
+  /**
+   * What each partner receives, from this page's data now, and this visit's consent log.
+   * Nothing here is sent anywhere.
+   */
   getPrivacyReceipt() {
     return {
-      outboundMode: "allowlist-only",
-      clientTextSharedBytes: 0,
-      previews: lastAudit
-        ? {
-            scopeguard_rates: buildSanitizedPeerPayload(lastAudit, "scopeguard_rates"),
-            scopeguard_clauses: buildSanitizedPeerPayload(lastAudit, "scopeguard_clauses")
-          }
-        : null,
-      consentLog: [...consentLog]
+      partners: privacySharing(),
+      consentLog: consentLog.map((entry) => ({ ...entry }))
     };
   },
-  recordConsentDecision({ peer, decision, request }) {
-    const redactedRequest = redactSensitiveText(
-      String(request || "").slice(0, 140),
-      [el("project-title")?.value || ""]
-    );
-    consentLog.unshift({
-      peer: String(peer || "partner"),
-      decision: decision === "approved" ? "approved" : "declined",
-      redactedRequest,
-      timestamp: new Date().toISOString()
-    });
+  /**
+   * Log a partner consent decision. The request is cut to the 140 characters the card
+   * shows, and contact details and the project title are removed before it is kept.
+   *
+   * :param info: {source, peerOrigin, peerLabel, decision, requestText}.
+   * :return: The entry.
+   */
+  recordConsentDecision(info) {
+    const entry = consentLogEntry(info, [el("project-title")?.value || ""]);
+    consentLog.unshift(entry);
+    consentLog.length = Math.min(consentLog.length, CONSENT_LOG_LIMIT);
     renderConsentLog();
-    return consentLog[0];
+    return { ...entry };
   }
 };
 
@@ -608,19 +615,34 @@ async function init() {
   });
   el("verify-btn").addEventListener("click", runVerify);
 
+  // Copy a suggested redline. One listener for every finding card, since the cards are
+  // redrawn on each audit.
   document.addEventListener("click", async (event) => {
-    const btn = event.target.closest(".copy-redline-btn[data-copy-text]");
+    const btn = event.target instanceof Element ? event.target.closest(".copy-redline-btn[data-copy-text]") : null;
     if (!btn) return;
+    let copied = false;
     try {
       await navigator.clipboard.writeText(btn.dataset.copyText || "");
-      btn.textContent = "Copied";
+      copied = true;
+    } catch {
+      copied = false;
+    }
+    btn.textContent = copied ? "Copied" : "Copy failed";
+    clearTimeout(Number(btn.dataset.resetTimer || 0));
+    btn.dataset.resetTimer = String(
       setTimeout(() => {
         btn.textContent = "Copy";
-      }, 1500);
-    } catch {
-      btn.textContent = "Failed";
-    }
+      }, 1500)
+    );
   });
+
+  // The privacy panel previews this page's own data, so keep it current as it changes.
+  for (const id of ["contract-text", "demo-client"]) {
+    el(id)?.addEventListener("input", renderPrivacyPanel);
+  }
+  renderPrivacyPanel();
+  renderConsentLog();
+
 
   // Load the risky preset on first visit so judges see live results immediately
   window.ScopeGuardApp.setProjectBrief(PRESETS.risky);

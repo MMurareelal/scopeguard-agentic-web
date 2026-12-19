@@ -228,8 +228,8 @@
       </div>
       <p class="assistant-note">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/></svg>
-        <span>Your messages and this page's data go only to the LLM provider you configure in AI model settings below.
-        You confirm anything irreversible before it runs.</span>
+        <span>Your messages and this page's data go to the LLM provider you configure in AI model settings below, and
+        to a partner site only after you allow its consent card. You confirm anything irreversible before it runs.</span>
       </p>
       <div id="no-key-demo" class="demo-replay" aria-labelledby="demo-heading">
         <div class="demo-replay__head">
@@ -265,13 +265,19 @@
         <div data-ns-slot="settings"></div>
       </div>
       <details class="mt-4" id="privacy-receipt-panel">
-        <summary class="muted">Cross-origin privacy &amp; consent receipt (allowlist previews &amp; session log)</summary>
+        <summary class="muted">What each partner receives, and your consent log for this visit</summary>
         <div class="mt-4">
-          <p class="muted">Sanitized outbound payloads (client names, raw briefs, budgets, and contract text are excluded):</p>
-          <pre id="privacy-rates-preview" class="redline-diff"></pre>
-          <pre id="privacy-clauses-preview" class="redline-diff mt-4"></pre>
+          <p class="muted">Each partner is asked only after you allow its consent card, which shows the request before
+            anything is sent. With your own key, the assistant writes each request itself, so check the card. The lines
+            below say what each partner can receive and what that is for this page's data now.</p>
+          <ul id="privacy-partner-list" class="clean-list mt-4">
+            <li class="muted">Loading…</li>
+          </ul>
+          <h3 class="mt-4">Consent log</h3>
+          <p class="muted">Kept only in this tab. Contact details and the project title are removed from each request.
+            A partner you chose "Always allow" for shows no new card, so its later calls are not listed.</p>
           <ul id="consent-log-list" class="clean-list mt-4">
-            <li class="muted">No cross-origin partner calls requested yet in this session.</li>
+            <li class="muted">No partner has been asked yet in this visit.</li>
           </ul>
         </div>
       </details>
