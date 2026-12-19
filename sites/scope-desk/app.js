@@ -1,4 +1,4 @@
-import { analyzeScope, combineRisk, USD_TO_INR_LIMITS } from "./rules/scope-rules.js";
+import { analyzeScope, combineRisk, exchangeRateWarning, USD_TO_INR_LIMITS } from "./rules/scope-rules.js";
 import { scanContractClauses } from "./rules/clause-rules.js";
 import { buildCounterProposal } from "./rules/counter-proposal.js";
 import { sealSow, verifySow } from "./rules/sow-integrity.js";
@@ -75,6 +75,9 @@ const RATE_DESK_URL = "https://scopeguard-rate-benchmarker.vercel.app/";
 function exchangeRateLabel(fx) {
   if (fx.source === "visitor") {
     return `₹${fx.usdToInr} per USD (your rate)`;
+  }
+  if (fx.rejectedRate !== undefined) {
+    return `₹${fx.usdToInr} per USD (rule pack default; your ${String(fx.rejectedRate).slice(0, 20)} was outside ${USD_TO_INR_LIMITS.min}–${USD_TO_INR_LIMITS.max})`;
   }
   const sources = rulePack?.provenance?.currency?.sources || [];
   const sourced = sources.length ? `${sources.length} source${sources.length > 1 ? "s" : ""}` : "source not recorded";
@@ -194,6 +197,79 @@ function renderAudit(audit) {
   el("milestones-list").innerHTML = audit.scope.recommendedMilestones
     .map((m) => `<li><strong>${escapeHtml(m.name)}</strong> — ${m.sharePct}% (${fmtUsd(m.amountUsd)} ${milestoneBasisLabel(audit)})</li>`)
     .join("");
+
+  renderBriefFit(audit.scope);
+  showRateWarning(audit.scope.exchangeRate.warning || "");
+}
+
+/**
+ * Show what ScopeGuard couldn't read in the brief. A brief it can't price (not a web or
+ * app build, or not in English) shows no estimate at all, rather than a made-up web
+ * estimate; one it read only in part keeps its estimate with a note on what was missed.
+ *
+ * :param scope: The analyzeScope result.
+ */
+function renderBriefFit(scope) {
+  const fit = scope.briefFit;
+  let box = el("brief-fit-note");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "brief-fit-note";
+    box.tabIndex = -1;
+    el("budget-alert").before(box);
+  }
+  if (!fit || fit.status === "ok") {
+    box.className = "callout hidden";
+    box.replaceChildren();
+    return;
+  }
+  box.className = `callout ${fit.priced ? "tone-warn" : "tone-danger"}`;
+  const head = document.createElement("strong");
+  head.textContent = fit.priced ? "Part of this brief wasn't read." : "Not priced.";
+  box.replaceChildren(head, ` ${fit.priced ? fit.notes.join(" ") : fit.reason}`);
+  if (fit.priced) return;
+
+  for (const id of ["kpi-hours", "kpi-fee-usd", "kpi-fee-inr"]) {
+    el(id).replaceChildren("Not priced");
+  }
+  el("budget-alert").classList.add("hidden");
+  el("modules-count").textContent = "";
+  el("modules-list").innerHTML = `<li class="muted">${escapeHtml(fit.reason)}</li>`;
+  el("milestones-list").innerHTML = `<li class="muted">No milestones: this brief isn't priced.</li>`;
+}
+
+/**
+ * Show, or clear, a warning under the USD to INR field when its rate can't be used.
+ *
+ * :param warning: The warning text, or "" to restore the field's usual hint.
+ */
+function showRateWarning(warning) {
+  const input = el("usd-to-inr");
+  const hint = el("usd-to-inr-hint");
+  if (!("defaultText" in hint.dataset)) hint.dataset.defaultText = hint.textContent;
+  hint.textContent = warning || hint.dataset.defaultText;
+  hint.classList.toggle("field__hint--warning", Boolean(warning));
+  if (warning) input.setAttribute("aria-invalid", "true");
+  else input.removeAttribute("aria-invalid");
+}
+
+/**
+ * The warning for the rate now in the field, checked as the visitor types, before any
+ * audit runs. The field's own min and max say the same, but a browser only shows that on
+ * submit, and this page has no form to submit.
+ *
+ * :return: The warning text, or "".
+ */
+function liveRateWarning() {
+  const input = el("usd-to-inr");
+  if (input.validity.badInput) {
+    return `That isn't a number, so the rule pack default of ₹${rulePack?.currency?.usdToInr} per USD is used instead.`;
+  }
+  if (input.value === "") return "";
+  const n = Number(input.value);
+  return Number.isFinite(n) && n >= USD_TO_INR_LIMITS.min && n <= USD_TO_INR_LIMITS.max
+    ? ""
+    : exchangeRateWarning(input.value, rulePack?.currency?.usdToInr);
 }
 
 const DECISION_LABELS = {
@@ -262,8 +338,23 @@ function renderCounterProposal(p) {
 export function draftCounterProposal() {
   const audit = runAuditFromInputs();
   lastProposal = buildCounterProposal({ scope: audit.scope, clauses: audit.clauses, title: audit.title });
+  if (lastProposal.ok === false) {
+    renderNoProposal(lastProposal.reason);
+    return lastProposal;
+  }
   renderCounterProposal(lastProposal);
   return lastProposal;
+}
+
+/** Clear the counter-proposal and say why none was drafted. */
+function renderNoProposal(reason) {
+  const badge = el("counter-badge");
+  badge.textContent = "NOT DRAFTED";
+  badge.className = "status-badge neutral";
+  el("counter-output").classList.add("hidden");
+  el("copy-counter").disabled = true;
+  el("download-counter").disabled = true;
+  el("counter-status").textContent = `No counter-proposal: ${reason}`;
 }
 
 function counterMarkdown() {
@@ -347,6 +438,9 @@ window.ScopeGuardApp = {
     // seal a project the visitor (or the assistant, after set_project_brief) has changed.
     const audit = runAuditFromInputs();
     const proposal = buildCounterProposal({ scope: audit.scope, clauses: audit.clauses, title: audit.title });
+    if (proposal.ok === false) {
+      return { exported: false, reason: `Nothing to lock: ${proposal.reason}` };
+    }
     const body = buildSowMarkdown({
       audit,
       proposal,
@@ -386,6 +480,7 @@ async function init() {
   el("usd-to-inr").placeholder = `Default ${fxDefault}${fxAsOf ? ` (set ${fxAsOf})` : ""}`;
   el("usd-to-inr").min = String(USD_TO_INR_LIMITS.min);
   el("usd-to-inr").max = String(USD_TO_INR_LIMITS.max);
+  el("usd-to-inr").addEventListener("input", () => showRateWarning(liveRateWarning()));
 
   el("preset-risky").addEventListener("click", () => {
     window.ScopeGuardApp.setProjectBrief(PRESETS.risky);
@@ -414,7 +509,13 @@ async function init() {
   const dialog = el("confirm-lock-dialog");
   el("lock-scope-btn").addEventListener("click", () => {
     const audit = runAuditFromInputs();
-    const offer = buildCounterProposal({ scope: audit.scope, clauses: audit.clauses, title: audit.title }).phases[0];
+    const proposal = buildCounterProposal({ scope: audit.scope, clauses: audit.clauses, title: audit.title });
+    if (proposal.ok === false) {
+      // Nothing was priced, so there is no scope to seal.
+      el("brief-fit-note")?.focus();
+      return;
+    }
+    const offer = proposal.phases[0];
     el("confirm-lock-summary").textContent =
       `Lock "${audit.title}" — ${offer.name}: ${offer.hours.min}–${offer.hours.max} hrs at ${fmtUsd(offer.quoteUsd)} — and download scopeguard-sow.md?`;
     // A dialog keeps its last returnValue when it is dismissed with Esc, so clear it:
