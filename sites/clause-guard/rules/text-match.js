@@ -41,6 +41,28 @@ const TRAILING_NEGATION_RE =
 // How far past the match (in characters) a trailing negation is looked for.
 const TRAILING_WINDOW_CHARS = 60;
 
+// A negation stops at "and"/"or"/"while" when a new subject and verb follow it: in "Client
+// is not a reseller and Contractor provides unlimited revisions" the "not" is about the
+// reseller, not the revisions. "Does not include payments and chat" has no verb after the
+// "and", so the "not" still covers "chat".
+const NEGATION_GLOBAL_RE = new RegExp(NEGATION_RE.source, "gi");
+const NEW_CLAUSE_RE =
+  /\b(?:and|or|while|whereas|although|though)\s+(?:\S+\s+){0,3}?(?:shall|will|must|may|can|could|would|should|is|are|was|were|has|have|had|does|do|did|provides?|offers?|includes?|agrees?|retains?|owns?|pays?|receives?|gets?|grants?|keeps?|delivers?|supplies|supply|requires?|accepts?|gives?|needs?|wants?)\b(?!\S*\s*n't)/i;
+
+/**
+ * True when the last negation word in `window` is followed by a conjunction that opens a
+ * new clause (a new subject and verb), so the negation does not reach past it.
+ *
+ * :param window: The few words just before a match.
+ * :returns: Whether the match sits in a new clause after the negation.
+ */
+function startsNewClause(window) {
+  const last = [...window.matchAll(NEGATION_GLOBAL_RE)].pop();
+  if (!last) return false;
+  const tail = window.slice(last.index + last[0].length);
+  return NEW_CLAUSE_RE.test(tail) && !NEGATION_RE.test(tail);
+}
+
 /**
  * Returns true when the match at `index` is ruled out: a negation word sits within a few
  * words before it ("no payments"), it is listed after "Out of scope:", or a negation
@@ -63,7 +85,7 @@ export function isNegated(text, index, length = 0) {
   const clause = contrast ? sentence.slice(contrast.index + contrast[0].length) : sentence;
   const words = clause.replace(/\bnot only\b/gi, " ").trim().split(/\s+/).filter(Boolean);
   const window = words.slice(-NEGATION_WINDOW_WORDS).join(" ");
-  if (NEGATION_RE.test(window)) {
+  if (NEGATION_RE.test(window) && !startsNewClause(window)) {
     return true;
   }
   if (length > 0) {

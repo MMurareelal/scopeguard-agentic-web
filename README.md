@@ -10,6 +10,11 @@ It helps solo developers, freelancers, and clients catch **scope creep, under-pr
 - **Peer 1 — Rate Benchmarker (`fairscope_rates`):** https://fairscope-rate-benchmarker.vercel.app
 - **Peer 2 — Clause Guard (`fairscope_clauses`):** https://fairscope-clause-guard.vercel.app
 - **Partner — ContractLens** (another team's site, by Peng Zou): https://zoupeng-ai.github.io/contractlens/ — Scope Desk asks it for an independent second opinion on contract clauses, after a consent card.
+- **Partner — Counterparty Check** (another team's site): https://foxapis.com/agentic/ — Scope Desk asks it what public records are filed under the client's business name, after a consent card. It sends only the business name, lets the visitor pick the company, and adds no verdict.
+
+## No-key demo
+
+Visitors with no model key can press **Play the scripted demo** in Scope Desk's assistant section. It is labelled as scripted: no AI model runs, and the steps and wording are fixed in `sites/scope-desk/demo-script.js`. Every tool result is real. The page's reads (`get_workspace_state`, `run_scope_audit`) run through `site-actions.js`, the same code as the assistant's `website_*` tools. Each partner's read (`get_rate_tiers` on Rate Desk, `audit_clause_text` on ContractLens, `check_company` and `check_chosen_company` on Counterparty Check) goes to that partner's own action bridge on its own origin through the official runtime's `ActionBridgeClient`, after a consent card that shows exactly what is sent. The demo checks each action is a read the partner shares with this site, strips email addresses and phone numbers from the contract text, and lets the visitor pick which company Counterparty Check reads. With a key, the live assistant does the same work and chooses the steps itself.
 
 ## Repository Layout
 
@@ -18,7 +23,7 @@ It helps solo developers, freelancers, and clients catch **scope creep, under-pr
 - `sites/scope-desk/` — Main site (`fairscope_desk`): interactive brief/contract workspace, `website_*` actions (`site-actions.js`), confirmation-gated irreversible SOW export, and peer links.
 - `sites/rate-benchmarker/` — Peer 1 (`fairscope_rates`): closed leaf benchmark desk publishing 2026 USD/INR rate tiers and module hour ranges.
 - `sites/clause-guard/` — Peer 2 (`fairscope_clauses`): closed leaf contract-risk desk with plain-English redlines.
-- `tests/` — Automated Node.js 22+ tests for the rules engine, site actions, counter-proposal, benchmarks and SOW integrity (`npm test`).
+- `tests/` — Automated Node.js 22+ tests for the rules engine, site actions, counter-proposal, benchmarks, SOW integrity, partner consent cards and the no-key demo (`npm test`). `tests/e2e/demo-live.mjs` plays the demo in Chrome against the live partners (CI runs it).
 - `docs/DEVPOST_SUBMISSION.md` — Draft Devpost write-up and sub-2-minute video narration script.
 - `docs/AGENTIC_WEBSITES_ENTRY.md` — Draft rows for the community `agentic_websites.md` list.
 - `vercel.json` & `_headers` — Pre-configured `Access-Control-Allow-Origin: *` headers for public agent files.
@@ -65,7 +70,7 @@ Requires **Node.js 22+**.
    node ../agentic-web/conformance/check_site.mjs http://127.0.0.1:8082/ --local-site
    ```
 
-CI (`.github/workflows/ci.yml`) runs `npm test`, checks each site's `runtime/` against the pinned official runtime, and runs `build_network.mjs --check` on every push.
+CI (`.github/workflows/ci.yml`) runs `npm test`, checks each site's `runtime/` against the pinned official runtime, and runs `build_network.mjs --check` on every push. Its `partners` job runs `check_partner.mjs` from Scope Desk's origin against ContractLens and Counterparty Check and plays the no-key demo against them in Chrome; its `conformance` job runs `check_site.mjs` on a local copy of Scope Desk (no key, so the real model request is skipped).
 
 ## Where the numbers come from
 
@@ -100,7 +105,7 @@ Send briefs and clauses without names, emails or other personal details.
 - **`evaluate_offer`** scores one offer: `fairness.score` combines a price score (60%) and a terms score (40%). It also gives a `status` (`fair`, `needs_changes` or `unfair`), which side it `favors`, and a `counterOffer`. The counter-offer is the smallest change that makes the offer fair: the price moved to the nearest edge of the fair range, each unfair clause rewritten, and missing protections added. The brief's own scope-creep flags are listed but not scored, because they come with the brief, not the offer.
 - **`compare_offers`** scores the freelancer's and the client's offers for the same brief and says which is `closerToFair`. It proposes one `settlement`: the midpoint of the two prices, kept inside the fair range, with every clause change either offer needs, and how far each side moves. `agreement` is `agreed` (both fair and within $50), `within_reach` (both prices in range) or `apart`. Agents call it again with new offers until it says `agreed`.
 
-Both are replayable and fingerprinted like the other results. On Scope Desk, section 05 "Referee a deal" runs `compare_offers` on two offers for the brief in step 01.
+Both are replayable and fingerprinted like the other results. On Scope Desk, section 06 "Referee a deal" runs `compare_offers` on two offers for the brief in step 01.
 
 ### Questions that narrow the price
 

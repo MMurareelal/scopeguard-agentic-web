@@ -135,12 +135,44 @@ test("text that isn't a string scans as empty", () => {
   for (const value of [42, {}, ["unlimited revisions"]]) assert.equal(scan(value).riskLevel, "NONE");
 });
 
-// --- Known gaps, kept visible -------------------------------------------------------------
+// --- Negation that ends at a new clause, and late-payment waivers -------------------------
 
-test("a 'not' earlier in the sentence about something else doesn't hide a risky clause", { todo: true }, () => {
-  assert.ok(ids(scan("Client is not a reseller and Contractor provides unlimited revisions.")).includes("unlimited_revisions_clause"));
+test("a 'not' earlier in the sentence about something else doesn't hide a risky clause", () => {
+  for (const text of [
+    "Client is not a reseller and Contractor provides unlimited revisions.",
+    "No deposit is needed and Contractor provides unlimited revisions.",
+    "Client won't resell the work, and Contractor shall provide unlimited revisions.",
+  ]) {
+    assert.ok(ids(scan(text)).includes("unlimited_revisions_clause"), text);
+  }
 });
 
-test("a late-payment clause that waives any fee doesn't count as a late fee", { todo: true }, () => {
-  assert.ok(missing(scan("Late payments carry no interest or fee.")).includes("late_fees"));
+test("a 'not' still covers a list or a second negated clause", () => {
+  for (const text of [
+    "Contractor does not offer unlimited revisions.",
+    "Contractor will not provide hosting or unlimited revisions.",
+    "Client is not a reseller and Contractor will not provide unlimited revisions.",
+  ]) {
+    assert.ok(!ids(scan(text)).includes("unlimited_revisions_clause"), text);
+  }
+});
+
+test("a late-payment clause that waives any fee doesn't count as a late fee", () => {
+  for (const text of [
+    "Late payments carry no interest or fee.",
+    "Late payments are not subject to any penalty.",
+    "Overdue invoices are free of interest.",
+  ]) {
+    assert.ok(missing(scan(text)).includes("late_fees"), text);
+  }
+});
+
+test("a late-payment clause that charges something still counts", () => {
+  for (const text of [
+    "Late payments accrue 1.5% monthly interest.",
+    "Overdue balances accrue a 1.5% monthly late fee.",
+    "Overdue balances are charged interest, with no exceptions.",
+  ]) {
+    assert.ok(!missing(scan(text)).includes("late_fees"), text);
+  }
 });

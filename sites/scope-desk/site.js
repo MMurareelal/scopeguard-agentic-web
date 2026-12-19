@@ -7,7 +7,7 @@
  */
 export class AssistantMount {
   static GREETING =
-    "I can read your project brief, run deterministic scope & clause audits, draft a counter-proposal, get a second opinion on clauses from ContractLens or ask Rate Desk and Clause Guard (each with your permission), and lock a sealed Statement of Work.";
+    "I can read your project brief, run deterministic scope & clause audits, draft a counter-proposal, get a second opinion on clauses from ContractLens, look up your client's public records on Counterparty Check, or ask Rate Desk and Clause Guard (each with your permission), and lock a sealed Statement of Work.";
 
   static DIALOGS = {
     lock_approved_scope: {
@@ -42,7 +42,7 @@ export class AssistantMount {
       const needsKey = AssistantMount.needsKey(booted.engine);
       if (status) {
         status.textContent = needsKey
-          ? "Assistant ready — add your BYOK or Mozilla Otari key in AI model settings below to chat."
+          ? "Assistant ready — add your BYOK or Mozilla Otari key in AI model settings below to chat, or play the scripted no-key demo above."
           : "Assistant connected to this page.";
       }
       if (!needsKey) {
@@ -109,6 +109,20 @@ export class AssistantMount {
     const answer = AssistantMount.defaultConsent(info);
     AssistantMount.focusConsentCard();
     const decision = await answer;
+    // The runtime answers "allow", "always" or "decline", and its card shows
+    // info.requestText. A call to a partner the visitor chose "Always allow" for gets no
+    // card, so it isn't logged again.
+    try {
+      window.FairscopeApp?.recordConsentDecision?.({
+        source: "assistant",
+        peerOrigin: info?.peerOrigin,
+        peerLabel: info?.peerLabel,
+        decision,
+        requestText: info?.requestText,
+      });
+    } catch (error) {
+      console.error("Could not log the consent decision", error);
+    }
     AssistantMount.keepFocusInChat();
     return decision;
   }
@@ -148,13 +162,18 @@ export class AssistantMount {
   static reviewDetails(action) {
     if (action === "lock_approved_scope" && window.FairscopeApp) {
       const state = window.FairscopeApp.getWorkspaceState();
-      const audit = state.lastAudit;
+      // Audit the fields as they are now, as the lock itself does: the last audit may be
+      // from before the assistant changed the brief.
+      const audit = window.FairscopeApp.analyzeScopeAndClauses() || state.lastAudit;
       if (!audit) {
         return {
           Project: state.title || "Untitled Project",
           File: "fairscope-sow.md (sealed with a SHA-256 receipt)",
           Note: "Audit will run automatically before export.",
         };
+      }
+      if (audit.scope.briefFit && audit.scope.briefFit.priced === false) {
+        return { refusal: `Nothing to lock: ${audit.scope.briefFit.reason}` };
       }
       return {
         Project: audit.title || "Untitled Project",

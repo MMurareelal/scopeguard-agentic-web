@@ -35,6 +35,9 @@
         <a id="partner-contractlens-link" href="https://zoupeng-ai.github.io/contractlens/" class="partner-link" rel="noopener" title="An independent contract auditor run by another team">Partner: ContractLens
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
         </a>
+        <a id="partner-counterparty-link" href="https://foxapis.com/agentic/" class="partner-link" rel="noopener" title="Public records filed under a business name, run by another team">Partner: Counterparty Check
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M9 7h8v8"/></svg>
+        </a>
       </nav>
     </div>
   </header>
@@ -48,6 +51,7 @@
         and risky clauses, drafts your counter-proposal and seals the agreed SOW.
       </p>
       <div class="hero__meta cluster">
+        <a class="btn btn-sm btn-primary" href="#assistant-heading">Ask the assistant</a>
         <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Runs in your browser</span>
         <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>No API key for the audit</span>
         <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Open <code>default-web-dev.json</code> rule pack</span>
@@ -59,10 +63,10 @@
       <ol class="stepper">
         <li><a href="#brief-heading">Brief &amp; terms</a></li>
         <li><a href="#results-heading">Audit</a></li>
+        <li><a href="#assistant-heading">Assistant</a></li>
         <li><a href="#counter-heading">Counter-proposal</a></li>
         <li><a href="#verify-heading">Lock &amp; verify</a></li>
         <li><a href="#referee-heading">Referee</a></li>
-        <li><a href="#assistant-heading">Assistant</a></li>
       </ol>
     </nav>
   </div>
@@ -219,10 +223,82 @@
   </main>
 
   <div class="container">
-    <section class="card page-section counter-panel" id="counter-section" aria-labelledby="counter-heading">
+    <section class="card page-section assistant" id="assistant-section" aria-labelledby="assistant-heading">
       <div class="section-head">
         <div class="section-head__title">
           <span class="section-head__step">03</span>
+          <h2 id="assistant-heading">Assistant</h2>
+        </div>
+        <span class="status-badge info">BYOK / Mozilla Otari</span>
+        <p class="section-head__desc">
+          Chat with <code>fairscope_desk</code> to inspect this brief, run audits, draft a counter-proposal, verify a
+          SOW or lock your Statement of Work. It can consult <strong>Rate Desk</strong> and <strong>Clause Guard</strong>,
+          and two sites run by other teams: <strong>ContractLens</strong>, for a second opinion on the clauses, and
+          <strong>Counterparty Check</strong>, for the public records filed under your client's business name — each
+          after a consent card.
+        </p>
+      </div>
+      <p class="assistant-note">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/></svg>
+        <span>Your messages and this page's data go to the LLM provider you configure in AI model settings below, and
+        to a partner site only after you allow its consent card. You confirm anything irreversible before it runs.</span>
+      </p>
+      <div id="no-key-demo" class="demo-replay" aria-labelledby="demo-heading">
+        <div class="demo-replay__head">
+          <h3 id="demo-heading">No key? Watch it work</h3>
+          <span class="status-badge neutral">Scripted demo</span>
+        </div>
+        <p id="demo-label" class="demo-replay__label">Scripted demo: no AI model runs. The steps and the assistant's
+          words are fixed in this page's code. Every tool result is real, read just now from this page or from the
+          partner's own site.</p>
+        <p class="muted">It reads the brief and contract above, runs the audit, then asks Rate Desk, ContractLens and
+          Counterparty Check after a consent card for each, which shows exactly what is sent. Nothing leaves the page
+          unless you press Allow.</p>
+        <div class="demo-replay__controls">
+          <div class="field">
+            <label for="demo-client">Client business name to look up (optional)</label>
+            <input id="demo-client" type="text" maxlength="120" autocomplete="off" value="Intel" />
+            <p class="field__hint">Intel is one of Counterparty Check's saved examples, so it uses none of your free checks there.</p>
+          </div>
+          <button type="button" id="demo-play" class="btn btn-primary">Play the scripted demo</button>
+        </div>
+        <ol id="demo-log" class="demo-log" aria-live="polite" hidden></ol>
+      </div>
+      <p id="assistant-status" role="status">
+        Connecting the assistant… If this message stays, the assistant could not load. You can still use the audit
+        above.
+      </p>
+      <div id="agent-app">
+        <div data-ns-slot="header"></div>
+        <div class="assistant-panels">
+          <div data-ns-slot="chat"></div>
+          <div data-ns-slot="agents"></div>
+        </div>
+        <div data-ns-slot="settings"></div>
+      </div>
+      <details class="mt-4" id="privacy-receipt-panel">
+        <summary class="muted">What each partner receives, and your consent log for this visit</summary>
+        <div class="mt-4">
+          <p class="muted">Each partner is asked only after you allow its consent card, which shows the request before
+            anything is sent. With your own key, the assistant writes each request itself, so check the card. The lines
+            below say what each partner can receive and what that is for this page's data now.</p>
+          <ul id="privacy-partner-list" class="clean-list mt-4">
+            <li class="muted">Loading…</li>
+          </ul>
+          <h3 class="mt-4">Consent log</h3>
+          <p class="muted">Kept only in this tab. Contact details and the project title are removed from each request.
+            A partner you chose "Always allow" for shows no new card, so its later calls are not listed.</p>
+          <ul id="consent-log-list" class="clean-list mt-4">
+            <li class="muted">No partner has been asked yet in this visit.</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <section class="card page-section counter-panel" id="counter-section" aria-labelledby="counter-heading">
+      <div class="section-head">
+        <div class="section-head__title">
+          <span class="section-head__step">04</span>
           <h2 id="counter-heading">Counter-proposal</h2>
         </div>
         <span id="counter-badge" class="status-badge neutral">Not drafted</span>
@@ -262,7 +338,7 @@
     <section class="card page-section verify-panel" id="verify-section" aria-labelledby="verify-heading">
       <div class="section-head">
         <div class="section-head__title">
-          <span class="section-head__step">04</span>
+          <span class="section-head__step">05</span>
           <h2 id="verify-heading">Lock &amp; verify the SOW</h2>
         </div>
         <span class="status-badge info">SHA-256</span>
@@ -319,7 +395,7 @@
     <section class="card page-section referee-panel" id="referee-section" aria-labelledby="referee-heading">
       <div class="section-head">
         <div class="section-head__title">
-          <span class="section-head__step">05</span>
+          <span class="section-head__step">06</span>
           <h2 id="referee-heading">Referee a deal</h2>
         </div>
         <span class="status-badge info">Neutral</span>
@@ -361,39 +437,6 @@
       </div>
       <div id="referee-result" role="status" aria-live="polite"></div>
     </section>
-
-    <section class="card page-section assistant" id="assistant-section" aria-labelledby="assistant-heading">
-      <div class="section-head">
-        <div class="section-head__title">
-          <span class="section-head__step">06</span>
-          <h2 id="assistant-heading">Assistant</h2>
-        </div>
-        <span class="status-badge info">BYOK / Mozilla Otari</span>
-        <p class="section-head__desc">
-          Chat with <code>fairscope_desk</code> to inspect this brief, run audits, draft a counter-proposal, verify a
-          SOW or lock your Statement of Work. It can consult <strong>Rate Desk</strong>, <strong>Clause Guard</strong>
-          and <strong>ContractLens</strong>, another team's independent contract auditor, for a second opinion — each
-          after a consent card.
-        </p>
-      </div>
-      <p class="assistant-note">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8.4 7.5 9.5 4.3-1.1 7.5-4.9 7.5-9.5V6L12 3Z"/></svg>
-        <span>Your messages and this page's data go only to the LLM provider you configure in AI model settings below.
-        You confirm anything irreversible before it runs.</span>
-      </p>
-      <p id="assistant-status" role="status">
-        Connecting the assistant… If this message stays, the assistant could not load. You can still use the audit
-        above.
-      </p>
-      <div id="agent-app">
-        <div data-ns-slot="header"></div>
-        <div class="assistant-panels">
-          <div data-ns-slot="chat"></div>
-          <div data-ns-slot="agents"></div>
-        </div>
-        <div data-ns-slot="settings"></div>
-      </div>
-    </section>
   </div>
 
   <dialog id="confirm-lock-dialog" class="modal" aria-labelledby="confirm-lock-title" aria-describedby="confirm-lock-summary">
@@ -418,5 +461,6 @@
 
   <script type="module" src="./app.js"></script>
   <script type="module" src="./site.js"></script>
+  <script type="module" src="./demo-replay.js"></script>
 </body>
 </html>

@@ -11,6 +11,7 @@ A 3-site Open Agentic Web mesh and zero-dependency rules engine that stops freel
 - **Peer 1 — Rate Benchmarker (`fairscope_rates`):** https://fairscope-rate-benchmarker.vercel.app
 - **Peer 2 — Clause Guard (`fairscope_clauses`):** https://fairscope-clause-guard.vercel.app
 - **Partner — ContractLens** (another team's site, by Peng Zou): https://zoupeng-ai.github.io/contractlens/ — Scope Desk asks it for an independent second opinion on contract clauses, after a consent card.
+- **Partner — Counterparty Check** (another team's site): https://foxapis.com/agentic/ — Scope Desk asks it what public records are filed under the client's business name, after a consent card.
 - **GitHub Repository (MIT):** https://github.com/MMurareelal/fairscope-agentic-web
 - **Hackathon Submission Page:** https://cognizant-agenticweb.devpost.com/
 
@@ -22,19 +23,21 @@ Freelancers and solo developers lose thousands of dollars every year to vague pr
 On the **Open Agentic Web**, pricing benchmarks, contract redlines, and project scoping can live as **three independent, auditable, zero-backend websites** running directly in the visitor's browser—with deterministic math first and explicit user consent before any cross-origin agent call or irreversible action.
 
 ## What It Does
-Fairscope's edge is **scope and pricing**: it turns a messy client brief into hours, a fair fee band and a phased offer the freelancer can send. Contract review backs that up, and for a second opinion on clauses Fairscope asks a specialist from another team, ContractLens.
+Fairscope's edge is **scope and pricing**: it turns a messy client brief into hours, a fair fee band and a phased offer the freelancer can send. Contract review backs that up. Two sites run by other teams fill the gaps: ContractLens gives a second opinion on the clauses, and Counterparty Check lists the public records filed under the client's business name before the freelancer signs.
 
-- **Fairscope Scope Desk (`fairscope_desk`):** Paste any client brief and optional contract text. With **zero API key**, it detects feature modules from 17 (including mobile apps, uploads, search, maps, multi-language, SEO and migrations), flags vague or unscoped briefs, adds a risk buffer, and gives fair USD/INR fee bands, a 40/30/30 milestone schedule and plain-English redlines from 15 clause rules.
-  - **1. Project Brief & Terms** and **2. Audit Results:** the deterministic audit, with the evidence behind every module and risk.
-  - **3. Counter-Proposal:** a ready-to-send reply with a phased v1 that fits the client's budget, a revised quote and the contract redlines as a diff.
+- **Fairscope Scope Desk (`fairscope_desk`):** Paste any client brief and optional contract text. With **zero API key**, it detects feature modules from 17 (including mobile apps, uploads, search, maps, multi-language, SEO and migrations), flags vague or unscoped briefs, declines to price work that isn't a web or app build (a logo, a video) or a brief it can't read (not in English), names likely misspellings, adds a risk buffer, and gives fair USD/INR fee bands, a 40/30/30 milestone schedule and plain-English redlines from 15 clause rules.
+  - **1. Project Brief & Terms** and **2. Audit Results:** the deterministic audit, with the evidence behind every module and risk, plus the verdict and reason codes an agent gets and the questions that would narrow the price.
+  - **3. Open Agentic Assistant:** the official BYOK / Mozilla Otari chat widget, with 11 typed `website_*` actions: `get_workspace_state`, `set_project_brief`, `run_scope_audit`, `lock_approved_scope` (irreversible), `estimate_scope`, `scan_contract`, `draft_counter_proposal`, `evaluate_offer`, `compare_offers`, `verify_sow` and `replay_result`.
+  - **No-key demo:** a visitor with no model key presses **Play the scripted demo** and watches the assistant's steps: it reads the page, runs the audit, then asks Rate Desk, ContractLens and Counterparty Check, each after a consent card that shows exactly what is sent. It is labelled as scripted: no AI model runs and the wording is fixed, but every tool result is real, from this page's own actions and from each partner's own action bridge on its own origin. Contact details are stripped from the contract text first, and the visitor picks which company Counterparty Check reads.
+  - **4. Counter-Proposal:** a ready-to-send reply with a phased v1 that fits the client's budget, a revised quote and the contract redlines as a diff.
   - **Lock & Export SOW:** an irreversible, confirmation-gated export that seals `fairscope-sow.md` with a SHA-256 integrity receipt and a short code.
-  - **4. Verify a Locked SOW:** paste or upload a sealed SOW and its code to prove it hasn't been edited.
-  - **5. Referee a Deal:** puts the freelancer's and the client's offers side by side and proposes one settlement, judged by the same public rules for both sides.
-  - **6. Open Agentic Assistant:** the official BYOK / Mozilla Otari chat widget, with 11 typed `website_*` actions: `get_workspace_state`, `set_project_brief`, `run_scope_audit`, `lock_approved_scope` (irreversible), `estimate_scope`, `scan_contract`, `draft_counter_proposal`, `evaluate_offer`, `compare_offers`, `verify_sow` and `replay_result`.
+  - **5. Verify a Locked SOW:** paste or upload a sealed SOW and its code to prove it hasn't been edited.
+  - **6. Referee a Deal:** puts the freelancer's and the client's offers side by side and proposes one settlement, judged by the same public rules for both sides.
   - **Scope check as a service:** Scope Desk's bridge shares `estimate_scope`, `scan_contract`, `draft_counter_proposal`, `evaluate_offer`, `compare_offers`, `verify_sow` and `replay_result` with any agentic site, read-only. Results carry stable reason codes, a verdict, questions that would narrow the price, and a fingerprint another agent can replay.
 - **Peer 1 — Rate Benchmarker (`fairscope_rates`):** its own chat agent and a shared `get_rate_tiers` action with 2026 Junior/Mid/Senior tiers in USD and INR, hours per feature, buffers and the milestone split. Hourly tiers cite Upwork and Arc rate pages, and the INR default cites the RBI reference rate.
 - **Peer 2 — Clause Guard (`fairscope_clauses`):** its own chat agent and shared `get_clause_catalog` and `scan_contract` actions for risky clauses and redlines.
 - **Cross-team partner — ContractLens:** another team's independent contract auditor. Scope Desk asks it for a second opinion on clauses, after a consent card, and compares its findings with Fairscope's own.
+- **Cross-team partner — Counterparty Check:** another team's public-records desk. Scope Desk sends it only the client's business name, after a consent card; it lists the companies that hold the name, the visitor picks one, and it returns that company's filings with links. It gives no score or verdict, and Fairscope adds none.
 - **Reusable Open-Source Package:** `packages/fairscope-rules/` is a zero-dependency ES module engine (scope, clauses, counter-proposal, SOW integrity) plus a forkable JSON rule pack (`rule-packs/default-web-dev.json`).
 
 ## Prior Art & How We Differ
@@ -55,7 +58,7 @@ In short, the other tools help a freelancer argue about scope after the deal. Fa
 
 ## How We Built It
 - **3-Site Independent Cross-Origin Mesh:** Deployed each site (`sites/scope-desk`, `sites/rate-benchmarker`, `sites/clause-guard`) as its own self-contained static root on Vercel with CORS headers (`vercel.json` and `_headers`) for `*.json`, `*.hocon`, `.well-known/*`, and `bridge/*`.
-- **Official `cognizant-ai-labs/agentic-web` Runtime:** Bundled the unmodified browser runtime into all 3 sites, generated `*.network.json`, `agent-mcp.json`, `.well-known/*`, and `bridge/*` using `build_network.mjs`, and verified live cross-origin discoverability with `check_partner.mjs` (all 3 origins return **`OK`** / HTTP `200`).
+- **Official `cognizant-ai-labs/agentic-web` Runtime:** Bundled the unmodified browser runtime into all 3 sites, generated `*.network.json`, `agent-mcp.json`, `.well-known/*`, and `bridge/*` using `build_network.mjs`, and verified live cross-origin discoverability with `check_partner.mjs`. CI re-runs `check_partner.mjs` from Scope Desk's origin against both outside partners on every push, plays the no-key demo in Chrome against the live partners, and runs the official `check_site.mjs` page check on a local copy of Scope Desk.
 - **Deterministic Rules Engine:** Pure ES modules + JSON rule pack tested with Node's built-in test runner (`npm test` on Node 22+, run in CI on every push), including 23 realistic briefs and contracts written the way clients send them.
 - **Safety & Privacy by Design:** Zero backend database; visitor messages and brief data go only to the LLM provider configured in **AI model settings**. Closed `peer_policy` gates partner calls behind consent cards, and `lock_approved_scope` requires explicit confirmation before exporting.
 
@@ -100,7 +103,7 @@ In short, the other tools help a freelancer argue about scope after the deal. Fa
 ## Pre-Submit Checklist
 - [ ] Run visual smoke test on all 3 live URLs (in progress)
 - [ ] Redeploy all 3 Vercel sites from the latest `main`, then run `check_site.mjs` on each live URL (needs Google Chrome and `CONFORMANCE_OTARI_API_KEY`). Say that all three pass, in the video or on Devpost, only once those three runs pass.
-- [ ] Re-run `check_partner.mjs` against the two live peers and ContractLens, so the "all 3 origins return OK" line under How We Built It is still true on submission day.
+- [ ] Check that the latest CI run on `main` is green, including the `partners` job (ContractLens and Counterparty Check still accept Scope Desk's calls, and the no-key demo still plays against them).
 - [ ] Capture 3–4 screenshots:
   1. Risky Brief KPI cards + redline cards
   2. Clean Brief + Lock & Export SOW confirmation modal

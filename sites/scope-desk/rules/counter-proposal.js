@@ -233,10 +233,22 @@ function writeMessage(p) {
  * :param input: {scope, clauses, title} where scope is the analyzeScope result and clauses
  *   the scanContractClauses result (or null when there is no contract text).
  * :return: The decision, phases with quotes and milestones, revised budget, clarifications,
- *   clause changes and additions, a redline diff and the Markdown message.
+ *   clause changes and additions, a redline diff and the Markdown message; or
+ *   {ok: false, reason, briefFit} when the brief can't be priced.
  */
 export function buildCounterProposal({ scope, clauses, title } = {}) {
   if (!scope) throw new Error("scope is required");
+  // A brief Fairscope can't price (not web work, or not in English) gets no offer: a quote
+  // built on a made-up web estimate would mislead the client.
+  if (scope.briefFit && scope.briefFit.priced === false) {
+    return {
+      ok: false,
+      reason: scope.briefFit.reason,
+      briefFit: scope.briefFit,
+      title: title || "",
+      rulePackId: scope.rulePackId
+    };
+  }
   const scan = clauses || { findings: [], missingProtectionClauses: [] };
   const budgetUsd = scope.budgetUsd;
   const fullScope = { hours: scope.estimatedHours, feeUsd: scope.fairFeeUsd, feeInr: scope.fairFeeInr };

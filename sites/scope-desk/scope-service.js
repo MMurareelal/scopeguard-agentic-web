@@ -5,7 +5,7 @@
  * site's assistant can check a brief or a contract with Fairscope's rules.
  * Changes nothing, stores nothing, and keeps no copy of the text it is given.
  */
-import { analyzeScope, MAX_ANSWERS, USD_TO_INR_LIMITS } from "./rules/scope-rules.js";
+import { analyzeScope, MAX_ANSWERS } from "./rules/scope-rules.js";
 import { scanContractClauses } from "./rules/clause-rules.js";
 import { buildCounterProposal } from "./rules/counter-proposal.js";
 import { MAX_SOW_CHARS, verifySow } from "./rules/sow-integrity.js";
@@ -62,9 +62,11 @@ function checkText(value, label, max) {
 
 /**
  * The budget and exchange rate as the engine reads them: a budget only when it is a number
- * above 0, and a rate only inside USD_TO_INR_LIMITS. Anything else is left out, which means
- * "not given" (for the rate: the rule pack's default, which the rule pack hash covers).
- * Left out, not null, because action arguments can't carry null.
+ * above 0, and a rate only when it is a number. A rate outside USD_TO_INR_LIMITS is kept, so
+ * the result carries the engine's warning that it was set aside for the rule pack default.
+ * Anything else is left out, which means "not given" (for the rate: the rule pack's default,
+ * which the rule pack hash covers). Left out, not null, because action arguments can't carry
+ * null.
  */
 function moneyInputs(args) {
   const money = {};
@@ -73,8 +75,7 @@ function moneyInputs(args) {
     money.budgetUsd = budget;
   }
   const rate = Number(args.usdToInr);
-  if (args.usdToInr !== undefined && args.usdToInr !== null && args.usdToInr !== "" && Number.isFinite(rate)
-      && rate >= USD_TO_INR_LIMITS.min && rate <= USD_TO_INR_LIMITS.max) {
+  if (args.usdToInr !== undefined && args.usdToInr !== null && args.usdToInr !== "" && Number.isFinite(rate)) {
     money.usdToInr = rate;
   }
   return money;
@@ -199,14 +200,29 @@ NORMALIZE.compare_offers = (args) => {
   return { inputs: { ...scope.inputs, freelancerOffer: freelancer.offer, clientOffer: client.offer } };
 };
 
+/**
+ * The refusal for a brief Fairscope doesn't price (not web work, or not in English), so no
+ * action makes up a web estimate, an offer or a verdict for it.
+ *
+ * :param scope: The analyzeScope result.
+ * :return: {ok: false, reason, briefFit, source}, or null when the brief is priced.
+ */
+function notPriced(scope) {
+  if (!scope.briefFit || scope.briefFit.priced) return null;
+  return { ok: false, reason: scope.briefFit.reason, briefFit: scope.briefFit, source: PAGE_URL };
+}
+
 /** Each replayable action, run on normalized inputs. Pure. */
 const RUN = {
   estimate_scope(pack, inputs) {
     const scope = analyzeScope(inputs.brief, inputs, pack);
+    const refusal = notPriced(scope);
+    if (refusal) return refusal;
     const flags = scopeFindings(scope);
     return {
       ok: true,
       rulePackId: scope.rulePackId,
+      briefFit: scope.briefFit,
       experienceLevel: scope.experienceLevel,
       verdict: verdictFor(flags),
       flags,
@@ -260,6 +276,8 @@ const RUN = {
   draft_counter_proposal(pack, inputs) {
     const clauses = inputs.contractText ? scanContractClauses(inputs.contractText, pack) : null;
     const scope = analyzeScope(inputs.brief, inputs, pack);
+    const refusal = notPriced(scope);
+    if (refusal) return refusal;
     const flags = [...scopeFindings(scope), ...(clauses ? clauseFindings(clauses) : [])];
     return {
       ...buildCounterProposal({ scope, clauses, title: inputs.title }),
@@ -272,6 +290,8 @@ const RUN = {
 };
 
 RUN.evaluate_offer = (pack, inputs) => {
+  const refusal = notPriced(analyzeScope(inputs.brief, inputs, pack));
+  if (refusal) return refusal;
   const evaluation = evaluateOffer(pack, inputs);
   return {
     ok: true,
@@ -283,13 +303,17 @@ RUN.evaluate_offer = (pack, inputs) => {
   };
 };
 
-RUN.compare_offers = (pack, inputs) => ({
-  ok: true,
-  disclaimer: "Educational templates, not legal advice.",
-  ...compareOffers(pack, inputs),
-  resultSchema: RESULT_SCHEMA_URL,
-  source: PAGE_URL,
-});
+RUN.compare_offers = (pack, inputs) => {
+  const refusal = notPriced(analyzeScope(inputs.brief, inputs, pack));
+  if (refusal) return refusal;
+  return {
+    ok: true,
+    disclaimer: "Educational templates, not legal advice.",
+    ...compareOffers(pack, inputs),
+    resultSchema: RESULT_SCHEMA_URL,
+    source: PAGE_URL,
+  };
+};
 
 /**
  * Run a replayable action without a fingerprint. Pure, so tests and the page can call it.
@@ -330,7 +354,8 @@ export async function runWithFingerprint(action, pack, args = {}) {
  *
  * :param pack: The rule pack object.
  * :param args: brief (required), level (junior, mid or senior; default mid) and budgetUsd.
- * :return: The estimate, or {ok: false, reason} when the input is refused.
+ * :return: The estimate, or {ok: false, reason} when the input is refused or the brief
+ *   can't be priced (not web work, or not in English).
  */
 export function estimateScope(pack, args = {}) {
   return runAction("estimate_scope", pack, args).result;

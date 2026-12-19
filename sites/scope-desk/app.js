@@ -1,10 +1,11 @@
-import { analyzeScope, combineRisk, USD_TO_INR_LIMITS, questionCode } from "./rules/scope-rules.js";
+import { analyzeScope, combineRisk, exchangeRateWarning, USD_TO_INR_LIMITS, questionCode } from "./rules/scope-rules.js";
 import { scanContractClauses } from "./rules/clause-rules.js";
 import { clauseFindings, scopeFindings, verdictFor } from "./rules/result-codes.js";
 import { runAction } from "./scope-service.js";
 import { buildCounterProposal } from "./rules/counter-proposal.js";
 import { sealSow, verifySow } from "./rules/sow-integrity.js";
 import { buildSowMarkdown } from "./sow-document.js";
+import { consentLogEntry, describePartnerSharing } from "./rules/privacy-guard.js";
 
 const RULE_PACK_URL = "./rules/default-web-dev.json";
 
@@ -39,6 +40,9 @@ let pageAnswers = new Map();
 function answersList() {
   return [...pageAnswers].map(([code, choice]) => ({ code, choice }));
 }
+
+const consentLog = [];
+const CONSENT_LOG_LIMIT = 50;
 
 const el = (id) => document.getElementById(id);
 
@@ -87,6 +91,9 @@ const RATE_DESK_URL = "https://fairscope-rate-benchmarker.vercel.app/";
 function exchangeRateLabel(fx) {
   if (fx.source === "visitor") {
     return `₹${fx.usdToInr} per USD (your rate)`;
+  }
+  if (fx.rejectedRate !== undefined) {
+    return `₹${fx.usdToInr} per USD (rule pack default; your ${String(fx.rejectedRate).slice(0, 20)} was outside ${USD_TO_INR_LIMITS.min}–${USD_TO_INR_LIMITS.max})`;
   }
   const sources = rulePack?.provenance?.currency?.sources || [];
   const sourced = sources.length ? `${sources.length} source${sources.length > 1 ? "s" : ""}` : "source not recorded";
@@ -277,7 +284,7 @@ function renderAudit(audit) {
             <div class="finding-card__head"><strong>${escapeHtml(f.title)}</strong><span class="status-badge ${f.severity}">${f.severity}</span></div>
             <div>${escapeHtml(f.explanation)}</div>
             ${f.evidence ? `<div class="muted">Found in: “${escapeHtml(f.evidence)}”</div>` : ""}
-            <div class="finding-redline">Suggested redline: ${escapeHtml(f.redline)}</div>
+            <div class="finding-redline">Suggested redline: ${escapeHtml(f.redline)} <button type="button" class="btn btn-secondary copy-redline-btn" data-copy-text="${escapeHtml(f.redline)}" aria-label="Copy the suggested redline for ${escapeHtml(f.title)}">Copy</button></div>
           </div>`
       )
       .join("");
@@ -290,6 +297,124 @@ function renderAudit(audit) {
   el("milestones-list").innerHTML = audit.scope.recommendedMilestones
     .map((m) => `<li><strong>${escapeHtml(m.name)}</strong> — ${m.sharePct}% (${fmtUsd(m.amountUsd)} ${milestoneBasisLabel(audit)})</li>`)
     .join("");
+
+  renderBriefFit(audit.scope);
+  showRateWarning(audit.scope.exchangeRate.warning || "");
+  renderPrivacyPanel();
+}
+
+// What each partner receives, with this page's own data, for the privacy panel.
+function privacySharing() {
+  return describePartnerSharing({
+    contractText: el("contract-text")?.value || "",
+    clientName: el("demo-client")?.value || ""
+  });
+}
+
+function renderPrivacyPanel() {
+  const list = el("privacy-partner-list");
+  if (!list) return;
+  list.innerHTML = privacySharing()
+    .map(
+      (p) => `<li><strong>${escapeHtml(p.label)}</strong> <span class="muted">(run by ${escapeHtml(p.runBy)})</span>
+        <div>${escapeHtml(p.receives)}</div>
+        <div class="muted">From this page now: ${escapeHtml(p.preview)}</div></li>`
+    )
+    .join("");
+}
+
+function renderConsentLog() {
+  const list = el("consent-log-list");
+  if (!list) return;
+  if (consentLog.length === 0) {
+    list.innerHTML = `<li class="muted">No partner has been asked yet in this visit.</li>`;
+    return;
+  }
+  list.innerHTML = consentLog
+    .map((entry) => {
+      const where = entry.source === "demo" ? "scripted demo" : "assistant";
+      const request = entry.request ? `<div class="muted"><code>${escapeHtml(entry.request)}</code></div>` : "";
+      return `<li><strong>${escapeHtml(entry.decision)}</strong> · ${escapeHtml(entry.partner)} <span class="muted">(${escapeHtml(where)}, <time datetime="${escapeHtml(entry.timestamp)}">${escapeHtml(entry.timestamp.slice(11, 19))} UTC</time>)</span>${request}</li>`;
+    })
+    .join("");
+}
+
+/**
+ * Show what Fairscope couldn't read in the brief. A brief it can't price (not a web or
+ * app build, or not in English) shows no estimate at all, rather than a made-up web
+ * estimate; one it read only in part keeps its estimate with a note on what was missed.
+ *
+ * :param scope: The analyzeScope result.
+ */
+function renderBriefFit(scope) {
+  const fit = scope.briefFit;
+  let box = el("brief-fit-note");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "brief-fit-note";
+    box.tabIndex = -1;
+    el("budget-alert").before(box);
+  }
+  if (!fit || fit.status === "ok") {
+    box.className = "callout hidden";
+    box.replaceChildren();
+    return;
+  }
+  box.className = `callout ${fit.priced ? "tone-warn" : "tone-danger"}`;
+  const head = document.createElement("strong");
+  head.textContent = fit.priced ? "Part of this brief wasn't read." : "Not priced.";
+  box.replaceChildren(head, ` ${fit.priced ? fit.notes.join(" ") : fit.reason}`);
+  if (fit.priced) return;
+
+  for (const id of ["kpi-hours", "kpi-fee-usd", "kpi-fee-inr"]) {
+    el(id).replaceChildren("Not priced");
+  }
+  el("budget-alert").classList.add("hidden");
+  el("modules-count").textContent = "";
+  el("modules-list").innerHTML = `<li class="muted">${escapeHtml(fit.reason)}</li>`;
+  el("milestones-list").innerHTML = `<li class="muted">No milestones: this brief isn't priced.</li>`;
+  // Agents get {ok: false, reason} for this brief, with no verdict or questions, so show that.
+  const badge = el("verdict-badge");
+  badge.textContent = "NOT PRICED";
+  badge.className = "status-badge neutral";
+  el("verdict-summary").textContent = "An agent gets no estimate for this brief, only the reason above.";
+  el("verdict-codes").replaceChildren();
+  el("questions-count").textContent = "";
+  el("questions-list").innerHTML = `<li class="muted">No questions: this brief isn't priced.</li>`;
+}
+
+/**
+ * Show, or clear, a warning under the USD to INR field when its rate can't be used.
+ *
+ * :param warning: The warning text, or "" to restore the field's usual hint.
+ */
+function showRateWarning(warning) {
+  const input = el("usd-to-inr");
+  const hint = el("usd-to-inr-hint");
+  if (!("defaultText" in hint.dataset)) hint.dataset.defaultText = hint.textContent;
+  hint.textContent = warning || hint.dataset.defaultText;
+  hint.classList.toggle("field__hint--warning", Boolean(warning));
+  if (warning) input.setAttribute("aria-invalid", "true");
+  else input.removeAttribute("aria-invalid");
+}
+
+/**
+ * The warning for the rate now in the field, checked as the visitor types, before any
+ * audit runs. The field's own min and max say the same, but a browser only shows that on
+ * submit, and this page has no form to submit.
+ *
+ * :return: The warning text, or "".
+ */
+function liveRateWarning() {
+  const input = el("usd-to-inr");
+  if (input.validity.badInput) {
+    return `That isn't a number, so the rule pack default of ₹${rulePack?.currency?.usdToInr} per USD is used instead.`;
+  }
+  if (input.value === "") return "";
+  const n = Number(input.value);
+  return Number.isFinite(n) && n >= USD_TO_INR_LIMITS.min && n <= USD_TO_INR_LIMITS.max
+    ? ""
+    : exchangeRateWarning(input.value, rulePack?.currency?.usdToInr);
 }
 
 const DECISION_LABELS = {
@@ -358,8 +483,23 @@ function renderCounterProposal(p) {
 export function draftCounterProposal() {
   const audit = runAuditFromInputs();
   lastProposal = buildCounterProposal({ scope: audit.scope, clauses: audit.clauses, title: audit.title });
+  if (lastProposal.ok === false) {
+    renderNoProposal(lastProposal.reason);
+    return lastProposal;
+  }
   renderCounterProposal(lastProposal);
   return lastProposal;
+}
+
+/** Clear the counter-proposal and say why none was drafted. */
+function renderNoProposal(reason) {
+  const badge = el("counter-badge");
+  badge.textContent = "NOT DRAFTED";
+  badge.className = "status-badge neutral";
+  el("counter-output").classList.add("hidden");
+  el("copy-counter").disabled = true;
+  el("download-counter").disabled = true;
+  el("counter-status").textContent = `No counter-proposal: ${reason}`;
 }
 
 function counterMarkdown() {
@@ -534,7 +674,8 @@ window.FairscopeApp = {
       peerUrls: {
         rateBenchmarker: el("peer-rates-link").href,
         clauseGuard: el("peer-clauses-link").href,
-        contractLens: el("partner-contractlens-link").href
+        contractLens: el("partner-contractlens-link").href,
+        counterpartyCheck: el("partner-counterparty-link").href
       },
       lastAudit
     };
@@ -563,6 +704,9 @@ window.FairscopeApp = {
     // seal a project the visitor (or the assistant, after set_project_brief) has changed.
     const audit = runAuditFromInputs();
     const proposal = buildCounterProposal({ scope: audit.scope, clauses: audit.clauses, title: audit.title });
+    if (proposal.ok === false) {
+      return { exported: false, reason: `Nothing to lock: ${proposal.reason}` };
+    }
     const body = buildSowMarkdown({
       audit,
       proposal,
@@ -591,6 +735,30 @@ window.FairscopeApp = {
   },
   verifySow(sowText, expectedCode) {
     return verifySow(sowText, expectedCode);
+  },
+  /**
+   * What each partner receives, from this page's data now, and this visit's consent log.
+   * Nothing here is sent anywhere.
+   */
+  getPrivacyReceipt() {
+    return {
+      partners: privacySharing(),
+      consentLog: consentLog.map((entry) => ({ ...entry }))
+    };
+  },
+  /**
+   * Log a partner consent decision. The request is cut to the 140 characters the card
+   * shows, and contact details and the project title are removed before it is kept.
+   *
+   * :param info: {source, peerOrigin, peerLabel, decision, requestText}.
+   * :return: The entry.
+   */
+  recordConsentDecision(info) {
+    const entry = consentLogEntry(info, [el("project-title")?.value || ""]);
+    consentLog.unshift(entry);
+    consentLog.length = Math.min(consentLog.length, CONSENT_LOG_LIMIT);
+    renderConsentLog();
+    return { ...entry };
   }
 };
 
@@ -602,6 +770,7 @@ async function init() {
   el("usd-to-inr").placeholder = `Default ${fxDefault}${fxAsOf ? ` (set ${fxAsOf})` : ""}`;
   el("usd-to-inr").min = String(USD_TO_INR_LIMITS.min);
   el("usd-to-inr").max = String(USD_TO_INR_LIMITS.max);
+  el("usd-to-inr").addEventListener("input", () => showRateWarning(liveRateWarning()));
 
   el("questions-list").addEventListener("change", (event) => {
     const code = event.target?.dataset?.code;
@@ -647,7 +816,13 @@ async function init() {
   const dialog = el("confirm-lock-dialog");
   el("lock-scope-btn").addEventListener("click", () => {
     const audit = runAuditFromInputs();
-    const offer = buildCounterProposal({ scope: audit.scope, clauses: audit.clauses, title: audit.title }).phases[0];
+    const proposal = buildCounterProposal({ scope: audit.scope, clauses: audit.clauses, title: audit.title });
+    if (proposal.ok === false) {
+      // Nothing was priced, so there is no scope to seal.
+      el("brief-fit-note")?.focus();
+      return;
+    }
+    const offer = proposal.phases[0];
     el("confirm-lock-summary").textContent =
       `Lock "${audit.title}" — ${offer.name}: ${offer.hours.min}–${offer.hours.max} hrs at ${fmtUsd(offer.quoteUsd)} — and download fairscope-sow.md?`;
     // A dialog keeps its last returnValue when it is dismissed with Esc, so clear it:
@@ -681,6 +856,35 @@ async function init() {
     }
   });
   el("verify-btn").addEventListener("click", runVerify);
+
+  // Copy a suggested redline. One listener for every finding card, since the cards are
+  // redrawn on each audit.
+  document.addEventListener("click", async (event) => {
+    const btn = event.target instanceof Element ? event.target.closest(".copy-redline-btn[data-copy-text]") : null;
+    if (!btn) return;
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(btn.dataset.copyText || "");
+      copied = true;
+    } catch {
+      copied = false;
+    }
+    btn.textContent = copied ? "Copied" : "Copy failed";
+    clearTimeout(Number(btn.dataset.resetTimer || 0));
+    btn.dataset.resetTimer = String(
+      setTimeout(() => {
+        btn.textContent = "Copy";
+      }, 1500)
+    );
+  });
+
+  // The privacy panel previews this page's own data, so keep it current as it changes.
+  for (const id of ["contract-text", "demo-client"]) {
+    el(id)?.addEventListener("input", renderPrivacyPanel);
+  }
+  renderPrivacyPanel();
+  renderConsentLog();
+
 
   // Load the risky preset on first visit so judges see live results immediately
   window.FairscopeApp.setProjectBrief(PRESETS.risky);
