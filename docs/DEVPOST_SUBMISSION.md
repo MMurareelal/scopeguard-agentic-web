@@ -51,7 +51,7 @@ On the **Open Agentic Web**, pricing benchmarks, contract redlines, and project 
 - Optional PDF export alongside Markdown SOW downloads.
 
 ## Built With
-`JavaScript (ES Modules)` · `HTML5` · `CSS3` · `Node.js 24` · `Open Agentic Web Runtime (cognizant-ai-labs/agentic-web)` · `Mozilla Otari / BYOK OpenAI-Compatible APIs` · `Vercel`
+`JavaScript (ES Modules)` · `HTML5` · `CSS3` · `Node.js 22` · `Open Agentic Web Runtime (cognizant-ai-labs/agentic-web)` · `Mozilla Otari / BYOK OpenAI-Compatible APIs` · `Vercel`
 
 ---
 
@@ -77,6 +77,7 @@ On the **Open Agentic Web**, pricing benchmarks, contract redlines, and project 
 
 ## Pre-Submit Checklist
 - [ ] Run visual smoke test on all 3 live URLs (in progress)
+- [ ] Redeploy all 3 Vercel sites from the latest `main`, then run `check_site.mjs` on each live URL (needs Google Chrome and `CONFORMANCE_OTARI_API_KEY`). The video line "All three sites pass the official `check_site.mjs` conformance check" holds only once those three runs pass.
 - [ ] Capture 2–3 screenshots:
   1. Risky Brief KPI cards + redline cards
   2. Clean Brief + Lock & Export SOW confirmation modal

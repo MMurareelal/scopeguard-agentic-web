@@ -17,7 +17,7 @@ It helps solo developers, freelancers, and clients catch **scope creep, under-pr
 - `sites/scope-desk/` — Main site (`scopeguard_desk`): interactive brief/contract workspace, `website_*` actions (`site-actions.js`), confirmation-gated irreversible SOW export, and peer links.
 - `sites/rate-benchmarker/` — Peer 1 (`scopeguard_rates`): closed leaf benchmark desk publishing 2026 USD/INR rate tiers and module hour ranges.
 - `sites/clause-guard/` — Peer 2 (`scopeguard_clauses`): closed leaf contract-risk desk with plain-English redlines.
-- `tests/rules.test.mjs` — Automated Node.js 22+ tests (`npm test`).
+- `tests/` — Automated Node.js 22+ tests for the rules engine, site actions, counter-proposal, benchmarks and SOW integrity (`npm test`).
 - `docs/DEVPOST_SUBMISSION.md` — Draft Devpost write-up and sub-2-minute video narration script.
 - `vercel.json` & `_headers` — Pre-configured `Access-Control-Allow-Origin: *` headers for public agent files.
 

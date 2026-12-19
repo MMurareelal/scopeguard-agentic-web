@@ -6,6 +6,16 @@ Reviewed commit: `770ca71`
 This file lists the issues found when the repo and the live sites were checked against the
 official `cognizant-ai-labs/agentic-web` tooling (the same conformance script the judges run).
 
+## Status at commit `ef7ea8b` (re-checked 2026-12-19)
+
+| Issue | Status |
+|---|---|
+| 1. Peer sites fail the page check | Fixed in code (`ec65a56`): both peers mount the chat widget and list read actions (`get_rate_tiers`; `get_clause_catalog`, `scan_contract`). File checks pass on all 3 sites, `N10 network.grounded` included. The page check (`P1 page.runs`) needs Google Chrome and was not re-run in the review environment, so re-run `check_site.mjs` locally and on the live URLs after the next deploy. |
+| 2. README step 5 | Fixed: step 5 now says the manifest already points at the live Vercel peers and tells forks what to change. |
+| 3. `partner_rules` / `cruse_rules` | Fixed: both blocks match `templates/network.hocon` exactly (only `website_get_workspace_state` substituted); `build_network.mjs --check` gives no warning on any site. |
+| 4. Devpost items | Still open: smoke test, screenshots and the self-narrated video. The checklist now has a step to re-run the live conformance check before recording the line that all three sites pass. |
+| 5. Node version | Fixed: every doc says Node 22+, matching `package.json` and CI. |
+
 ## Summary
 
 | Area | Result |
