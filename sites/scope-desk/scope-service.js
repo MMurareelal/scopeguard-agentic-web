@@ -11,6 +11,7 @@ import { buildCounterProposal } from "./rules/counter-proposal.js";
 import { MAX_SOW_CHARS, verifySow } from "./rules/sow-integrity.js";
 import { clauseFindings, scopeFindings, verdictFor } from "./rules/result-codes.js";
 import { compareFingerprints, fingerprintResult, hashResult } from "./rules/fingerprint.js";
+import { compareOffers, evaluateOffer } from "./rules/referee.js";
 
 export const RULE_PACK_URL = new URL("./rules/default-web-dev.json", import.meta.url).href;
 export const RESULT_SCHEMA_URL = new URL("./rules/result-v1.schema.json", import.meta.url).href;
@@ -24,7 +25,7 @@ export const MAX_TITLE_CHARS = 120;
 const LEVELS = ["junior", "mid", "senior"];
 
 /** The actions whose results carry a fingerprint and can be replayed. */
-export const REPLAYABLE_ACTIONS = Object.freeze(["estimate_scope", "scan_contract", "draft_counter_proposal"]);
+export const REPLAYABLE_ACTIONS = Object.freeze(["estimate_scope", "scan_contract", "draft_counter_proposal", "evaluate_offer", "compare_offers"]);
 
 /**
  * Fetch the published rule pack.
@@ -160,6 +161,44 @@ const NORMALIZE = {
   },
 };
 
+/**
+ * One side's offer: a price above 0, and the offered terms when given.
+ *
+ * :param offer: {budgetUsd, contractText}.
+ * :param label: How to name it in a reason, such as "the client's offer".
+ * :return: {offer} or {reason}.
+ */
+function offerInputs(offer, label) {
+  if (!offer || typeof offer !== "object") return { reason: `Give ${label} as {budgetUsd, contractText}.` };
+  const { budgetUsd } = moneyInputs(offer);
+  if (budgetUsd === undefined) return { reason: `Give ${label}'s price as budgetUsd, a number above 0.` };
+  const normalized = { budgetUsd };
+  if (offer.contractText !== undefined && String(offer.contractText).trim()) {
+    const contract = checkText(offer.contractText, `terms in ${label}`, MAX_CONTRACT_CHARS);
+    if (contract.reason) return { reason: contract.reason };
+    normalized.contractText = contract.text;
+  }
+  return { offer: normalized };
+}
+
+NORMALIZE.evaluate_offer = (args) => {
+  const scope = NORMALIZE.estimate_scope(args);
+  if (scope.reason) return scope;
+  const offer = offerInputs(args, "the offer");
+  if (offer.reason) return offer;
+  return { inputs: { ...scope.inputs, ...offer.offer } };
+};
+
+NORMALIZE.compare_offers = (args) => {
+  const scope = NORMALIZE.estimate_scope({ ...args, budgetUsd: undefined });
+  if (scope.reason) return scope;
+  const freelancer = offerInputs(args.freelancerOffer, "the freelancer's offer");
+  if (freelancer.reason) return freelancer;
+  const client = offerInputs(args.clientOffer, "the client's offer");
+  if (client.reason) return client;
+  return { inputs: { ...scope.inputs, freelancerOffer: freelancer.offer, clientOffer: client.offer } };
+};
+
 /** Each replayable action, run on normalized inputs. Pure. */
 const RUN = {
   estimate_scope(pack, inputs) {
@@ -231,6 +270,26 @@ const RUN = {
     };
   },
 };
+
+RUN.evaluate_offer = (pack, inputs) => {
+  const evaluation = evaluateOffer(pack, inputs);
+  return {
+    ok: true,
+    disclaimer: "Educational templates, not legal advice.",
+    ...evaluation,
+    verdict: verdictFor(evaluation.flags),
+    resultSchema: RESULT_SCHEMA_URL,
+    source: PAGE_URL,
+  };
+};
+
+RUN.compare_offers = (pack, inputs) => ({
+  ok: true,
+  disclaimer: "Educational templates, not legal advice.",
+  ...compareOffers(pack, inputs),
+  resultSchema: RESULT_SCHEMA_URL,
+  source: PAGE_URL,
+});
 
 /**
  * Run a replayable action without a fingerprint. Pure, so tests and the page can call it.
@@ -359,6 +418,16 @@ const REPLAY_MESSAGES = {
   engine_differs: "The engine has a new version since this result was made, so it can't be reproduced here.",
 };
 
+const OFFER_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    budgetUsd: { type: "number", minimum: 0, description: "The price this side offers, in USD." },
+    contractText: { type: "string", maxLength: MAX_CONTRACT_CHARS, description: "The terms this side offers, if any." },
+  },
+  required: ["budgetUsd"],
+};
+
 /**
  * The read actions both the page and the bridge register. The bridge adds its own
  * availability and callerOrigins.
@@ -430,6 +499,46 @@ export function serviceActions({ fromPage } = {}) {
       },
     },
     {
+      name: "evaluate_offer",
+      description:
+        "Referees one offer for a brief, neutrally: a 0-100 fairness score from its price against the fair range (60%) and its terms (40%), which side it favors, every flag with who it harms (freelancer or client), and the smallest counter-offer that makes it fair. Both sides' risks count: lowball or overpriced, and clauses unfair to either side. Deterministic, changes nothing and keeps no copy. Leave out names, emails and other personal details.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          brief: { type: "string", description: "What the client wants built, in plain words.", maxLength: MAX_BRIEF_CHARS },
+          budgetUsd: { type: "number", minimum: 0, description: "The offered price in USD." },
+          contractText: { type: "string", description: "The offered terms, if any.", maxLength: MAX_CONTRACT_CHARS },
+          level: { type: "string", enum: LEVELS, description: "The freelancer's experience tier. Default mid." },
+          usdToInr: { type: "number", minimum: 1, maximum: 1000, description: "The USD to INR rate. Default: the rule pack's." },
+          answers: ANSWERS_SCHEMA,
+        },
+        required: ["brief", "budgetUsd"],
+      },
+      execute: async (args) => runWithFingerprint("evaluate_offer", await loadRulePack(), args || {}),
+    },
+    {
+      name: "compare_offers",
+      description:
+        "Referees two sides of one deal: the freelancer's offer and the client's offer for the same brief. Scores both by the same rules, says which is closer to fair, and proposes one settlement both can see: a price between the two kept inside the fair range, plus every clause change either needs. agreement is agreed, within_reach or apart. Call again with the new offers until it says agreed. Deterministic, changes nothing and keeps no copy. Leave out names, emails and other personal details.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          brief: { type: "string", description: "What the client wants built, in plain words.", maxLength: MAX_BRIEF_CHARS },
+          freelancerOffer: OFFER_SCHEMA,
+          clientOffer: OFFER_SCHEMA,
+          level: { type: "string", enum: LEVELS, description: "The freelancer's experience tier. Default mid." },
+          usdToInr: { type: "number", minimum: 1, maximum: 1000, description: "The USD to INR rate. Default: the rule pack's." },
+          answers: ANSWERS_SCHEMA,
+        },
+        required: ["brief", "freelancerOffer", "clientOffer"],
+      },
+      execute: async (args) => runWithFingerprint("compare_offers", await loadRulePack(), args || {}),
+    },
+    {
       name: "verify_sow",
       description:
         "Checks a sealed Fairscope Statement of Work: recomputes the SHA-256 of the text above its Integrity Receipt and compares it with the receipt and, if given, the short code the visitor kept. Reports intact, edited, code_mismatch or no_receipt. Changes nothing and keeps no copy. A checksum, not a digital signature.",
@@ -448,7 +557,7 @@ export function serviceActions({ fromPage } = {}) {
     {
       name: "replay_result",
       description:
-        "Checks a result from estimate_scope, scan_contract or draft_counter_proposal: runs its replayInputs again under this site's engine and rule pack and compares fingerprints. Reports reproduced, result_differs, inputs_differ, rule_pack_differs or engine_differs, and returns the freshly computed result: compare it with the one you were shown. Changes nothing and keeps no copy. A content hash anyone can recompute, not a signature.",
+        "Checks a result from estimate_scope, scan_contract, draft_counter_proposal, evaluate_offer or compare_offers: runs its replayInputs again under this site's engine and rule pack and compares fingerprints. Reports reproduced, result_differs, inputs_differ, rule_pack_differs or engine_differs, and returns the freshly computed result: compare it with the one you were shown. Changes nothing and keeps no copy. A content hash anyone can recompute, not a signature.",
       effect: "read",
       inputSchema: {
         type: "object",
@@ -481,6 +590,8 @@ export function serviceActions({ fromPage } = {}) {
               contractText: { type: "string", maxLength: MAX_CONTRACT_CHARS },
               title: { type: "string", maxLength: MAX_TITLE_CHARS },
               answers: ANSWERS_SCHEMA,
+              freelancerOffer: OFFER_SCHEMA,
+              clientOffer: OFFER_SCHEMA,
             },
           },
         },

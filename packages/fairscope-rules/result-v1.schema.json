@@ -2,12 +2,14 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fairscope-scope-desk.vercel.app/rules/result-v1.schema.json",
   "title": "Fairscope action result, version 1",
-  "description": "What Fairscope's shared actions return: estimate_scope, scan_contract, draft_counter_proposal and replay_result. Every successful estimate, scan and counter-proposal carries flags with stable reason codes, one verdict, a fingerprint and the normalized inputs to replay it. Fields not listed here may appear; agents should ignore them.",
+  "description": "What Fairscope's shared actions return: estimate_scope, scan_contract, draft_counter_proposal, evaluate_offer, compare_offers and replay_result. Every successful estimate, scan and counter-proposal carries flags with stable reason codes, one verdict, a fingerprint and the normalized inputs to replay it. Fields not listed here may appear; agents should ignore them.",
   "anyOf": [
     { "$ref": "#/$defs/refusal" },
     { "$ref": "#/$defs/estimateResult" },
     { "$ref": "#/$defs/scanResult" },
     { "$ref": "#/$defs/counterProposalResult" },
+    { "$ref": "#/$defs/evaluateResult" },
+    { "$ref": "#/$defs/compareResult" },
     { "$ref": "#/$defs/replayResult" }
   ],
   "$defs": {
@@ -56,7 +58,8 @@
       "properties": {
         "code": { "$ref": "#/$defs/code" },
         "severity": { "enum": ["critical", "warning", "info"] },
-        "source": { "enum": ["budget", "scope", "clause", "missing_protection"] },
+        "source": { "enum": ["budget", "scope", "clause", "client_clause", "missing_protection"] },
+        "harms": { "enum": ["freelancer", "client", null], "description": "In evaluate_offer and compare_offers only: the side this flag puts at a disadvantage." },
         "ruleId": { "type": ["string", "null"], "description": "The rule pack ID the code came from, or null for budget findings." },
         "message": { "type": "string", "description": "What to do about it, in plain English." },
         "evidence": { "type": "string", "description": "The input text that triggered it, or an empty string." }
@@ -149,6 +152,93 @@
           }
         }
       ]
+    },
+    "fairness": {
+      "type": "object",
+      "required": ["score", "priceScore", "termsScore", "status", "favors", "harm"],
+      "properties": {
+        "score": { "type": "number", "minimum": 0, "maximum": 100, "description": "60% price score and 40% terms score." },
+        "priceScore": { "type": "number", "minimum": 0, "maximum": 100, "description": "100 inside the fair range, falling to 0 at half the minimum or 1.5 times the maximum." },
+        "termsScore": { "type": "number", "minimum": 0, "maximum": 100, "description": "100 minus 15 per critical clause flag, 8 per warning and 5 per missing protection. The brief's own scope flags are listed but don't count: they come with the brief, not the offer." },
+        "status": { "enum": ["fair", "needs_changes", "unfair"] },
+        "favors": { "enum": ["freelancer", "client", "balanced"], "description": "The side the offer leans toward: the other side gives up more." },
+        "harm": { "type": "object", "required": ["freelancer", "client"] }
+      }
+    },
+    "offerChanges": {
+      "type": "object",
+      "required": ["priceUsd", "milestones", "clauseChanges", "addClauses"],
+      "properties": {
+        "priceUsd": { "type": "number", "minimum": 0 },
+        "milestones": { "type": "array", "items": { "type": "object", "required": ["name", "sharePct", "amountUsd"] } },
+        "clauseChanges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["code", "harms", "find", "replaceWith"],
+            "properties": {
+              "code": { "$ref": "#/$defs/code" },
+              "harms": { "enum": ["freelancer", "client"] },
+              "find": { "type": "string", "description": "The sentence to replace." },
+              "replaceWith": { "type": "string" }
+            }
+          }
+        },
+        "addClauses": { "type": "array", "items": { "type": "object", "required": ["code", "clause"] } }
+      }
+    },
+    "evaluateResult": {
+      "allOf": [
+        { "$ref": "#/$defs/typedFields" },
+        {
+          "type": "object",
+          "required": ["rulePackId", "offer", "fairFeeUsd", "fairness", "counterOffer", "missingInfo"],
+          "properties": {
+            "fairness": { "$ref": "#/$defs/fairness" },
+            "counterOffer": { "$ref": "#/$defs/offerChanges" },
+            "missingInfo": { "type": "array", "items": { "$ref": "#/$defs/question" } }
+          }
+        }
+      ]
+    },
+    "side": {
+      "type": "object",
+      "required": ["budgetUsd", "fairness", "flags", "counterOffer"],
+      "properties": {
+        "budgetUsd": { "type": "number" },
+        "fairness": { "$ref": "#/$defs/fairness" },
+        "flags": { "type": "array", "items": { "$ref": "#/$defs/flag" } },
+        "counterOffer": { "$ref": "#/$defs/offerChanges" }
+      }
+    },
+    "compareResult": {
+      "type": "object",
+      "required": ["ok", "rulePackId", "fairFeeUsd", "freelancer", "client", "closerToFair", "priceGapUsd", "agreement", "settlement", "resultSchema", "source"],
+      "properties": {
+        "ok": { "const": true },
+        "freelancer": { "$ref": "#/$defs/side" },
+        "client": { "$ref": "#/$defs/side" },
+        "closerToFair": { "enum": ["freelancer", "client", "tie"] },
+        "priceGapUsd": { "type": "number", "minimum": 0 },
+        "agreement": { "enum": ["agreed", "within_reach", "apart"], "description": "agreed: both offers are fair and within one $50 quote step. within_reach: both prices are inside the fair range. apart: otherwise." },
+        "settlement": {
+          "allOf": [
+            { "$ref": "#/$defs/offerChanges" },
+            {
+              "type": "object",
+              "required": ["freelancerMovesUsd", "clientMovesUsd"],
+              "properties": {
+                "freelancerMovesUsd": { "type": "number", "description": "How far the freelancer's price moves to reach the settlement (negative: down)." },
+                "clientMovesUsd": { "type": "number", "description": "How far the client's price moves to reach the settlement (positive: up)." }
+              }
+            }
+          ]
+        },
+        "fingerprint": { "$ref": "#/$defs/fingerprint" },
+        "replayInputs": { "type": "object" },
+        "resultSchema": { "type": "string" },
+        "source": { "type": "string" }
+      }
     },
     "replayResult": {
       "type": "object",

@@ -173,6 +173,7 @@ test("every site copy of the engine and rule pack matches packages/fairscope-rul
     ["result-codes.js", "sites/scope-desk/rules/result-codes.js"],
     ["fingerprint.js", "sites/scope-desk/rules/fingerprint.js"],
     ["result-v1.schema.json", "sites/scope-desk/rules/result-v1.schema.json"],
+    ["referee.js", "sites/scope-desk/rules/referee.js"],
     ["result-codes.js", "sites/clause-guard/rules/result-codes.js"],
     ["rule-packs/default-web-dev.json", "sites/scope-desk/rules/default-web-dev.json"],
     ["rule-packs/default-web-dev.json", "sites/rate-benchmarker/rules/default-web-dev.json"],

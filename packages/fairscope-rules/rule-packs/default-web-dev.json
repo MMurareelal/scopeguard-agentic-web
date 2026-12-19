@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
   "id": "web-dev-freelance-2026",
   "name": "Web & Full-Stack Freelance Benchmark Pack (2026)",
   "description": "Deterministic baseline hours, scope-creep risk multipliers, and USD/INR conversion benchmarks for solo web and full-stack projects. Fork and swap this JSON file to support design, video, mobile, or agency workflows.",
@@ -153,6 +153,48 @@
       "patterns": ["free support indefinitely", "lifetime warranty", "ongoing maintenance at no cost", "free updates forever"],
       "explanation": "Turns a fixed-price build into unpaid lifetime maintenance.",
       "redline": "Includes a 30-day bug-fix warranty strictly for defects in agreed scope; ongoing maintenance, OS/API upgrades, and new features require a separate retainer."
+    }
+  ],
+  "clientClauseRules": [
+    {
+      "id": "full_upfront_payment",
+      "title": "Full Payment Before Work Starts",
+      "severity": "high",
+      "patterns": ["100% upfront", "100 % upfront", "full payment upfront", "paid in full before (any )?work", "entire fee (is due )?upfront", "100% in advance"],
+      "explanation": "The client carries all the risk: if the work is late or never delivered, they have already paid for all of it.",
+      "redline": "40% deposit to start, 30% at the working staging demo, and 30% on final delivery."
+    },
+    {
+      "id": "contractor_keeps_ip",
+      "title": "Contractor Keeps Ownership After Payment",
+      "severity": "high",
+      "patterns": ["contractor retains (all )?(ownership|intellectual property|ip|rights)", "remains? the (sole )?property of (the )?contractor", "client receives a licen[cs]e only"],
+      "explanation": "The client pays for the work but never owns it, so they can't move it to another developer.",
+      "redline": "Client owns the deliverables once they are paid in full. Contractor keeps pre-existing tools and libraries and grants Client a perpetual license to use them in the deliverables."
+    },
+    {
+      "id": "no_refund_ever",
+      "title": "No Refund Under Any Circumstances",
+      "severity": "medium",
+      "patterns": ["non-refundable under any circumstances", "no refunds? under any circumstances", "no refunds? (will|shall) be (given|issued|made)"],
+      "explanation": "Even if the contractor stops work or misses the deadline badly, the client gets nothing back.",
+      "redline": "Prepaid amounts for work not yet delivered are refunded if Contractor ends the contract or misses the agreed delivery date by more than 30 days."
+    },
+    {
+      "id": "contractor_walkaway",
+      "title": "Contractor Can Walk Away at Any Time",
+      "severity": "medium",
+      "patterns": ["contractor may terminate (this agreement )?at any time", "contractor (may|can) stop work at any time", "contractor may cancel at any time"],
+      "explanation": "The client can be left with half-built work and no handover.",
+      "redline": "Either party may end this agreement with 14 days' written notice. On ending, Contractor hands over all work paid for to date."
+    },
+    {
+      "id": "open_ended_rate_changes",
+      "title": "Price Can Change at Any Time",
+      "severity": "medium",
+      "patterns": ["rates? may (change|increase) at any time", "contractor may (change|increase|raise) (the )?(fee|fees|rates?|price) at any time", "prices? (are|is) subject to change without notice"],
+      "explanation": "A fixed-price quote stops being fixed: the client can't budget for it.",
+      "redline": "The quoted fee is fixed for the scope in this SOW. Any change in price needs a written change order agreed by both parties."
     }
   ]
 }

@@ -34,6 +34,10 @@ const CLEAN_BRIEF =
 const CLEAN_CONTRACT =
   "40% upfront deposit, 30% staging demo, 30% on delivery. Includes two revision rounds per milestone; out-of-scope requests require a written change order. Payment Net 14 with 1.5% monthly late fee. IP transfers strictly upon full receipt of payment.";
 
+// Terms a freelancer might push that are unfair to the client.
+const GREEDY_TERMS =
+  "100% upfront before any work starts. Contractor retains all intellectual property; Client receives a license only. Rates may change at any time.";
+
 // --- A small JSON Schema check: the keywords result-v1.schema.json uses --------------------
 
 function resolve(ref) {
@@ -207,6 +211,8 @@ test("replay_result reproduces an untouched result for every replayable action",
     estimate_scope: { brief: RISKY_BRIEF, budgetUsd: 800, usdToInr: 90 },
     scan_contract: { contractText: RISKY_CONTRACT },
     draft_counter_proposal: { brief: RISKY_BRIEF, budgetUsd: 800, contractText: RISKY_CONTRACT, title: "Quick Store" },
+    evaluate_offer: { brief: CLEAN_BRIEF, budgetUsd: 12000, contractText: GREEDY_TERMS },
+    compare_offers: { brief: CLEAN_BRIEF, freelancerOffer: { budgetUsd: 9000, contractText: CLEAN_CONTRACT }, clientOffer: { budgetUsd: 3000 } },
   };
   for (const action of REPLAYABLE_ACTIONS) {
     // A round trip through JSON, as a partner site would send it back.
@@ -393,4 +399,17 @@ test("answers that can't be read are refused", async () => {
     const result = await runWithFingerprint("estimate_scope", pack, { brief: CLEAN_BRIEF, answers });
     assert.equal(result.ok, false, JSON.stringify(answers).slice(0, 40));
   }
+});
+
+test("evaluate_offer and compare_offers results match result-v1.schema.json", async () => {
+  const evaluation = await runWithFingerprint("evaluate_offer", pack, { brief: CLEAN_BRIEF, budgetUsd: 12000, contractText: GREEDY_TERMS });
+  assertMatches(evaluation, "evaluateResult");
+  assert.equal(evaluation.verdict.recommendation, "decline");
+  assert.equal(evaluation.verdict.reasonCodes[0], "BUDGET_OVERPRICED");
+  const comparison = await runWithFingerprint("compare_offers", pack, {
+    brief: CLEAN_BRIEF,
+    freelancerOffer: { budgetUsd: 9000, contractText: CLEAN_CONTRACT },
+    clientOffer: { budgetUsd: 3000, contractText: RISKY_CONTRACT },
+  });
+  assertMatches(comparison, "compareResult");
 });

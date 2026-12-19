@@ -13,7 +13,7 @@ It helps solo developers, freelancers, and clients catch **scope creep, under-pr
 
 ## Repository Layout
 
-- `packages/fairscope-rules/` — Zero-dependency, reusable ES module engine (`scope-rules.js`, `clause-rules.js`, `result-codes.js`, `fingerprint.js`) + forkable JSON rule pack (`rule-packs/default-web-dev.json`) + the result schema (`result-v1.schema.json`).
+- `packages/fairscope-rules/` — Zero-dependency, reusable ES module engine (`scope-rules.js`, `clause-rules.js`, `result-codes.js`, `fingerprint.js`, `referee.js`) + forkable JSON rule pack (`rule-packs/default-web-dev.json`) + the result schema (`result-v1.schema.json`).
 - `packages/fairscope-design/` — Shared design system (`fairscope.css`, `assistant.css`, `styleguide.html`); each site serves identical copies. See its README.
 - `sites/scope-desk/` — Main site (`fairscope_desk`): interactive brief/contract workspace, `website_*` actions (`site-actions.js`), confirmation-gated irreversible SOW export, and peer links.
 - `sites/rate-benchmarker/` — Peer 1 (`fairscope_rates`): closed leaf benchmark desk publishing 2026 USD/INR rate tiers and module hour ranges.
@@ -75,7 +75,7 @@ Each site shares read-only actions through its action bridge with every agent si
 
 | Site | Network URL | Shared reads |
 |---|---|---|
-| Scope Desk | `https://fairscope-scope-desk.vercel.app/fairscope_desk` | `estimate_scope` (brief, level, budgetUsd, answers), `scan_contract` (contractText), `draft_counter_proposal` (brief, level, budgetUsd, contractText, title, answers), `verify_sow` (sowText, expectedCode), `replay_result` (action, fingerprint, inputs) |
+| Scope Desk | `https://fairscope-scope-desk.vercel.app/fairscope_desk` | `estimate_scope` (brief, level, budgetUsd, answers), `scan_contract` (contractText), `draft_counter_proposal` (brief, level, budgetUsd, contractText, title, answers), `evaluate_offer` (brief, budgetUsd, contractText, level, answers), `compare_offers` (brief, freelancerOffer, clientOffer, level, answers), `verify_sow` (sowText, expectedCode), `replay_result` (action, fingerprint, inputs) |
 | Rate Desk | `https://fairscope-rate-benchmarker.vercel.app/fairscope_rates` | `get_rate_tiers` |
 | Clause Guard | `https://fairscope-clause-guard.vercel.app/fairscope_clauses` | `get_clause_catalog`, `scan_contract` (contractText) |
 
@@ -89,6 +89,16 @@ Send briefs and clauses without names, emails or other personal details.
 - **`flags`:** everything the rules flagged, each with a stable `code`, a `severity` (`critical`, `warning` or `info`), a message and the text that triggered it. Codes come from the rule pack's IDs: `BUDGET_LOWBALL`, `SCOPE_RISK_VAGUE_SCOPE`, `CLAUSE_PREMATURE_IP_TRANSFER`, `MISSING_CHANGE_ORDERS`, and so on.
 - **`fingerprint`:** the engine version, plus SHA-256 hashes of the rule pack, the inputs and the result. **`replayInputs`** are the inputs exactly as the engine used them.
 - **`replay_result`:** send it a result's `fingerprint` and `replayInputs`. It runs them again and reports `reproduced`, `result_differs`, `inputs_differ`, `rule_pack_differs` or `engine_differs`. It also returns the freshly computed result, so you can compare it with the one you were shown. In code, `replayResult` also takes the whole result and catches any edit to it.
+
+### A neutral referee
+
+`evaluate_offer` and `compare_offers` let a freelancer's assistant and a client's assistant settle a deal on one public set of rules. Both sides get the same answer, every time.
+
+- **Both sides' risks count.** A price under the fair range harms the freelancer, and one over it harms the client (`BUDGET_OVERPRICED` when it's more than 25% over). The rule pack's `clauseRules` protect the freelancer, and its `clientClauseRules` protect the client: 100% upfront payment, the contractor keeping the IP, no refunds ever, walking away at will, and price changes at any time (`CLIENT_CLAUSE_*`). Every flag says who it `harms`.
+- **`evaluate_offer`** scores one offer: `fairness.score` combines a price score (60%) and a terms score (40%). It also gives a `status` (`fair`, `needs_changes` or `unfair`), which side it `favors`, and a `counterOffer`. The counter-offer is the smallest change that makes the offer fair: the price moved to the nearest edge of the fair range, each unfair clause rewritten, and missing protections added. The brief's own scope-creep flags are listed but not scored, because they come with the brief, not the offer.
+- **`compare_offers`** scores the freelancer's and the client's offers for the same brief and says which is `closerToFair`. It proposes one `settlement`: the midpoint of the two prices, kept inside the fair range, with every clause change either offer needs, and how far each side moves. `agreement` is `agreed` (both fair and within $50), `within_reach` (both prices in range) or `apart`. Agents call it again with new offers until it says `agreed`.
+
+Both are replayable and fingerprinted like the other results. On Scope Desk, section 05 "Referee a deal" runs `compare_offers` on two offers for the brief in step 01.
 
 ### Questions that narrow the price
 

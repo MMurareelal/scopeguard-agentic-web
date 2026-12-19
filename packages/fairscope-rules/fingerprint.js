@@ -18,7 +18,7 @@ import { RESULT_SCHEMA_VERSION } from "./result-codes.js";
  * for the same inputs and rule pack, so old fingerprints report engine_differs, not
  * result_differs.
  */
-export const ENGINE_VERSION = "1.1.0";
+export const ENGINE_VERSION = "1.2.0";
 
 /**
  * Result fields left out of the hash: the fingerprint itself, the inputs (which the input

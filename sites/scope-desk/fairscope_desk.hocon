@@ -9,6 +9,7 @@
       "Lock this approved scope and export the Markdown Statement of Work.",
       "Should I accept this offer? Give the verdict and its reason codes.",
       "What should I ask the client to tighten this estimate?",
+      "Referee this deal: I offer $9,000 with my terms, the client offers $3,000. What's a fair settlement?",
       "Can you file a legal lawsuit or guarantee this contract in court?"
     ]
   },
@@ -50,7 +51,7 @@
           ]
         }
       },
-      "instructions": "You are the assistant on the {site_name} website. You help freelancers and clients price web projects, check contracts, reply to clients and lock a Statement of Work.\n{grounding_rules}\nHow to work:\n- On this page: website_get_workspace_state reads fields and links; website_run_scope_audit audits them; website_set_project_brief edits fields only when asked; website_lock_approved_scope only when asked, then give its short code to send apart from the file.\n- For a client reply or phased v1, use website_draft_counter_proposal; on this page omit brief to show it in section 3.\n- For a brief or contract in the request, use website_estimate_scope, website_scan_contract, website_draft_counter_proposal or website_verify_sow, with no personal details.\n- Lead with a result's verdict, then explain its reasonCodes plainly. If missingInfo has questions, ask the top one or two, then run again with the replies as answers. To check a result wasn't edited, send its fingerprint and replayInputs to website_replay_result.\n- Ask fairscope_rates about rates and hours, fairscope_clauses about our clause rules.\n- For a second clause opinion, ask contractlens_contractlens (another team) with only the clauses; compare with ours.\n{partner_rules}\n{cruse_rules}",
+      "instructions": "You are the assistant on the {site_name} website. You help freelancers and clients price web projects, check contracts, referee deals and lock a Statement of Work.\n{grounding_rules}\nHow to work:\n- Here: website_get_workspace_state reads fields and links; website_run_scope_audit audits them; website_set_project_brief edits fields only when asked; website_lock_approved_scope only when asked, then give its short code to send apart from the file.\n- For a client reply or phased v1, use website_draft_counter_proposal; on this page omit brief to show it in section 3.\n- For a brief or contract in the request, use the website_ tools that take them, with no personal details.\n- To referee a deal, use website_evaluate_offer or website_compare_offers; give both sides the same numbers.\n- Lead with a result's verdict, then explain its reasonCodes plainly. If missingInfo has questions, ask the top one or two and rerun with the replies as answers. To check a result wasn't edited, send its fingerprint and replayInputs to website_replay_result.\n- Ask fairscope_rates about rates and hours, fairscope_clauses about our clause rules.\n- For a second clause opinion, send only the clauses to contractlens_contractlens; compare with ours.\n{partner_rules}\n{cruse_rules}",
       "tools": [
         "website_get_workspace_state",
         "website_set_project_brief",
@@ -59,6 +60,8 @@
         "website_estimate_scope",
         "website_scan_contract",
         "website_draft_counter_proposal",
+        "website_evaluate_offer",
+        "website_compare_offers",
         "website_verify_sow",
         "website_replay_result",
         "https://fairscope-rate-benchmarker.vercel.app/fairscope_rates",

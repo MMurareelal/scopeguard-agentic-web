@@ -20,6 +20,7 @@
         "Lock this approved scope and export the Markdown Statement of Work.",
         "Should I accept this offer? Give the verdict and its reason codes.",
         "What should I ask the client to tighten this estimate?",
+        "Referee this deal: I offer $9,000 with my terms, the client offers $3,000. What's a fair settlement?",
         "Can you file a legal lawsuit or guarantee this contract in court?"
       ]
     }
@@ -87,6 +88,8 @@
       "estimate_scope",
       "scan_contract",
       "draft_counter_proposal",
+      "evaluate_offer",
+      "compare_offers",
       "verify_sow",
       "replay_result"
     ]

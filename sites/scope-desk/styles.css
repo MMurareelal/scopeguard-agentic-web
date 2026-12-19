@@ -210,3 +210,35 @@
   gap: var(--space-2);
 }
 .question-list .question select { width: 100%; }
+
+/* Referee a deal */
+.referee-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+@media (max-width: 800px) {
+  .referee-layout { grid-template-columns: 1fr; }
+}
+.referee-side {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.referee-side legend {
+  padding: 0;
+  margin-bottom: var(--space-3);
+  font-weight: 650;
+}
+#referee-result:empty { display: none; }
+#referee-result { margin-top: var(--space-5); display: grid; gap: var(--space-4); }
+.referee-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+@media (max-width: 800px) {
+  .referee-sides { grid-template-columns: 1fr; }
+}
+.referee-change { display: grid; gap: var(--space-1); }

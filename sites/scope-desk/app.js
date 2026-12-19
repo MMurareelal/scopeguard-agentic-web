@@ -1,6 +1,7 @@
 import { analyzeScope, USD_TO_INR_LIMITS, questionCode } from "./rules/scope-rules.js";
 import { scanContractClauses } from "./rules/clause-rules.js";
 import { clauseFindings, scopeFindings, verdictFor } from "./rules/result-codes.js";
+import { runAction } from "./scope-service.js";
 import { buildCounterProposal } from "./rules/counter-proposal.js";
 import { sealSow, verifySow } from "./rules/sow-integrity.js";
 
@@ -427,6 +428,122 @@ function downloadMarkdown(filename, content) {
   URL.revokeObjectURL(url);
 }
 
+const AGREEMENT = {
+  agreed: { tone: "ok", title: "Agreed", text: "Both offers are fair and within one $50 step of each other." },
+  within_reach: { tone: "ok", title: "Within reach", text: "Both prices are inside the fair range. Settle on the price below." },
+  apart: { tone: "warn", title: "Apart", text: "At least one price is outside the fair range. The settlement below is the fair middle." },
+};
+const SIDE_NAMES = { freelancer: "Freelancer", client: "Client" };
+const FAVORS = { freelancer: "leans toward the freelancer", client: "leans toward the client", balanced: "balanced" };
+const STATUS_TONES = { fair: "low", needs_changes: "medium", unfair: "high" };
+
+function node(tag, className, text) {
+  const n = document.createElement(tag);
+  if (className) n.className = className;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+function signedUsd(n) {
+  return n === 0 ? "no change" : `${n > 0 ? "+" : "−"}${fmtUsd(Math.abs(n))}`;
+}
+
+/** Read both offers and the brief from the page, referee them, and show the result. */
+export function refereeFromPage() {
+  const offer = (side) => {
+    const price = el(`ref-${side}-price`).value;
+    const terms = el(`ref-${side}-terms`).value;
+    return { budgetUsd: price ? Number(price) : 0, ...(terms.trim() ? { contractText: terms } : {}) };
+  };
+  const usdToInr = el("usd-to-inr").value ? Number(el("usd-to-inr").value) : undefined;
+  const { result } = runAction("compare_offers", rulePack, {
+    brief: el("project-brief").value,
+    level: el("experience-level").value,
+    usdToInr,
+    answers: answersList(),
+    freelancerOffer: offer("freelancer"),
+    clientOffer: offer("client"),
+  });
+  renderReferee(result);
+  return result;
+}
+
+function renderReferee(r) {
+  const box = el("referee-result");
+  if (!r.ok) {
+    box.replaceChildren(node("div", "callout tone-warn", r.reason));
+    return;
+  }
+  const verdict = AGREEMENT[r.agreement];
+  const head = node("div", `callout tone-${verdict.tone}`);
+  head.append(node("strong", "", `${verdict.title}. `), verdict.text,
+    node("div", "muted", `Fair range for this brief: ${fmtUsd(r.fairFeeUsd.min)}–${fmtUsd(r.fairFeeUsd.max)}. Closer to fair: ${r.closerToFair === "tie" ? "neither, a tie" : SIDE_NAMES[r.closerToFair].toLowerCase()}.`));
+
+  const stats = node("div", "stat-grid stat-grid--3");
+  for (const [label, value] of [
+    ["Settlement price", fmtUsd(r.settlement.priceUsd)],
+    ["Freelancer moves", signedUsd(r.settlement.freelancerMovesUsd)],
+    ["Client moves", signedUsd(r.settlement.clientMovesUsd)],
+  ]) {
+    const stat = node("div", "stat");
+    stat.append(node("span", "overline", label), node("strong", "stat__value", value));
+    stats.append(stat);
+  }
+
+  const sides = node("div", "referee-sides");
+  for (const side of ["freelancer", "client"]) {
+    const s = r[side];
+    const card = node("div", "report-block");
+    const top = node("div", "report-block__head");
+    top.append(node("h3", "", `${SIDE_NAMES[side]}'s offer: ${fmtUsd(s.budgetUsd)}`), node("span", `status-badge ${STATUS_TONES[s.fairness.status]}`, `${s.fairness.score}/100`));
+    const issues = s.flags.filter((f) => f.harms && f.source !== "scope");
+    const list = node("ul", "chip-row");
+    for (const f of issues) {
+      const chip = node("li", "chip");
+      chip.append(node("code", "", f.code), ` hurts the ${f.harms}`);
+      list.append(chip);
+    }
+    card.append(top, node("p", "muted", `${s.fairness.status.replace("_", " ")}; ${FAVORS[s.fairness.favors]}. Price ${s.fairness.priceScore}/100, terms ${s.fairness.termsScore}/100.`), list);
+    sides.append(card);
+  }
+  const briefIssues = r.freelancer.flags.filter((f) => f.source === "scope");
+  const brief = node("p", "muted");
+  if (briefIssues.length) {
+    brief.textContent = `Brief issues, the same for both offers and not scored: ${briefIssues.map((f) => f.code).join(", ")}. Fix them in the brief.`;
+  }
+
+  const terms = node("div", "report-block");
+  terms.append(node("div", "report-block__head"));
+  terms.firstChild.append(node("h3", "", "Settlement terms"));
+  const changes = node("ul", "clean-list");
+  for (const c of r.settlement.clauseChanges) {
+    const li = node("li", "referee-change");
+    li.append(node("strong", "", `Protects the ${c.harms}`), node("div", "muted", `Replace: “${c.find}”`), node("div", "", `With: ${c.replaceWith}`));
+    changes.append(li);
+  }
+  for (const a of r.settlement.addClauses) {
+    const li = node("li", "referee-change");
+    li.append(node("strong", "", "Add"), node("div", "", a.clause));
+    changes.append(li);
+  }
+  if (!changes.children.length) changes.append(node("li", "muted", "No clause changes needed."));
+  const milestones = node("p", "muted", `Milestones: ${r.settlement.milestones.map((m) => `${m.sharePct}% ${fmtUsd(m.amountUsd)}`).join(" · ")}.`);
+  terms.append(changes, milestones);
+
+  box.replaceChildren(head, stats, sides, ...(briefIssues.length ? [brief] : []), terms);
+}
+
+const REFEREE_EXAMPLE = {
+  freelancer: {
+    price: 9000,
+    terms: "100% upfront before any work starts. Contractor retains all intellectual property; Client receives a license only.",
+  },
+  client: {
+    price: 3000,
+    terms: "Contractor will provide unlimited revisions until Client is completely satisfied. Invoices are payable Net 90 days.",
+  },
+};
+
 // Public API exposed to ./site-actions.js for the Open Agentic Web runtime
 window.FairscopeApp = {
   getWorkspaceState() {
@@ -515,6 +632,15 @@ async function init() {
     runAuditFromInputs();
   });
   el("run-audit").addEventListener("click", runAuditFromInputs);
+  el("ref-compare").addEventListener("click", refereeFromPage);
+  el("ref-example").addEventListener("click", () => {
+    if (!el("project-brief").value.trim()) window.FairscopeApp.setProjectBrief({ ...PRESETS.clean, answers: [] });
+    for (const side of ["freelancer", "client"]) {
+      el(`ref-${side}-price`).value = String(REFEREE_EXAMPLE[side].price);
+      el(`ref-${side}-terms`).value = REFEREE_EXAMPLE[side].terms;
+    }
+    refereeFromPage();
+  });
   el("draft-counter").addEventListener("click", draftCounterProposal);
   el("copy-counter").addEventListener("click", async () => {
     try {

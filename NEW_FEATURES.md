@@ -17,7 +17,7 @@ Already built, so not repeated here: `estimate_scope`, `scan_contract`, `draft_c
 
 | # | Feature | For | Lifts | Effort |
 |---|---|---|---|---|
-| 1 | Neutral referee for two agents | Agents | Idea, Tech, Impact | M |
+| 1 | ✅ Neutral referee for two agents | Agents | Idea, Tech, Impact | M |
 | 2 | ✅ Typed results with reason codes | Agents | Tech, Impact | S |
 | 3 | ✅ Reproducible answers (pack hash + replay) | Agents | Tech, Idea | S |
 | 4 | ✅ Missing-information questions | Agents, people | Design, Impact | S |
@@ -29,13 +29,15 @@ Already built, so not repeated here: `estimate_scope`, `scan_contract`, `draft_c
 | 10 | Read-only client view link | People | Design, Idea | S |
 | 11 | Integration kit for other teams | Developers | Impact, Tech | S |
 
-**If time is short before Jan 11:** do 2 → 3 → 4 → 1. *(2, 3 and 4 are done.)* Numbers 2 to 4 are small and make every existing action more useful to agents. Number 1 is the headline for the demo and the write-up.
+**If time is short before Jan 11:** do 2 → 3 → 4 → 1. *(All four are done.)* Numbers 2 to 4 are small and make every existing action more useful to agents. Number 1 is the headline for the demo and the write-up.
 
 ---
 
 ## For agents
 
-### 1. Neutral referee for two agents ⭐ headline
+### 1. Neutral referee for two agents ⭐ headline ✅ done
+*Built: `evaluate_offer` and `compare_offers`, shared with every agent site and replayable. To be neutral, the rule pack gained `clientClauseRules` (unfair-to-the-client clauses) and an overpriced check, and every flag says whom it harms. The brief's own scope flags are listed but not scored, so they don't tilt either offer. Scope Desk has a "Referee a deal" section. The shapes differ a little from the sketch below: see the README.*
+
 **What:** The freelancer's assistant and the client's assistant both call Fairscope as a neutral third party. One side sends terms, and the other gets back a deterministic fairness score, the reasons and a counter-offer. They repeat until both are inside the fair band or one side stops. New shared reads: `evaluate_offer(brief, budgetUsd, contractText)` → `{ fairness, gaps[], counterOffer }`, and `compare_offers(offerA, offerB)` → which one is closer to fair, and why.
 
 **Why the competition can't:** each of their tools works for one side, so it's an advocate, not a referee. An LLM judge also gives a different answer each time. Ours gives both sides the same answer, which is what makes it trustworthy as a referee.

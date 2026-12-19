@@ -60,6 +60,7 @@
         <li><a href="#results-heading">Audit</a></li>
         <li><a href="#counter-heading">Counter-proposal</a></li>
         <li><a href="#verify-heading">Lock &amp; verify</a></li>
+        <li><a href="#referee-heading">Referee</a></li>
         <li><a href="#assistant-heading">Assistant</a></li>
       </ol>
     </nav>
@@ -314,10 +315,56 @@
       </div>
     </section>
 
-    <section class="card page-section assistant" id="assistant-section" aria-labelledby="assistant-heading">
+    <section class="card page-section referee-panel" id="referee-section" aria-labelledby="referee-heading">
       <div class="section-head">
         <div class="section-head__title">
           <span class="section-head__step">05</span>
+          <h2 id="referee-heading">Referee a deal</h2>
+        </div>
+        <span class="status-badge info">Neutral</span>
+        <p class="section-head__desc">
+          Put the freelancer's offer and the client's offer side by side for the brief in step 01. Both are judged by
+          the same public rules: a price outside the fair range, or a clause that's unfair to either side, counts
+          against the offer. You get one settlement both sides can see. Any agent site can ask for the same answer with
+          <code>compare_offers</code>.
+        </p>
+      </div>
+
+      <div class="referee-layout">
+        <fieldset class="referee-side">
+          <legend>Freelancer's offer</legend>
+          <div class="field">
+            <label for="ref-freelancer-price">Price (USD)</label>
+            <input id="ref-freelancer-price" type="number" min="1" step="50" inputmode="numeric" placeholder="e.g. 9000" />
+          </div>
+          <div class="field">
+            <label for="ref-freelancer-terms">Terms the freelancer proposes</label>
+            <textarea id="ref-freelancer-terms" rows="4" placeholder="Optional. Payment, IP, revisions, termination…"></textarea>
+          </div>
+        </fieldset>
+        <fieldset class="referee-side">
+          <legend>Client's offer</legend>
+          <div class="field">
+            <label for="ref-client-price">Price (USD)</label>
+            <input id="ref-client-price" type="number" min="1" step="50" inputmode="numeric" placeholder="e.g. 3000" />
+          </div>
+          <div class="field">
+            <label for="ref-client-terms">Terms the client proposes</label>
+            <textarea id="ref-client-terms" rows="4" placeholder="Optional. Payment, IP, revisions, termination…"></textarea>
+          </div>
+        </fieldset>
+      </div>
+      <div class="action-bar">
+        <button type="button" class="btn btn-secondary btn-sm" id="ref-example">Try an example</button>
+        <button type="button" class="btn btn-primary" id="ref-compare">Compare offers</button>
+      </div>
+      <div id="referee-result" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="card page-section assistant" id="assistant-section" aria-labelledby="assistant-heading">
+      <div class="section-head">
+        <div class="section-head__title">
+          <span class="section-head__step">06</span>
           <h2 id="assistant-heading">Assistant</h2>
         </div>
         <span class="status-badge info">BYOK / Mozilla Otari</span>

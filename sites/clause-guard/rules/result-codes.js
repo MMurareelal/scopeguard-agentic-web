@@ -20,7 +20,7 @@ export const SEVERITIES = Object.freeze(["critical", "warning", "info"]);
 export const RECOMMENDATIONS = Object.freeze({
   accept: "Nothing blocks this offer as written.",
   negotiate: "Workable, but fix the listed points before signing.",
-  decline: "Don't accept the offer as made. draft_counter_proposal can turn it into a fair phased offer."
+  decline: "Don't accept the offer as made: its price is far outside the fair range. A counter-proposal can turn it into a fair offer."
 });
 
 /** The fixed codes. Rule-based codes add the rule pack ID after a prefix. */
@@ -30,6 +30,7 @@ export const CODES = Object.freeze({
   BUDGET_BELOW_FLOOR: "BUDGET_BELOW_FLOOR",
   BUDGET_FAIR: "BUDGET_FAIR",
   BUDGET_ABOVE_CEILING: "BUDGET_ABOVE_CEILING",
+  BUDGET_OVERPRICED: "BUDGET_OVERPRICED",
   SCOPE_UNSCOPED_BRIEF: "SCOPE_UNSCOPED_BRIEF"
 });
 
@@ -37,6 +38,7 @@ export const CODES = Object.freeze({
 export const CODE_PREFIXES = Object.freeze({
   scopeRisk: "SCOPE_RISK_",
   clause: "CLAUSE_",
+  clientClause: "CLIENT_CLAUSE_",
   missingProtection: "MISSING_"
 });
 
@@ -128,7 +130,8 @@ export function clauseFindings(clauses) {
 /**
  * One verdict from a list of findings.
  *
- * decline: the offered budget is a lowball (under 75% of the fair floor).
+ * decline: the offered budget is a lowball (under 75% of the fair floor) or, when the
+ *   referee judges an offer, overpriced (over 125% of the fair ceiling).
  * negotiate: any other critical or warning finding.
  * accept: only informational findings.
  *
@@ -139,7 +142,7 @@ export function clauseFindings(clauses) {
 export function verdictFor(findings) {
   const rank = (f) => SEVERITIES.indexOf(f.severity);
   const blocking = findings.filter((f) => f.severity !== "info").sort((a, b) => rank(a) - rank(b));
-  const recommendation = findings.some((f) => f.code === CODES.BUDGET_LOWBALL)
+  const recommendation = findings.some((f) => f.code === CODES.BUDGET_LOWBALL || f.code === CODES.BUDGET_OVERPRICED)
     ? "decline"
     : blocking.length
       ? "negotiate"
