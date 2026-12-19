@@ -41,7 +41,7 @@ export function resolveExchangeRate(visitorRate, rulePack) {
   }
   const prov = rulePack.provenance?.currency || {};
   return {
-    usdToInr: rulePack.currency?.usdToInr ?? 92.4,
+    usdToInr: rulePack.currency?.usdToInr ?? 94.6,
     source: "rule_pack",
     asOf: prov.asOf || null,
     basis: prov.basis || "Rule pack default; source not recorded."

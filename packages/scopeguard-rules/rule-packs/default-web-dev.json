@@ -5,11 +5,14 @@
   "description": "Deterministic baseline hours, scope-creep risk multipliers, and USD/INR conversion benchmarks for solo web and full-stack projects. Fork and swap this JSON file to support design, video, mobile, or agency workflows.",
   "provenance": {
     "updated": "2026-12-19",
-    "note": "Each section says when its numbers were set, how, and from which sources. A section with no sources is an estimate: add sources as {\"title\", \"url\", \"accessed\"} when you have them.",
+    "note": "Each section says when its numbers were set, how, and from which sources. A section with no sources is an estimate: add sources as {\"title\", \"url\", \"accessed\"} when you have them. Feature hours are still the maintainers' estimate: no published study gives per-feature hours for solo developers.",
     "hourlyRatesUsd": {
       "asOf": "2026-12-19",
-      "basis": "ScopeGuard maintainers' estimate of 2026 hourly rates for solo web and full-stack freelancers. Not drawn from a published survey.",
-      "sources": []
+      "basis": "ScopeGuard maintainers' tiers, checked against two published rate pages on 2026-12-19. Upwork lists web developers at $15-25/hr entry level, $30-50/hr intermediate and $50-200/hr expert. Arc lists freelance web developers at $61-80/hr on average. Our junior tier sits above Upwork's entry level and our mid tier spans Upwork intermediate and Arc's average, because the tiers price independent client work rather than marketplace gigs.",
+      "sources": [
+        { "title": "Upwork: How much does it cost to hire a web developer?", "url": "https://www.upwork.com/hire/web-developers/cost/", "accessed": "2026-12-19" },
+        { "title": "Arc: Web development developer hourly rates 2026", "url": "https://arc.dev/freelance-developer-rates/web-development", "accessed": "2026-12-19" }
+      ]
     },
     "featureModules": {
       "asOf": "2026-12-19",
@@ -17,13 +20,15 @@
       "sources": []
     },
     "currency": {
-      "asOf": "2026-12-19",
-      "basis": "Default USD to INR rate set by ScopeGuard maintainers on this date; the market source was not recorded. Enter the day's rate on Scope Desk for a current INR quote.",
-      "sources": []
+      "asOf": "2026-06-30",
+      "basis": "RBI reference rate for 30 June 2026 (94.5975), the latest in the RBI Handbook of Statistics table published 31 July 2026, rounded to 94.6. Enter the day's rate on Scope Desk for a current INR quote.",
+      "sources": [
+        { "title": "RBI Handbook of Statistics, Table 223: Daily Exchange Rate of the Indian Rupee", "url": "https://www.rbi.org.in/Scripts/PublicationsView.aspx?id=24048", "accessed": "2026-12-19" }
+      ]
     }
   },
   "currency": {
-    "usdToInr": 92.4
+    "usdToInr": 94.6
   },
   "hourlyRatesUsd": {
     "junior": { "min": 25, "max": 45 },
