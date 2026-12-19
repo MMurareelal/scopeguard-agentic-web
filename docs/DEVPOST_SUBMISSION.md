@@ -83,6 +83,7 @@ ScopeGuard's edge is **scope and pricing**: it turns a messy client brief into h
 ## Pre-Submit Checklist
 - [ ] Run visual smoke test on all 3 live URLs (in progress)
 - [ ] Redeploy all 3 Vercel sites from the latest `main`, then run `check_site.mjs` on each live URL (needs Google Chrome and `CONFORMANCE_OTARI_API_KEY`). Say that all three pass, in the video or on Devpost, only once those three runs pass.
+- [ ] Re-run `check_partner.mjs` against the two live peers and ContractLens, so the "all 3 origins return OK" line under How We Built It is still true on submission day.
 - [ ] Capture 3–4 screenshots:
   1. Risky Brief KPI cards + redline cards
   2. Clean Brief + Lock & Export SOW confirmation modal

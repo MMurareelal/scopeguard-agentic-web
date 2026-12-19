@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ScopeGuard — Open Agentic Freelance Scope &amp; Contract Desk</title>
+  <meta name="description" content="Paste a client brief and contract: ScopeGuard estimates hours, a fair USD/INR fee and risky clauses in your browser, with no AI key, and drafts a counter-proposal." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%2338bdf8%27/%3E%3Ctext x=%2732%27 y=%2742%27 font-family=%27Arial,sans-serif%27 font-size=%2728%27 font-weight=%27800%27 text-anchor=%27middle%27 fill=%27%23071022%27%3ESG%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./assistant.css" />
 </head>
@@ -73,10 +75,10 @@
       </p>
     </section>
 
-    <section class="panel results-panel" aria-live="polite">
+    <section class="panel results-panel" aria-labelledby="results-heading">
       <div class="panel-header">
-        <h2>2. Audit Results</h2>
-        <span id="overall-badge" class="status-badge neutral">Awaiting Audit</span>
+        <h2 id="results-heading">2. Audit Results</h2>
+        <span id="overall-badge" class="status-badge neutral" role="status">Awaiting Audit</span>
       </div>
 
       <div class="kpi-grid">
@@ -218,9 +220,9 @@
     </div>
   </section>
 
-  <dialog id="confirm-lock-dialog" class="modal">
+  <dialog id="confirm-lock-dialog" class="modal" aria-labelledby="confirm-lock-title" aria-describedby="confirm-lock-summary">
     <form method="dialog">
-      <h3>Confirm Irreversible Action: Lock Scope &amp; Export SOW</h3>
+      <h3 id="confirm-lock-title">Confirm Irreversible Action: Lock Scope &amp; Export SOW</h3>
       <p id="confirm-lock-summary"></p>
       <div class="modal-actions">
         <button value="cancel" class="btn btn-ghost">Cancel</button>
