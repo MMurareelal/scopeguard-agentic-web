@@ -7,6 +7,8 @@
 // This file has no DOM and no network code, so Node tests can run the whole script with
 // stand-ins. demo-replay.js draws it on the page and does the real calls.
 
+import { MAX_SHARED_CONTRACT_CHARS, cleanBusinessName, redactContactDetails } from "./rules/privacy-guard.js";
+
 /**
  * The sites the demo asks, with the bridge each shares its reads through. Each network URL
  * is the one the assistant itself calls (scopeguard_desk.hocon), and each origin is in
@@ -52,53 +54,11 @@ export const DEMO_LABEL =
   "Scripted demo: no AI model runs. The steps and the assistant's words are fixed in this page's code. Every tool result is real, read just now from this page or from the partner's own site.";
 
 /** The longest contract text the demo sends to ContractLens. */
-export const MAX_CONTRACT_CHARS = 12000;
+export const MAX_CONTRACT_CHARS = MAX_SHARED_CONTRACT_CHARS;
 
-const EMAIL = /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi;
-// A run of digits with spaces, dots, dashes or brackets between them, and an optional
-// leading +. It counts as a phone number only with 10 to 15 digits and when it isn't a
-// date, so amounts ($12,000), terms (Net 90) and dates (2026-12-19) stay.
-const DIGIT_RUN = /\+?\(?\d(?:[\s.()-]{0,2}\d){6,}/g;
-const DATE = /^\d{4}[-/.]\d{1,2}[-/.]\d{1,2}$|^\d{1,2}[-/.]\d{1,2}[-/.]\d{4}$/;
-
-function isPhone(run) {
-  const digits = run.replace(/\D/g, "").length;
-  return digits >= 10 && digits <= 15 && !DATE.test(run.trim());
-}
-
-/**
- * Remove contact details from contract text before it leaves the page.
- *
- * :param text: The contract text from the page.
- * :return: {text, removed}: the text with each email address and phone number replaced by
- *   [email] or [phone], and how many were replaced.
- */
-export function redactContactDetails(text) {
-  let removed = 0;
-  const out = String(text || "")
-    .replace(EMAIL, () => {
-      removed += 1;
-      return "[email]";
-    })
-    .replace(DIGIT_RUN, (run) => {
-      if (!isPhone(run)) return run;
-      removed += 1;
-      return "[phone]";
-    });
-  return { text: out, removed };
-}
-
-/**
- * Tidy the client business name the visitor typed: one line, no extra spaces, at most
- * 120 characters (Counterparty Check's own limit).
- *
- * :param value: What the visitor typed.
- * :return: The name, or "" when nothing usable is left.
- */
-export function cleanBusinessName(value) {
-  const name = String(value || "").replace(/\s+/g, " ").trim().slice(0, 120);
-  return name.replace(/[^\p{L}\p{N}]/gu, "").length >= 2 ? name : "";
-}
+// The demo removes contact details and tidies the business name with the same code the
+// privacy panel describes, so the two can't drift apart.
+export { cleanBusinessName, redactContactDetails };
 
 /** "$12,155" for a number, "?" for anything else. */
 export function usd(value) {
@@ -228,6 +188,8 @@ export function describeRecords(result) {
  * - callLocal(name, args): run one of this page's read actions; resolves to its result.
  * - callPartner(partner, name, args): run one of a partner's shared reads; resolves to its
  *   result or rejects with an Error.
+ * - consentDecided(info) (optional): told each partner decision, for the privacy panel's log:
+ *   {source: "demo", peerOrigin, peerLabel, decision: "allow" | "decline" | "picked", requestText}.
  * - consent(card): ask the visitor; resolves to true (allow) or false (decline). Nothing is
  *   sent to the partner unless it resolves to true.
  * - pick({question, choices}): let the visitor pick one choice; resolves to it, or null.
@@ -360,7 +322,19 @@ export class DemoScript {
   async partner(partner, action, args, note, { alreadyAgreed = false, describe = null } = {}) {
     const card = { partner, action, args, note, requestText: JSON.stringify(args, null, 2) };
     const allowed = alreadyAgreed ? true : await this.io.consent(card);
-    const base = { kind: "tool", where: "partner", label: partner.label, origin: new URL(partner.bridge).origin, action, args };
+    const origin = new URL(partner.bridge).origin;
+    try {
+      this.io.consentDecided?.({
+        source: "demo",
+        peerOrigin: origin,
+        peerLabel: partner.label,
+        decision: alreadyAgreed ? "picked" : allowed ? "allow" : "decline",
+        requestText: card.requestText,
+      });
+    } catch {
+      // The log is a convenience: it never stops the demo.
+    }
+    const base = { kind: "tool", where: "partner", label: partner.label, origin, action, args };
     if (!allowed) {
       this.io.emit({ ...base, status: "declined", summary: `You declined, so nothing was sent to ${partner.label}.` });
       return null;

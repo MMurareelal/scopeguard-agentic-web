@@ -54,6 +54,10 @@ export class NoKeyDemo {
 
   // ---- io for DemoScript ----
 
+  consentDecided(info) {
+    if (typeof window !== "undefined") window.ScopeGuardApp?.recordConsentDecision?.(info);
+  }
+
   async callLocal(name, args) {
     if (!DEMO_ACTIONS.page.includes(name)) throw new Error(`The demo doesn't call ${name}.`);
     const action = this.actions.get(name);

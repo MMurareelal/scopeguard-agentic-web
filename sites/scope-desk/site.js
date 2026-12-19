@@ -109,6 +109,20 @@ export class AssistantMount {
     const answer = AssistantMount.defaultConsent(info);
     AssistantMount.focusConsentCard();
     const decision = await answer;
+    // The runtime answers "allow", "always" or "decline", and its card shows
+    // info.requestText. A call to a partner the visitor chose "Always allow" for gets no
+    // card, so it isn't logged again.
+    try {
+      window.ScopeGuardApp?.recordConsentDecision?.({
+        source: "assistant",
+        peerOrigin: info?.peerOrigin,
+        peerLabel: info?.peerLabel,
+        decision,
+        requestText: info?.requestText,
+      });
+    } catch (error) {
+      console.error("Could not log the consent decision", error);
+    }
     AssistantMount.keepFocusInChat();
     return decision;
   }
