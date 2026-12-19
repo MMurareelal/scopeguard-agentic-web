@@ -1,47 +1,96 @@
 /**
  * Site actions exposed to the official cognizant-ai-labs/agentic-web browser runtime.
- * Every action declares its effect: "read", "write", or "irreversible".
+ * Matches templates/site-actions.js export contract (`registerActions` + `execute`).
+ * Only the names listed in agent-manifest.json "actions.agentTools" become model tools,
+ * called as `website_<name>`.
  */
 
-export function registerSiteActions(register) {
-  register({
-    name: "get_workspace_state",
-    description: "Reads the current project title, brief, budget, contract text, peer links, and last deterministic audit.",
-    effect: "read",
-    inputSchema: { type: "object", properties: {} },
-    handler: () => window.ScopeGuardApp.getWorkspaceState()
-  });
-
-  register({
-    name: "set_project_brief",
-    description: "Populates the project title, brief, experience tier, offered budget (USD), and/or contract text on the page.",
-    effect: "write",
-    inputSchema: {
-      type: "object",
-      properties: {
-        title: { type: "string" },
-        brief: { type: "string" },
-        level: { type: "string", enum: ["junior", "mid", "senior"] },
-        budgetUsd: { type: "number" },
-        contractText: { type: "string" }
-      }
-    },
-    handler: (args) => window.ScopeGuardApp.setProjectBrief(args || {})
-  });
-
-  register({
-    name: "run_scope_audit",
-    description: "Runs the deterministic scope estimation, fair fee band (USD/INR), and contract clause scanner.",
-    effect: "read",
-    inputSchema: { type: "object", properties: {} },
-    handler: () => window.ScopeGuardApp.analyzeScopeAndClauses()
-  });
-
-  register({
-    name: "lock_approved_scope",
-    description: "Locks the approved scope summary and downloads a signed-ready Markdown Statement of Work (requires visitor confirmation).",
-    effect: "irreversible",
-    inputSchema: { type: "object", properties: {} },
-    handler: () => window.ScopeGuardApp.lockAndExportSow()
-  });
+function requireApp() {
+  if (!window.ScopeGuardApp) {
+    throw new Error("ScopeGuard page API is not initialized yet.");
+  }
+  return window.ScopeGuardApp;
 }
+
+class SiteActions {
+  /**
+   * Register every site action with the runtime registry facade.
+   *
+   * :param actions: The runtime registry facade with a register(definition) method.
+   */
+  static registerActions(actions) {
+    actions.register(SiteActions.getWorkspaceStateAction());
+    actions.register(SiteActions.setProjectBriefAction());
+    actions.register(SiteActions.runScopeAuditAction());
+    actions.register(SiteActions.lockApprovedScopeAction());
+  }
+
+  static getWorkspaceStateAction() {
+    return {
+      name: "get_workspace_state",
+      description:
+        "Reads the current project title, brief, rate tier, offered budget (USD), contract text, peer site URLs, and last deterministic audit on this page.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        properties: {},
+        additionalProperties: false,
+      },
+      execute: () => requireApp().getWorkspaceState(),
+    };
+  }
+
+  static setProjectBriefAction() {
+    return {
+      name: "set_project_brief",
+      description:
+        "Updates the visible project title, brief, experience tier, offered budget (USD), and/or contract text fields on this page. Reversible write.",
+      effect: "write",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          title: { type: "string" },
+          brief: { type: "string" },
+          level: { type: "string", enum: ["junior", "mid", "senior"] },
+          budgetUsd: { type: "number", minimum: 0 },
+          contractText: { type: "string" },
+        },
+      },
+      execute: (args) => requireApp().setProjectBrief(args || {}),
+    };
+  }
+
+  static runScopeAuditAction() {
+    return {
+      name: "run_scope_audit",
+      description:
+        "Runs the deterministic scope estimation, fair fee band (USD/INR), milestone schedule, and contract clause risk scanner against the current page inputs.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        properties: {},
+        additionalProperties: false,
+      },
+      execute: () => requireApp().analyzeScopeAndClauses(),
+    };
+  }
+
+  static lockApprovedScopeAction() {
+    return {
+      name: "lock_approved_scope",
+      description:
+        "Locks the approved scope summary and downloads a signed-ready Markdown Statement of Work (scopeguard-sow.md). The browser asks the visitor to confirm before running.",
+      effect: "irreversible",
+      inputSchema: {
+        type: "object",
+        properties: {},
+        additionalProperties: false,
+      },
+      execute: () => requireApp().lockAndExportSow(),
+    };
+  }
+}
+
+// The official runtime imports the module's `registerActions` export.
+export const registerActions = SiteActions.registerActions;

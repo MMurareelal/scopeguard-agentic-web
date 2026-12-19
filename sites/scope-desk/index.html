@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ScopeGuard — Open Agentic Freelance Scope &amp; Contract Desk</title>
   <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./assistant.css" />
 </head>
 <body>
   <header class="topbar">
@@ -116,18 +117,32 @@
     </section>
   </main>
 
-  <section class="container panel agent-panel" id="assistant-section">
+  <section class="container panel assistant" id="assistant-section" aria-labelledby="assistant-heading">
     <div class="panel-header">
-      <h2>3. Open Agentic Assistant</h2>
-      <span class="status-badge neutral">BYOK / Mozilla Otari Ready</span>
+      <h2 id="assistant-heading">3. Open Agentic Assistant</h2>
+      <span class="status-badge neutral">BYOK / Mozilla Otari Live</span>
     </div>
     <p class="hint">
-      This page exposes deterministic <code>website_*</code> actions via <code>./site-actions.js</code> and links to
-      Peer 1 (<strong>Rate &amp; Complexity Desk</strong>) and Peer 2 (<strong>Contract &amp; IP Guard</strong>) under
-      a closed <code>peer_policy</code> with explicit user consent cards. Once you copy the official
-      <code>cognizant-ai-labs/agentic-web</code> browser runtime into <code>./runtime/</code> and run
-      <code>build_network.mjs</code>, the live BYOK / Otari chat widget mounts here automatically.
+      Chat directly with <code>scopeguard_desk</code> to inspect this brief, run audits, consult
+      <strong>Rate Desk</strong> and <strong>Clause Guard</strong> (with cross-origin consent cards), or lock your
+      Statement of Work.
     </p>
+    <p class="assistant-note">
+      Your messages and this page's data go only to the LLM provider you configure in AI model settings below. You
+      confirm anything irreversible before it runs.
+    </p>
+    <p id="assistant-status" role="status">
+      Connecting the assistant… If this message stays, the assistant could not load. You can still use the deterministic
+      audit directly above.
+    </p>
+    <div id="agent-app">
+      <div data-ns-slot="header"></div>
+      <div class="assistant-panels">
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents"></div>
+      </div>
+      <div data-ns-slot="settings"></div>
+    </div>
   </section>
 
   <dialog id="confirm-lock-dialog" class="modal">
@@ -146,5 +161,6 @@
   </footer>
 
   <script type="module" src="./app.js"></script>
+  <script type="module" src="./site.js"></script>
 </body>
 </html>
