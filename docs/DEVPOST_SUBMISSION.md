@@ -58,25 +58,25 @@ ScopeGuard's edge is **scope and pricing**: it turns a messy client brief into h
 ---
 
 ## 2-Minute Demo Video Script (Self-Narrated, Public YouTube)
-*(Target length: ~1:50 — record in your own voice, no AI voiceover)*
+*(Target length: ~1:50 — record in your own voice, no AI voiceover. One freelancer's story from start to finish. Record the ContractLens call live with your Otari key: it is the clearest proof of the open agentic web idea.)*
 
-- **0:00–0:15 (Hook & Problem):**
-  > "Freelancers lose money to vague briefs, lowball budgets and one-sided contracts. I built **ScopeGuard** for the Open Agentic Web Challenge: three agentic sites that price a brief fairly and catch bad clauses before you sign."
-- **0:15–0:40 (1 & 2: Risky Brief Audit, no key):**
-  > *Show `https://scopeguard-scope-desk.vercel.app`, click **Load Risky Brief**, then **Run Deterministic Audit**.*
-  > "No API key needed. ScopeGuard finds each feature in the brief, adds a buffer for scope risk, flags the lowball budget against a fair USD and INR band, and shows plain-English redlines for each risky clause."
-- **0:40–1:00 (3: Counter-Proposal):**
+- **0:00–0:15 (The lowball brief):**
+  > "Meet Asha, a freelance developer. A client wants 'a simple app just like Amazon', with checkout, an AI chatbot and admin, done this week, for $800, paid after launch, with unlimited revisions. Most freelancers either say yes and lose money, or say no and lose the client. Here's what ScopeGuard does instead."
+- **0:15–0:40 (1 & 2: The audit, no key):**
+  > *Open `https://scopeguard-scope-desk.vercel.app`, click **Load Risky Brief**, then **Run Deterministic Audit**.*
+  > "With no API key, ScopeGuard finds every feature in the brief, prices it in hours and in dollars and rupees, and shows Asha that $800 is far below a fair fee. It flags the rush, the pay-at-the-end terms and five risky clauses, each with a plain-English redline."
+- **0:40–1:00 (3: The counter-proposal):**
   > *Scroll to **3. Counter-Proposal**, click **Draft Counter-Proposal**.*
-  > "Instead of just saying no, it drafts the reply: a phased v1 that fits the client's budget, a revised quote and the contract changes as a diff."
+  > "Asha doesn't have to walk away. ScopeGuard drafts her reply: a smaller first phase she can actually deliver, a revised quote for it and for the rest, and the contract changes as a diff, ready to send."
 - **1:00–1:20 (Sealed SOW & 4: Verify):**
   > *Click **Lock & Export SOW** → confirmation dialog → **Lock & Download Sealed SOW**, then paste the file and code into **4. Verify a Locked SOW**.*
-  > "Locking the scope is irreversible, so the browser asks first. The SOW is sealed with a SHA-256 receipt, and anyone can verify it hasn't been changed."
-- **1:20–1:42 (5: Agentic Assistant & Partners):**
-  > *Scroll to **5. Open Agentic Assistant**, ask it to check a clause with ContractLens, show the consent card.*
-  > "The official Open Agentic Web runtime runs right in the page. It asks Rate Desk and Clause Guard, and ContractLens, another team's contract specialist, for a second opinion, each only after I agree on a consent card. Any agentic site can call Scope Desk's scope check too."
+  > "When the client agrees, Asha locks the scope. That can't be undone, so the browser asks first. The SOW is sealed with a SHA-256 receipt, so if anyone edits it later, the check fails."
+- **1:20–1:42 (5: A second opinion from another team's site):**
+  > *Scroll to **5. Open Agentic Assistant**, ask it to get a second opinion on the contract from ContractLens, accept the consent card, and show its answer.*
+  > "Before she signs, Asha asks the assistant for a second opinion. It calls ContractLens, a contract auditor built by another team on another website, but only after she agrees on this consent card. That's the open agentic web: independent sites working together, with the visitor in charge."
 - **1:42–1:50 (Wrap):**
   > *Flash the GitHub repo `packages/scopeguard-rules/` folder.*
-  > "The rules engine is MIT-licensed and forkable for any freelance discipline. Links are in the description."
+  > "ScopeGuard's rules engine is open source, and any agentic site can call its scope check. Links are in the description."
 
 ---
 
