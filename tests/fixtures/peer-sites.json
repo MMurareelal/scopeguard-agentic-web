@@ -1,0 +1,26 @@
+{
+  "about": "What Fairscope's two peer sites publish to other sites' assistants: Rate Desk's get_rate_tiers and Clause Guard's get_clause_catalog. The numbers are the rule pack's, at the rule pack's USD to INR rate of 94.6.",
+  "rateTiers": {
+    "junior": { "usdMin": 25, "usdMax": 45, "usdMid": 35, "inrMin": 2365, "inrMax": 4257 },
+    "mid": { "usdMin": 45, "usdMax": 85, "usdMid": 65, "inrMin": 4257, "inrMax": 8041 },
+    "senior": { "usdMin": 85, "usdMax": 140, "usdMid": 112.5, "inrMin": 8041, "inrMax": 13244 }
+  },
+  "usdToInr": 94.6,
+  "moduleCount": 17,
+  "effortBuffers": [
+    { "level": "high", "minRiskScore": 40, "multiplier": 1.25 },
+    { "level": "medium", "minRiskScore": 20, "multiplier": 1.15 },
+    { "level": "low", "minRiskScore": 0, "multiplier": 1 }
+  ],
+  "milestoneSplit": [40, 30, 30],
+  "clauseCatalog": {
+    "count": 15,
+    "ids": ["unlimited_revisions_clause", "premature_ip_transfer", "slow_payment_terms", "missing_kill_fee", "broad_non_compete", "pay_when_paid", "vague_acceptance", "uncapped_indemnity", "pre_existing_ip_claim", "auto_renewal", "late_delivery_penalty", "rejection_without_payment", "fixed_price_any_change", "portfolio_ban", "unbounded_warranty"],
+    "expectedProtections": 3,
+    "severities": { "high": 9, "medium": 5, "low": 1 }
+  },
+  "actions": {
+    "rate-benchmarker": ["get_rate_tiers"],
+    "clause-guard": ["get_clause_catalog", "scan_contract"]
+  }
+}

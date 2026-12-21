@@ -1,0 +1,62 @@
+{
+  "about": "The privacy guard for Scope Desk's partner calls: what it removes from text before it leaves the page, what it keeps, the consent log entries it writes, and what the privacy panel says each partner receives. Contact details become [email] or [phone]; amounts, dates, payment terms and short numbers stay.",
+  "redact": [
+    { "id": "email", "text": "Send invoices to billing@acme-studio.co.uk by Friday.", "expect": "Send invoices to [email] by Friday.", "removed": 1 },
+    { "id": "two-emails", "text": "Contact a.b+test@example.com or OPS@EXAMPLE.IO.", "expect": "Contact [email] or [email].", "removed": 2 },
+    { "id": "us-phone-dashes", "text": "Call 555-123-4567 for access.", "expect": "Call [phone] for access.", "removed": 1 },
+    { "id": "us-phone-brackets", "text": "Call (555) 123-4567 for access.", "expect": "Call [phone] for access.", "removed": 1 },
+    { "id": "intl-phone", "text": "Phone: +44 20 7946 0958.", "expect": "Phone: [phone].", "removed": 1 },
+    { "id": "indian-mobile", "text": "WhatsApp +91 98765 43210 anytime.", "expect": "WhatsApp [phone] anytime.", "removed": 1 },
+    { "id": "dotted-phone", "text": "Office 555.123.4567.", "expect": "Office [phone].", "removed": 1 },
+    { "id": "iso-date-kept", "text": "Signed on 2026-12-19.", "expect": "Signed on 2026-12-19.", "removed": 0 },
+    { "id": "slash-date-kept", "text": "Due 19/12/2026.", "expect": "Due 19/12/2026.", "removed": 0 },
+    { "id": "amount-kept", "text": "The fee is $12,000, payable Net 90.", "expect": "The fee is $12,000, payable Net 90.", "removed": 0 },
+    { "id": "inr-amount-kept", "text": "₹3,68,940 in three milestones.", "expect": "₹3,68,940 in three milestones.", "removed": 0 },
+    { "id": "short-number-kept", "text": "Clause 14.2 applies for 30 days.", "expect": "Clause 14.2 applies for 30 days.", "removed": 0 },
+    { "id": "card-like-number", "text": "Card 4111 1111 1111 1111 on file.", "expect": "Card 4111 1111 1111 1111 on file.", "removed": 0, "note": "16 digits is longer than a phone number, so it stays. The guard covers contact details only; contracts should not hold card numbers." },
+    { "id": "empty", "text": "", "expect": "", "removed": 0 },
+    { "id": "not-text", "text": null, "expect": "", "removed": 0 }
+  ],
+  "secrets": [
+    { "id": "title-any-case", "text": "Proposal for PROJECT FALCON, see project falcon brief.", "secrets": ["Project Falcon"], "expect": "Proposal for [redacted], see [redacted] brief." },
+    { "id": "short-secret-skipped", "text": "An app for the ABC team.", "secrets": ["ABC"], "expect": "An app for the ABC team." },
+    { "id": "regex-characters", "text": "Budget (v2.0) [draft] is ready.", "secrets": ["(v2.0) [draft]"], "expect": "Budget [redacted] is ready." },
+    { "id": "secret-and-contact", "text": "Acme Rockets: email ceo@acme.test", "secrets": ["Acme Rockets"], "expect": "[redacted]: email [email]" }
+  ],
+  "businessNames": [
+    { "id": "spaces", "value": "  Acme   Web\n Studio  ", "expect": "Acme Web Studio" },
+    { "id": "punctuation-only", "value": "!!--", "expect": "" },
+    { "id": "one-letter", "value": "A", "expect": "" },
+    { "id": "too-long", "value": { "$repeat": ["Acme ", 40] }, "expectLength": 120 },
+    { "id": "unicode", "value": "Société Générale", "expect": "Société Générale" },
+    { "id": "null", "value": null, "expect": "" }
+  ],
+  "consent": [
+    { "id": "allow", "info": { "peerOrigin": "https://fairscope-rate-benchmarker.vercel.app/fairscope_rates", "decision": "allow", "requestText": "Get the rate tiers.", "source": "assistant" }, "expect": { "partner": "Fairscope Rate Desk", "origin": "https://fairscope-rate-benchmarker.vercel.app", "decision": "allowed", "request": "Get the rate tiers.", "source": "assistant" } },
+    { "id": "always", "info": { "peerOrigin": "https://zoupeng-ai.github.io/contractlens/contractlens", "decision": "always", "requestText": "Audit this clause." }, "expect": { "partner": "ContractLens", "decision": "always allowed", "source": "assistant" } },
+    { "id": "picked-demo", "info": { "peerOrigin": "https://foxapis.com/agentic/counterparty_check", "decision": "picked", "requestText": "Acme Web Studio", "source": "demo" }, "expect": { "partner": "Counterparty Check", "decision": "picked", "source": "demo" } },
+    { "id": "unknown-decision-is-declined", "info": { "peerOrigin": "https://foxapis.com", "decision": "maybe" }, "expect": { "decision": "declined" } },
+    { "id": "request-redacted-and-cut", "info": { "peerOrigin": "https://zoupeng-ai.github.io", "decision": "decline", "requestText": { "$join": ["Project Falcon: reach me at dev@falcon.test or +1 415 555 0100. ", { "$repeat": ["more text ", 30] }] } }, "secrets": ["Project Falcon"], "expect": { "decision": "declined", "requestStartsWith": "[redacted]: reach me at [email] or [phone].", "requestMaxLength": 140 } },
+    { "id": "unknown-origin", "info": { "peerOrigin": "https://evil.example/steal", "decision": "allow", "requestText": "x" }, "expect": { "partner": "https://evil.example", "origin": "https://evil.example" } },
+    { "id": "garbage-origin", "info": { "peerOrigin": "not a url", "decision": "allow" }, "expect": { "origin": "not a url" } }
+  ],
+  "partners": [
+    { "origin": "https://fairscope-rate-benchmarker.vercel.app", "key": "rates" },
+    { "origin": "https://fairscope-clause-guard.vercel.app/fairscope_clauses", "key": "clauses" },
+    { "origin": "https://zoupeng-ai.github.io/contractlens/", "key": "contractlens" },
+    { "origin": "https://foxapis.com/agentic/counterparty_check", "key": "counterparty" },
+    { "origin": "https://fairscope-rate-benchmarker.vercel.app.evil.example", "key": null },
+    { "origin": "http://fairscope-rate-benchmarker.vercel.app", "key": null },
+    { "origin": "", "key": null }
+  ],
+  "panel": [
+    { "id": "empty-page", "state": {}, "expect": { "rates": "Nothing from this page.", "clauses": "Nothing from this page.", "contractlens": "There is no contract on the page, so nothing.", "counterparty": "No business name is filled in, so nothing." } },
+    { "id": "contract-with-contacts", "state": { "contractText": "Pay within 14 days. Questions: ops@acme.test or 555-123-4567.", "clientName": "  Acme  Corp " }, "expect": { "contractlensIncludes": "It holds 2 email addresses or phone numbers", "counterparty": "The business name \"Acme Corp\"." } },
+    { "id": "long-contract-cut", "state": { "contractText": { "$repeat": ["Invoices are payable Net 90 days. ", 800] } }, "expect": { "contractlensIncludes": "12,000 characters of this contract, cut from 27,199", "clausesIncludes": "20,000 characters of this contract, cut from 27,199" } }
+  ],
+  "canary": [
+    { "id": "title-in-payload", "payload": { "contractText": "Terms for project falcon." }, "forbidden": ["Project Falcon"], "throws": true },
+    { "id": "not-present", "payload": "Net 90 days.", "forbidden": ["Project Falcon"], "throws": false },
+    { "id": "short-value-skipped", "payload": "An app.", "forbidden": ["app"], "throws": false }
+  ]
+}

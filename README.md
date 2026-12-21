@@ -23,7 +23,7 @@ Visitors with no model key can press **Play the scripted demo** in Scope Desk's 
 - `sites/scope-desk/` — Main site (`fairscope_desk`): interactive brief/contract workspace, `website_*` actions (`site-actions.js`), confirmation-gated irreversible SOW export, and peer links.
 - `sites/rate-benchmarker/` — Peer 1 (`fairscope_rates`): closed leaf benchmark desk publishing 2026 USD/INR rate tiers and module hour ranges.
 - `sites/clause-guard/` — Peer 2 (`fairscope_clauses`): closed leaf contract-risk desk with plain-English redlines.
-- `tests/` — Automated Node.js 22+ tests for the rules engine, site actions, counter-proposal, benchmarks, SOW integrity, partner consent cards and the no-key demo (`npm test`). `tests/e2e/demo-live.mjs` plays the demo in Chrome against the live partners (CI runs it).
+- `tests/` — Automated Node.js 22+ tests for the rules engine, site actions, counter-proposal, benchmarks, SOW integrity, partner consent cards and the no-key demo (`npm test`). `tests/e2e/demo-live.mjs` plays the demo in Chrome against the live partners (CI runs it). `tests/fixtures/` holds shared test data (briefs, contracts, budgets, offers and SOWs, each with its expected result) that `tests/fixtures.test.mjs` runs through the engine and the shared actions, and `docs/TEST_SCRIPTS.md` has the manual test scripts for the live sites and the pre-submission checklist.
 - `docs/DEVPOST_SUBMISSION.md` — Draft Devpost write-up and sub-2-minute video narration script.
 - `docs/AGENTIC_WEBSITES_ENTRY.md` — Draft rows for the community `agentic_websites.md` list.
 - `vercel.json` & `_headers` — Pre-configured `Access-Control-Allow-Origin: *` headers for public agent files.
