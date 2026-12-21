@@ -1,5 +1,5 @@
-/* Rate Desk — page layout only. Tokens and components live in ./scopeguard.css
-   (copied from packages/scopeguard-design). */
+/* Rate Desk — page layout only. Tokens and components live in ./fairscope.css
+   (copied from packages/fairscope-design). */
 
 .chip-link { text-decoration: none; }
 .chip-link:hover { color: var(--color-accent); border-color: var(--color-accent); }

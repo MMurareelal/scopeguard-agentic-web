@@ -1,4 +1,4 @@
-// Briefs ScopeGuard can't price, or can only partly read: work that isn't a web or app build
+// Briefs Fairscope can't price, or can only partly read: work that isn't a web or app build
 // (a logo, a video, bookkeeping), briefs not in English, and likely misspellings. Each must
 // say so plainly instead of pricing the brief as a basic web project. Also the warning for
 // a USD to INR rate outside 1-1000, and where the assistant sits on Scope Desk's page.
@@ -8,12 +8,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { analyzeScope, detectBriefLanguage, resolveExchangeRate } from "../packages/scopeguard-rules/scope-rules.js";
-import { buildCounterProposal } from "../packages/scopeguard-rules/counter-proposal.js";
+import { analyzeScope, detectBriefLanguage, resolveExchangeRate } from "../packages/fairscope-rules/scope-rules.js";
+import { buildCounterProposal } from "../packages/fairscope-rules/counter-proposal.js";
 import { draftCounterProposal, estimateScope } from "../sites/scope-desk/scope-service.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const pack = JSON.parse(fs.readFileSync(path.join(root, "packages/scopeguard-rules/rule-packs/default-web-dev.json"), "utf8"));
+const pack = JSON.parse(fs.readFileSync(path.join(root, "packages/fairscope-rules/rule-packs/default-web-dev.json"), "utf8"));
 const fit = (brief) => analyzeScope(brief, { level: "mid" }, pack).briefFit;
 
 // The two demo presets on Scope Desk, word for word. The video script relies on their numbers.

@@ -1,5 +1,5 @@
-/* Scope Desk — page layout only. Tokens and components live in ./scopeguard.css
-   (copied from packages/scopeguard-design). */
+/* Scope Desk — page layout only. Tokens and components live in ./fairscope.css
+   (copied from packages/fairscope-design). */
 
 .workspace {
   display: grid;
@@ -191,6 +191,57 @@
 }
 .hero { padding-block: var(--space-8) var(--space-6); }
 .preset-row { grid-column: 1 / -1; }
+
+/* Verdict for agents: the reason codes as a wrapping row of chips */
+.chip-row {
+  list-style: none;
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.chip-row:empty { display: none; }
+.chip-row code { font-size: inherit; }
+
+/* Questions that narrow the price: one question per row, its choices in a select */
+.question-list .question {
+  display: grid;
+  gap: var(--space-2);
+}
+.question-list .question select { width: 100%; }
+
+/* Referee a deal */
+.referee-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-6);
+}
+@media (max-width: 800px) {
+  .referee-layout { grid-template-columns: 1fr; }
+}
+.referee-side {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.referee-side legend {
+  padding: 0;
+  margin-bottom: var(--space-3);
+  font-weight: 650;
+}
+#referee-result:empty { display: none; }
+#referee-result { margin-top: var(--space-5); display: grid; gap: var(--space-4); }
+.referee-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+@media (max-width: 800px) {
+  .referee-sides { grid-template-columns: 1fr; }
+}
+.referee-change { display: grid; gap: var(--space-1); }
 
 /* A USD to INR rate the audit can't use */
 .field__hint--warning { color: var(--color-warn); font-weight: 600; }

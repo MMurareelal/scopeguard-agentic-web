@@ -1,0 +1,18 @@
+{
+  "protocol": "fairscope-link/v1",
+  "exports": [
+    {
+      "network": "fairscope_desk",
+      "front_man": "fairscope_assistant",
+      "aliases": [
+        "fairscope_desk",
+        "fairscope_assistant"
+      ],
+      "url": "fairscope_desk"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

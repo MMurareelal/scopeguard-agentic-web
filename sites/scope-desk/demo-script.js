@@ -11,17 +11,17 @@ import { MAX_SHARED_CONTRACT_CHARS, cleanBusinessName, redactContactDetails } fr
 
 /**
  * The sites the demo asks, with the bridge each shares its reads through. Each network URL
- * is the one the assistant itself calls (scopeguard_desk.hocon), and each origin is in
+ * is the one the assistant itself calls (fairscope_desk.hocon), and each origin is in
  * agent-manifest.json's allowed_peers; tests/no-key-demo.test.mjs checks both.
  */
 export const DEMO_PARTNERS = Object.freeze({
   rates: Object.freeze({
     key: "rates",
-    label: "ScopeGuard Rate Desk",
-    owner: "ScopeGuard (this project)",
-    network: "https://scopeguard-rate-benchmarker.vercel.app/scopeguard_rates",
-    bridge: "https://scopeguard-rate-benchmarker.vercel.app/bridge/action-bridge.html",
-    page: "https://scopeguard-rate-benchmarker.vercel.app/",
+    label: "Fairscope Rate Desk",
+    owner: "Fairscope (this project)",
+    network: "https://fairscope-rate-benchmarker.vercel.app/fairscope_rates",
+    bridge: "https://fairscope-rate-benchmarker.vercel.app/bridge/action-bridge.html",
+    page: "https://fairscope-rate-benchmarker.vercel.app/",
   }),
   contractlens: Object.freeze({
     key: "contractlens",
@@ -82,7 +82,7 @@ export function describeAudit(audit) {
     ? `${risky} risky clause${risky === 1 ? "" : "s"} and ${missing} missing protection${missing === 1 ? "" : "s"} in the contract`
     : "no contract on the page";
   if (scope.briefFit && scope.briefFit.priced === false) {
-    return `ScopeGuard can't price this brief (${scope.briefFit.reason}), and found ${clauseText}.`;
+    return `Fairscope can't price this brief (${scope.briefFit.reason}), and found ${clauseText}.`;
   }
   const hours = scope.estimatedHours || {};
   const fee = scope.fairFeeUsd || {};
@@ -142,7 +142,7 @@ export function describeContractLens(result, ourCount) {
   const total = Number.isFinite(counts.total) ? counts.total : findings.length;
   return `ContractLens scores the contract ${Number.isFinite(result?.score) ? `${result.score}/100` : "?"}${
     result?.grade ? ` (${result.grade})` : ""
-  } with ${total} finding${total === 1 ? "" : "s"}: ${counts.high ?? "?"} high, ${counts.medium ?? "?"} medium. ScopeGuard's own rules found ${ourCount}.${
+  } with ${total} finding${total === 1 ? "" : "s"}: ${counts.high ?? "?"} high, ${counts.medium ?? "?"} medium. Fairscope's own rules found ${ourCount}.${
     titles.length ? ` Its top flags: ${titles.join("; ")}.` : ""
   }`;
 }
@@ -249,7 +249,7 @@ export class DemoScript {
       if (records) lines.push(records);
     }
 
-    lines.push("Fees are ScopeGuard's own 2026 benchmarks, not live quotes; clause findings are educational, not legal advice.");
+    lines.push("Fees are Fairscope's own 2026 benchmarks, not live quotes; clause findings are educational, not legal advice.");
     return this.finish(lines);
   }
 

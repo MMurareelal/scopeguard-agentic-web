@@ -18,25 +18,28 @@ import { websiteToolRefusal } from "../sites/scope-desk/runtime/runner.js";
 import { sealSow } from "../sites/scope-desk/rules/sow-integrity.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const pack = JSON.parse(fs.readFileSync(path.join(root, "packages/scopeguard-rules/rule-packs/default-web-dev.json"), "utf8"));
+const pack = JSON.parse(fs.readFileSync(path.join(root, "packages/fairscope-rules/rule-packs/default-web-dev.json"), "utf8"));
 const readme = fs.readFileSync(path.join(root, "README.md"), "utf8");
 const directoryEntry = fs.readFileSync(path.join(root, "docs/AGENTIC_WEBSITES_ENTRY.md"), "utf8");
 
-/** Another agent site, such as a freelance marketplace, that calls ScopeGuard. */
+/** Another agent site, such as a freelance marketplace, that calls Fairscope. */
 const CALLER = "https://marketplace.example";
 
 /** Each site, its live origin and the reads the README says it shares. */
 const SITES = [
-  { dir: "scope-desk", network: "scopeguard_desk", origin: "https://scopeguard-scope-desk.vercel.app",
-    shared: ["estimate_scope", "scan_contract", "draft_counter_proposal", "verify_sow"] },
-  { dir: "rate-benchmarker", network: "scopeguard_rates", origin: "https://scopeguard-rate-benchmarker.vercel.app",
+  { dir: "scope-desk", network: "fairscope_desk", origin: "https://fairscope-scope-desk.vercel.app",
+    shared: ["estimate_scope", "scan_contract", "draft_counter_proposal", "evaluate_offer", "compare_offers", "verify_sow", "replay_result"] },
+  { dir: "rate-benchmarker", network: "fairscope_rates", origin: "https://fairscope-rate-benchmarker.vercel.app",
     shared: ["get_rate_tiers"] },
-  { dir: "clause-guard", network: "scopeguard_clauses", origin: "https://scopeguard-clause-guard.vercel.app",
+  { dir: "clause-guard", network: "fairscope_clauses", origin: "https://fairscope-clause-guard.vercel.app",
     shared: ["get_clause_catalog", "scan_contract"] },
 ];
 
-/** Field names that would carry personal details. No shared action may ask for one. */
-const PERSONAL_FIELD = /name|email|phone|address|client(?!Text)|company|person|contact/i;
+/**
+ * Field names that would carry personal details. No shared action may ask for one.
+ * clientOffer is the client's price and terms for the referee, not who the client is.
+ */
+const PERSONAL_FIELD = /name|email|phone|address|client(?!Text|Offer)|company|person|contact/i;
 
 // The sites read their rule pack with fetch. In a browser that is an https URL on the
 // site's own origin; here it is a file: URL, which Node's fetch does not read.
@@ -112,7 +115,8 @@ for (const site of SITES) {
     for (const action of catalog) {
       assert.equal(action.effect, "read");
       assert.deepEqual(action.slyData, { reads: [], writes: [] }, `${action.name} reads or writes private context`);
-      for (const field of Object.keys(action.inputSchema.properties)) {
+      const fields = (schema) => Object.entries(schema.properties || {}).flatMap(([k, v]) => [k, ...fields(v.items || v)]);
+      for (const field of fields(action.inputSchema)) {
         assert.doesNotMatch(field, PERSONAL_FIELD, `${action.name} asks for ${field}`);
       }
       await assert.rejects(call(action.name, { clientEmail: "someone@example.com" }), /Unexpected arguments\.clientEmail|Missing arguments/);
@@ -232,8 +236,8 @@ function filesACallerReads(site) {
     "/agent-manifest.json",
     `/${site.network}.network.json`,
     "/links.json",
-    "/.well-known/scopeguard.json",
-    "/.well-known/scopeguard-agent.json",
+    "/.well-known/fairscope.json",
+    "/.well-known/fairscope-agent.json",
     "/rules/default-web-dev.json",
   ];
 }

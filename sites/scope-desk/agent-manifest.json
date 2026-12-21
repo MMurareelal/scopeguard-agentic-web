@@ -1,10 +1,10 @@
 {
-  "brand": "ScopeGuard Assistant",
+  "brand": "Fairscope Assistant",
   "networks": [
     {
-      "name": "scopeguard_desk",
-      "front_man": "scopeguard_assistant",
-      "hocon": "./scopeguard_desk.network.json",
+      "name": "fairscope_desk",
+      "front_man": "fairscope_assistant",
+      "hocon": "./fairscope_desk.network.json",
       "description": "Estimate freelance web/full-stack hours, check USD/INR fair fee bands, scan contract clauses for risk, and lock an approved Statement of Work.",
       "tags": [
         "agentified-website",
@@ -19,6 +19,9 @@
         "Before I sign, what public records are filed under my client's business name, Intel?",
         "Estimate this brief for a senior developer: a Shopify store with Stripe checkout and an admin dashboard, budget $3,000.",
         "Lock this approved scope and export the Markdown Statement of Work.",
+        "Should I accept this offer? Give the verdict and its reason codes.",
+        "What should I ask the client to tighten this estimate?",
+        "Referee this deal: I offer $9,000 with my terms, the client offers $3,000. What's a fair settlement?",
         "Can you file a legal lawsuit or guarantee this contract in court?"
       ]
     }
@@ -29,20 +32,20 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
-    "https://scopeguard-rate-benchmarker.vercel.app",
-    "https://scopeguard-clause-guard.vercel.app",
+    "https://fairscope-rate-benchmarker.vercel.app",
+    "https://fairscope-clause-guard.vercel.app",
     "https://zoupeng-ai.github.io",
     "https://foxapis.com"
   ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees on a consent card: ScopeGuard's Rate Desk and Clause Guard, and two sites run by other teams: ContractLens, an independent contract auditor, and Counterparty Check, which lists public records filed under a business name."
+    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees on a consent card: Fairscope's Rate Desk and Clause Guard, and two sites run by other teams: ContractLens, an independent contract auditor, and Counterparty Check, which lists public records filed under a business name."
   },
   "agent_mcp": {
-    "protocol": "scopeguard-agent-mcp/v1",
-    "network": "scopeguard_desk",
-    "front_man": "scopeguard_assistant",
+    "protocol": "fairscope-agent-mcp/v1",
+    "network": "fairscope_desk",
+    "front_man": "fairscope_assistant",
     "available": false,
     "reason": "This is a static bundle; a public MCP facade requires an application host."
   },
@@ -50,16 +53,16 @@
     "primary": "#38bdf8"
   },
   "linking": {
-    "protocol": "scopeguard-link/v1",
+    "protocol": "fairscope-link/v1",
     "exports": [
       {
-        "network": "scopeguard_desk",
-        "front_man": "scopeguard_assistant",
+        "network": "fairscope_desk",
+        "front_man": "fairscope_assistant",
         "aliases": [
-          "scopeguard_desk",
-          "scopeguard_assistant"
+          "fairscope_desk",
+          "fairscope_assistant"
         ],
-        "url": "scopeguard_desk"
+        "url": "fairscope_desk"
       }
     ],
     "imports": [],
@@ -87,7 +90,10 @@
       "estimate_scope",
       "scan_contract",
       "draft_counter_proposal",
-      "verify_sow"
+      "evaluate_offer",
+      "compare_offers",
+      "verify_sow",
+      "replay_result"
     ]
   }
 }

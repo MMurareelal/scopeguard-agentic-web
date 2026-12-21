@@ -1,5 +1,5 @@
 /**
- * Shared, zero-dependency text matching helpers for the ScopeGuard rules engine.
+ * Shared, zero-dependency text matching helpers for the Fairscope rules engine.
  *
  * - Whole-word matching: "ai" no longer matches "maintain", "live" no longer matches "deliver".
  *   A trailing plural "s"/"es" is allowed, so "payment" still matches "payments".

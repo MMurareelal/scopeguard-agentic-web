@@ -14,8 +14,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { analyzeScope, combineRisk } from "../packages/scopeguard-rules/scope-rules.js";
-import { scanContractClauses } from "../packages/scopeguard-rules/clause-rules.js";
+import { analyzeScope, combineRisk } from "../packages/fairscope-rules/scope-rules.js";
+import { scanContractClauses } from "../packages/fairscope-rules/clause-rules.js";
 import { rateTiers } from "../sites/rate-benchmarker/rate-facts.js";
 import {
   DEMO_ACTIONS,
@@ -30,8 +30,8 @@ import {
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (...parts) => fs.readFileSync(path.join(root, ...parts), "utf8");
-const pack = JSON.parse(read("packages/scopeguard-rules/rule-packs/default-web-dev.json"));
-const deskHocon = JSON.parse(read("sites/scope-desk/scopeguard_desk.hocon"));
+const pack = JSON.parse(read("packages/fairscope-rules/rule-packs/default-web-dev.json"));
+const deskHocon = JSON.parse(read("sites/scope-desk/fairscope_desk.hocon"));
 const deskManifest = JSON.parse(read("sites/scope-desk/agent-manifest.json"));
 const html = read("sites/scope-desk/index.html");
 
@@ -271,7 +271,7 @@ test("a partner that fails or refuses is reported, and the demo goes on", async 
   });
   const summary = await new DemoScript(io).run({ clientName: "Intel" });
   const tools = emitted(io, "tool");
-  assert.equal(tools.find((t) => t.label === "ScopeGuard Rate Desk").status, "error");
+  assert.equal(tools.find((t) => t.label === "Fairscope Rate Desk").status, "error");
   assert.equal(tools.find((t) => t.label === "ContractLens").status, "refused");
   assert.ok(steps(io, "partner").some((s) => s.name === "check_chosen_company"));
   assert.ok(!summary.lines.some((l) => /Rate Desk publishes|ContractLens scores/.test(l)), "no numbers from a failed call");

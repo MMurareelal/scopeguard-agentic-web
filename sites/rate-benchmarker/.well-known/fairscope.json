@@ -1,0 +1,18 @@
+{
+  "protocol": "fairscope-link/v1",
+  "exports": [
+    {
+      "network": "fairscope_rates",
+      "front_man": "rate_benchmarker_assistant",
+      "aliases": [
+        "fairscope_rates",
+        "rate_benchmarker_assistant"
+      ],
+      "url": "fairscope_rates"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

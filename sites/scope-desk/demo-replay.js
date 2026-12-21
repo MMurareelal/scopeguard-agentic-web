@@ -55,7 +55,7 @@ export class NoKeyDemo {
   // ---- io for DemoScript ----
 
   consentDecided(info) {
-    if (typeof window !== "undefined") window.ScopeGuardApp?.recordConsentDecision?.(info);
+    if (typeof window !== "undefined") window.FairscopeApp?.recordConsentDecision?.(info);
   }
 
   async callLocal(name, args) {

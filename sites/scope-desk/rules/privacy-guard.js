@@ -95,23 +95,23 @@ export function cleanBusinessName(value) {
 }
 
 /**
- * What each partner receives. Each origin is a partner in scopeguard_desk.hocon's
+ * What each partner receives. Each origin is a partner in fairscope_desk.hocon's
  * link_labels; tests/privacy-guard.test.mjs checks that they stay in step.
  */
 export const PARTNER_SHARING = Object.freeze([
   Object.freeze({
     key: "rates",
-    label: "ScopeGuard Rate Desk",
-    origin: "https://scopeguard-rate-benchmarker.vercel.app",
-    runBy: "ScopeGuard (this project)",
+    label: "Fairscope Rate Desk",
+    origin: "https://fairscope-rate-benchmarker.vercel.app",
+    runBy: "Fairscope (this project)",
     reads: Object.freeze(["get_rate_tiers"]),
     receives: "Only the assistant's short question. Its read, get_rate_tiers, takes no input, so nothing from the page is needed.",
   }),
   Object.freeze({
     key: "clauses",
-    label: "ScopeGuard Clause Guard",
-    origin: "https://scopeguard-clause-guard.vercel.app",
-    runBy: "ScopeGuard (this project)",
+    label: "Fairscope Clause Guard",
+    origin: "https://fairscope-clause-guard.vercel.app",
+    runBy: "Fairscope (this project)",
     reads: Object.freeze(["get_clause_catalog", "scan_contract"]),
     receives: "The assistant's short question. get_clause_catalog takes no input; scan_contract takes contract clauses, up to 20,000 characters, when the assistant asks it to scan them.",
   }),

@@ -58,6 +58,10 @@ export function buildSowMarkdown({ audit, proposal, exchangeRateLabel, date }) {
       return m ? `- ${label} (${m.hoursMin}–${m.hoursMax} hrs before risk buffer)` : `- ${label}`;
     }),
   ];
+  // Answers to the clarifying questions narrowed the estimate, so the SOW records them.
+  if (scope.answered?.length) {
+    lines.push("", "## Scope Assumptions", ...scope.answered.map((a) => `- **${safe(a.about)}:** ${safe(a.label)}`));
+  }
   for (const phase of later) {
     lines.push(
       "",

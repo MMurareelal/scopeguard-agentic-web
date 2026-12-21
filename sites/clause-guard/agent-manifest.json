@@ -1,10 +1,10 @@
 {
-  "brand": "ScopeGuard Clause Guard",
+  "brand": "Fairscope Clause Guard",
   "networks": [
     {
-      "name": "scopeguard_clauses",
+      "name": "fairscope_clauses",
       "front_man": "clause_guard_assistant",
-      "hocon": "./scopeguard_clauses.network.json",
+      "hocon": "./fairscope_clauses.network.json",
       "description": "Explains risky freelance contract clauses with plain-English redlines, and scans contract text for risky clauses and missing protections. Educational templates, not legal advice.",
       "tags": [
         "agentified-website",
@@ -31,8 +31,8 @@
     "note": "Leaf clause desk: shares get_clause_catalog and scan_contract with any agent site and calls no other origins."
   },
   "agent_mcp": {
-    "protocol": "scopeguard-agent-mcp/v1",
-    "network": "scopeguard_clauses",
+    "protocol": "fairscope-agent-mcp/v1",
+    "network": "fairscope_clauses",
     "front_man": "clause_guard_assistant",
     "available": false,
     "reason": "This is a static bundle; a public MCP facade requires an application host."
@@ -41,16 +41,16 @@
     "primary": "#38bdf8"
   },
   "linking": {
-    "protocol": "scopeguard-link/v1",
+    "protocol": "fairscope-link/v1",
     "exports": [
       {
-        "network": "scopeguard_clauses",
+        "network": "fairscope_clauses",
         "front_man": "clause_guard_assistant",
         "aliases": [
-          "scopeguard_clauses",
+          "fairscope_clauses",
           "clause_guard_assistant"
         ],
-        "url": "scopeguard_clauses"
+        "url": "fairscope_clauses"
       }
     ],
     "imports": [],

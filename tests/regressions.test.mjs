@@ -3,14 +3,14 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { analyzeScope } from "../packages/scopeguard-rules/scope-rules.js";
-import { scanContractClauses } from "../packages/scopeguard-rules/clause-rules.js";
-import { findMatch, isNegated } from "../packages/scopeguard-rules/text-match.js";
+import { analyzeScope } from "../packages/fairscope-rules/scope-rules.js";
+import { scanContractClauses } from "../packages/fairscope-rules/clause-rules.js";
+import { findMatch, isNegated } from "../packages/fairscope-rules/text-match.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, "..");
 const rulePack = JSON.parse(
-  fs.readFileSync(path.join(root, "packages/scopeguard-rules/rule-packs/default-web-dev.json"), "utf8")
+  fs.readFileSync(path.join(root, "packages/fairscope-rules/rule-packs/default-web-dev.json"), "utf8")
 );
 const moduleIds = (res) => res.detectedModules.map((m) => m.id);
 const findingIds = (res) => res.findings.map((f) => f.id);
@@ -147,29 +147,34 @@ test("milestones follow a fair budget, and fall back to the likely fee for a low
 
 // --- Site copies stay in sync ------------------------------------------------------------
 
-test("every site copy of the design system matches packages/scopeguard-design", () => {
-  const pkg = path.join(root, "packages/scopeguard-design");
+test("every site copy of the design system matches packages/fairscope-design", () => {
+  const pkg = path.join(root, "packages/fairscope-design");
   for (const site of ["scope-desk", "rate-benchmarker", "clause-guard"]) {
-    for (const file of ["scopeguard.css", "assistant.css"]) {
+    for (const file of ["fairscope.css", "assistant.css"]) {
       assert.equal(
         fs.readFileSync(path.join(root, "sites", site, file), "utf8"),
         fs.readFileSync(path.join(pkg, file), "utf8"),
-        `sites/${site}/${file} is out of date — copy it from packages/scopeguard-design/${file}`
+        `sites/${site}/${file} is out of date — copy it from packages/fairscope-design/${file}`
       );
     }
     const html = fs.readFileSync(path.join(root, "sites", site, "index.html"), "utf8");
-    assert.match(html, /<link rel="stylesheet" href="\.\/scopeguard\.css" \/>/, `${site} must load scopeguard.css`);
+    assert.match(html, /<link rel="stylesheet" href="\.\/fairscope\.css" \/>/, `${site} must load fairscope.css`);
   }
 });
 
-test("every site copy of the engine and rule pack matches packages/scopeguard-rules", () => {
-  const pkg = path.join(root, "packages/scopeguard-rules");
+test("every site copy of the engine and rule pack matches packages/fairscope-rules", () => {
+  const pkg = path.join(root, "packages/fairscope-rules");
   const pairs = [
     ["scope-rules.js", "sites/scope-desk/rules/scope-rules.js"],
     ["clause-rules.js", "sites/scope-desk/rules/clause-rules.js"],
     ["text-match.js", "sites/scope-desk/rules/text-match.js"],
     ["counter-proposal.js", "sites/scope-desk/rules/counter-proposal.js"],
     ["sow-integrity.js", "sites/scope-desk/rules/sow-integrity.js"],
+    ["result-codes.js", "sites/scope-desk/rules/result-codes.js"],
+    ["fingerprint.js", "sites/scope-desk/rules/fingerprint.js"],
+    ["result-v1.schema.json", "sites/scope-desk/rules/result-v1.schema.json"],
+    ["referee.js", "sites/scope-desk/rules/referee.js"],
+    ["result-codes.js", "sites/clause-guard/rules/result-codes.js"],
     ["privacy-guard.js", "sites/scope-desk/rules/privacy-guard.js"],
     ["rule-packs/default-web-dev.json", "sites/scope-desk/rules/default-web-dev.json"],
     ["rule-packs/default-web-dev.json", "sites/rate-benchmarker/rules/default-web-dev.json"],
@@ -183,7 +188,7 @@ test("every site copy of the engine and rule pack matches packages/scopeguard-ru
     assert.equal(
       fs.readFileSync(path.join(root, copy), "utf8"),
       fs.readFileSync(path.join(pkg, src), "utf8"),
-      `${copy} is out of date — copy it from packages/scopeguard-rules/${src}`
+      `${copy} is out of date — copy it from packages/fairscope-rules/${src}`
     );
   }
 });

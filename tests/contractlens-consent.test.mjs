@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { dispatchToolCall } from "../sites/scope-desk/runtime/runner.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const network = JSON.parse(fs.readFileSync(path.join(root, "sites/scope-desk/scopeguard_desk.hocon"), "utf8"));
+const network = JSON.parse(fs.readFileSync(path.join(root, "sites/scope-desk/fairscope_desk.hocon"), "utf8"));
 const CONTRACTLENS = "https://zoupeng-ai.github.io/contractlens/contractlens";
 const CLAUSES = "Invoices are payable Net 90 days. Client may terminate at any time without liability.";
 
@@ -20,8 +20,8 @@ function makeCtx(decision) {
   const events = [];
   const ctx = {
     trace: { note: () => {} },
-    baseOrigin: "https://scopeguard-scope-desk.vercel.app",
-    displayOrigin: "scopeguard-scope-desk.vercel.app",
+    baseOrigin: "https://fairscope-scope-desk.vercel.app",
+    displayOrigin: "fairscope-scope-desk.vercel.app",
     composition: {
       deadline: Date.now() + 60_000,
       remoteCalls: 0,

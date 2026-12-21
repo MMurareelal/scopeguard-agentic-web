@@ -4,14 +4,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { analyzeScope } from "../packages/scopeguard-rules/scope-rules.js";
-import { scanContractClauses } from "../packages/scopeguard-rules/clause-rules.js";
-import { sentenceAround } from "../packages/scopeguard-rules/text-match.js";
-import { buildCounterProposal, QUOTE_STEP_USD } from "../packages/scopeguard-rules/counter-proposal.js";
+import { analyzeScope } from "../packages/fairscope-rules/scope-rules.js";
+import { scanContractClauses } from "../packages/fairscope-rules/clause-rules.js";
+import { sentenceAround } from "../packages/fairscope-rules/text-match.js";
+import { buildCounterProposal, QUOTE_STEP_USD } from "../packages/fairscope-rules/counter-proposal.js";
 import { draftCounterProposal, serviceActions } from "../sites/scope-desk/scope-service.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const pack = JSON.parse(fs.readFileSync(path.join(root, "packages/scopeguard-rules/rule-packs/default-web-dev.json"), "utf8"));
+const pack = JSON.parse(fs.readFileSync(path.join(root, "packages/fairscope-rules/rule-packs/default-web-dev.json"), "utf8"));
 
 // The "Load Risky Brief" preset on Scope Desk.
 const RISKY_BRIEF =

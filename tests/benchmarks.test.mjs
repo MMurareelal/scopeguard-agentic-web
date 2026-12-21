@@ -4,12 +4,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { analyzeScope, resolveExchangeRate } from "../packages/scopeguard-rules/scope-rules.js";
+import { analyzeScope, resolveExchangeRate } from "../packages/fairscope-rules/scope-rules.js";
 import { provenanceSummary, rateTiers } from "../sites/rate-benchmarker/rate-facts.js";
 import { estimateScope } from "../sites/scope-desk/scope-service.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const pack = JSON.parse(fs.readFileSync(path.join(root, "packages/scopeguard-rules/rule-packs/default-web-dev.json"), "utf8"));
+const pack = JSON.parse(fs.readFileSync(path.join(root, "packages/fairscope-rules/rule-packs/default-web-dev.json"), "utf8"));
 const BRIEF = "Build a responsive landing page, auth login with roles, and Stripe subscription billing.";
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 

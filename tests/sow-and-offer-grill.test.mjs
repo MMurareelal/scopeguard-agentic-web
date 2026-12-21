@@ -5,13 +5,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 
-import { analyzeScope } from "../packages/scopeguard-rules/scope-rules.js";
-import { scanContractClauses } from "../packages/scopeguard-rules/clause-rules.js";
-import { buildCounterProposal, QUOTE_STEP_USD } from "../packages/scopeguard-rules/counter-proposal.js";
-import { RECEIPT_MARKER, sealSow, verifySow } from "../packages/scopeguard-rules/sow-integrity.js";
+import { analyzeScope } from "../packages/fairscope-rules/scope-rules.js";
+import { scanContractClauses } from "../packages/fairscope-rules/clause-rules.js";
+import { buildCounterProposal, QUOTE_STEP_USD } from "../packages/fairscope-rules/counter-proposal.js";
+import { RECEIPT_MARKER, sealSow, verifySow } from "../packages/fairscope-rules/sow-integrity.js";
 import { buildSowMarkdown } from "../sites/scope-desk/sow-document.js";
 
-const pack = JSON.parse(fs.readFileSync(new URL("../packages/scopeguard-rules/rule-packs/default-web-dev.json", import.meta.url)));
+const pack = JSON.parse(fs.readFileSync(new URL("../packages/fairscope-rules/rule-packs/default-web-dev.json", import.meta.url)));
 const BRIEFS = {
   risky: "Need a simple app just like Amazon with ecommerce cart, auth login, Stripe payments, admin dashboard, AI chatbot, and more. Must be done ASAP this week with unlimited revisions and pay at the end after launch.",
   clean: "Build a responsive landing page, auth login with roles, PostgreSQL database CRUD backend, Stripe subscription billing, and Vercel deployment with QA testing.",

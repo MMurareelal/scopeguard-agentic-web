@@ -1,0 +1,18 @@
+{
+  "protocol": "fairscope-link/v1",
+  "exports": [
+    {
+      "network": "fairscope_clauses",
+      "front_man": "clause_guard_assistant",
+      "aliases": [
+        "fairscope_clauses",
+        "clause_guard_assistant"
+      ],
+      "url": "fairscope_clauses"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

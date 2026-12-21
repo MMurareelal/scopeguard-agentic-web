@@ -37,7 +37,7 @@ try {
   await page.goto(base);
   await page.waitForSelector("#demo-play");
   // The page loads the risky preset on its own; wait until its audit ran.
-  await page.waitForFunction(() => window.ScopeGuardApp && document.querySelector("#contract-text").value.length > 0);
+  await page.waitForFunction(() => window.FairscopeApp && document.querySelector("#contract-text").value.length > 0);
   await page.fill("#demo-client", "Intel");
   await page.click("#demo-play");
   const deadline = Date.now() + 120_000;

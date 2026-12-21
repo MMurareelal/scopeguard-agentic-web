@@ -3,11 +3,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { analyzeScope } from "../packages/scopeguard-rules/scope-rules.js";
-import { scanContractClauses } from "../packages/scopeguard-rules/clause-rules.js";
+import { analyzeScope } from "../packages/fairscope-rules/scope-rules.js";
+import { scanContractClauses } from "../packages/fairscope-rules/clause-rules.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const packPath = path.resolve(__dirname, "../packages/scopeguard-rules/rule-packs/default-web-dev.json");
+const packPath = path.resolve(__dirname, "../packages/fairscope-rules/rule-packs/default-web-dev.json");
 const rulePack = JSON.parse(fs.readFileSync(packPath, "utf8"));
 
 test("analyzeScope detects modules, applies high-risk buffer, and flags lowball budget", () => {
@@ -59,11 +59,11 @@ test("scanContractClauses handles empty input cleanly", () => {
 test("All site agent-manifest.json and .hocon files are valid JSON", () => {
   const files = [
     "../sites/scope-desk/agent-manifest.json",
-    "../sites/scope-desk/scopeguard_desk.hocon",
+    "../sites/scope-desk/fairscope_desk.hocon",
     "../sites/rate-benchmarker/agent-manifest.json",
-    "../sites/rate-benchmarker/scopeguard_rates.hocon",
+    "../sites/rate-benchmarker/fairscope_rates.hocon",
     "../sites/clause-guard/agent-manifest.json",
-    "../sites/clause-guard/scopeguard_clauses.hocon"
+    "../sites/clause-guard/fairscope_clauses.hocon"
   ];
   for (const rel of files) {
     const parsed = JSON.parse(fs.readFileSync(path.resolve(__dirname, rel), "utf8"));

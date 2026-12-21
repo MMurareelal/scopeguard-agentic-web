@@ -38,7 +38,7 @@ jobs:
       - name: Generated network files are up to date
         run: |
           set -e
-          for pair in "scope-desk scopeguard_desk" "rate-benchmarker scopeguard_rates" "clause-guard scopeguard_clauses"; do
+          for pair in "scope-desk fairscope_desk" "rate-benchmarker fairscope_rates" "clause-guard fairscope_clauses"; do
             set -- $pair
             node .agentic-web/skills/agentify-website/scripts/build_network.mjs \
               "sites/$1/$2.hocon" --manifest "sites/$1/agent-manifest.json" --check
@@ -67,16 +67,16 @@ jobs:
             https://zoupeng-ai.github.io/contractlens/contractlens \
             https://foxapis.com/agentic/counterparty_check; do
             node .agentic-web/skills/agentify-website/scripts/check_partner.mjs "$partner" \
-              --origin https://scopeguard-scope-desk.vercel.app || status=1
+              --origin https://fairscope-scope-desk.vercel.app || status=1
           done
           exit $status
 
       - uses: actions/checkout@v4
         with:
-          path: scopeguard
+          path: fairscope
 
       - name: No-key demo plays against the live partners in Chrome
-        working-directory: scopeguard
+        working-directory: fairscope
         run: |
           npm install --no-save playwright-core@1
           node tests/e2e/demo-live.mjs

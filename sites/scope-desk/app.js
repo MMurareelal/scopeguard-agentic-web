@@ -1,5 +1,7 @@
-import { analyzeScope, combineRisk, exchangeRateWarning, USD_TO_INR_LIMITS } from "./rules/scope-rules.js";
+import { analyzeScope, combineRisk, exchangeRateWarning, USD_TO_INR_LIMITS, questionCode } from "./rules/scope-rules.js";
 import { scanContractClauses } from "./rules/clause-rules.js";
+import { clauseFindings, scopeFindings, verdictFor } from "./rules/result-codes.js";
+import { runAction } from "./scope-service.js";
 import { buildCounterProposal } from "./rules/counter-proposal.js";
 import { sealSow, verifySow } from "./rules/sow-integrity.js";
 import { buildSowMarkdown } from "./sow-document.js";
@@ -32,6 +34,13 @@ let rulePack = null;
 let lastAudit = null;
 let lastProposal = null;
 let lastReceipt = null;
+/** The visitor's answers to the audit's questions: question code to choice. */
+let pageAnswers = new Map();
+
+function answersList() {
+  return [...pageAnswers].map(([code, choice]) => ({ code, choice }));
+}
+
 const consentLog = [];
 const CONSENT_LOG_LIMIT = 50;
 
@@ -64,16 +73,20 @@ export function runAuditFromInputs() {
   const usdToInr = el("usd-to-inr").value ? Number(el("usd-to-inr").value) : null;
   const contractText = el("contract-text").value;
 
-  const scope = analyzeScope(brief, { level, budgetUsd, usdToInr }, rulePack);
+  const scope = analyzeScope(brief, { level, budgetUsd, usdToInr, answers: answersList() }, rulePack);
   const clauses = scanContractClauses(contractText, rulePack);
   const { score: combinedRisk, level: combinedLevel } = combineRisk(scope.riskScore, clauses.clauseRiskScore, Boolean(contractText.trim()));
 
-  lastAudit = { title, brief, contractText, scope, clauses, combinedRisk, combinedLevel };
+  // The same reason codes and verdict the shared actions give other agents.
+  const flags = [...scopeFindings(scope), ...(contractText.trim() ? clauseFindings(clauses) : [])];
+  const verdict = verdictFor(flags);
+
+  lastAudit = { title, brief, contractText, scope, clauses, combinedRisk, combinedLevel, flags, verdict };
   renderAudit(lastAudit);
   return lastAudit;
 }
 
-const RATE_DESK_URL = "https://scopeguard-rate-benchmarker.vercel.app/";
+const RATE_DESK_URL = "https://fairscope-rate-benchmarker.vercel.app/";
 
 function exchangeRateLabel(fx) {
   if (fx.source === "visitor") {
@@ -113,6 +126,87 @@ function setStat(id, value, sub) {
   el(id).replaceChildren(value, small);
 }
 
+const VERDICT_TONES = { accept: "low", negotiate: "medium", decline: "high" };
+
+/** Show the verdict and reason codes an agent would get for these inputs. */
+function renderVerdict(verdict) {
+  const badge = el("verdict-badge");
+  badge.textContent = verdict.recommendation.toUpperCase();
+  badge.className = `status-badge ${VERDICT_TONES[verdict.recommendation]}`;
+  el("verdict-summary").textContent = verdict.summary;
+  const codes = verdict.reasonCodes.map((code) => {
+    const chip = document.createElement("li");
+    chip.className = "chip";
+    const text = document.createElement("code");
+    text.textContent = code;
+    chip.append(text);
+    return chip;
+  });
+  el("verdict-codes").replaceChildren(...codes);
+}
+
+/**
+ * Show the questions that would tighten the estimate. Each feature with answer choices
+ * gets a select, answered or not, so an answer can be changed; questions answered by
+ * rewriting the brief are listed as text.
+ */
+function renderQuestions(scope) {
+  const open = new Map(scope.missingInfo.map((q) => [q.code, q]));
+  const packModules = new Map((rulePack.featureModules || []).map((m) => [m.id, m]));
+  const rows = [];
+  for (const mod of scope.detectedModules) {
+    const clarify = packModules.get(mod.id)?.clarify;
+    if (!clarify) continue;
+    const code = questionCode(mod.id);
+    rows.push({ code, about: mod.label, question: clarify.question, options: clarify.options, answer: mod.answer, gain: open.get(code)?.narrowsBandByUpToUsd ?? 0 });
+  }
+  rows.sort((a, b) => Number(Boolean(a.answer)) - Number(Boolean(b.answer)) || b.gain - a.gain);
+
+  const items = rows.map((row) => {
+    const li = document.createElement("li");
+    li.className = "question";
+    const label = document.createElement("label");
+    label.htmlFor = `answer-${row.code}`;
+    const strong = document.createElement("strong");
+    strong.textContent = row.about;
+    label.append(strong, ` — ${row.question}`);
+    const select = document.createElement("select");
+    select.id = `answer-${row.code}`;
+    select.dataset.code = row.code;
+    select.add(new Option("Not answered yet", ""));
+    for (const o of row.options) {
+      select.add(new Option(`${o.label} (${o.hoursMin}–${o.hoursMax} hrs)`, o.id));
+    }
+    select.value = row.answer?.choice || "";
+    const note = document.createElement("div");
+    note.className = "muted";
+    note.textContent = row.answer ? "Answered: the estimate uses this choice." : `Answering can narrow the fee range by up to ${fmtUsd(row.gain)}.`;
+    li.append(label, select, note);
+    return li;
+  });
+  for (const q of scope.missingInfo.filter((x) => x.kind === "edit_brief")) {
+    const li = document.createElement("li");
+    li.className = "question";
+    const strong = document.createElement("strong");
+    strong.textContent = q.about;
+    const note = document.createElement("div");
+    note.className = "muted";
+    note.textContent = q.narrowsBandByUpToUsd > 0
+      ? `Answer it in the brief. Removing this wording can narrow the range by up to ${fmtUsd(q.narrowsBandByUpToUsd)}.`
+      : "Answer it in the brief.";
+    li.append(strong, ` — ${q.question}`, note);
+    items.push(li);
+  }
+  el("questions-count").textContent = scope.missingInfo.length || "";
+  el("questions-list").replaceChildren(...items);
+  if (!items.length) {
+    const li = document.createElement("li");
+    li.className = "muted";
+    li.textContent = "Nothing to ask: no open questions for this brief.";
+    el("questions-list").replaceChildren(li);
+  }
+}
+
 function renderAudit(audit) {
   const badge = el("overall-badge");
   badge.textContent = `${audit.combinedLevel} RISK (${audit.combinedRisk}/100)`;
@@ -149,6 +243,9 @@ function renderAudit(audit) {
   } else {
     budgetAlert.classList.add("hidden");
   }
+
+  renderVerdict(audit.verdict);
+  renderQuestions(audit.scope);
 
   const modList = el("modules-list");
   modList.innerHTML = audit.scope.detectedModules.length
@@ -243,7 +340,7 @@ function renderConsentLog() {
 }
 
 /**
- * Show what ScopeGuard couldn't read in the brief. A brief it can't price (not a web or
+ * Show what Fairscope couldn't read in the brief. A brief it can't price (not a web or
  * app build, or not in English) shows no estimate at all, rather than a made-up web
  * estimate; one it read only in part keeps its estimate with a note on what was missed.
  *
@@ -276,6 +373,14 @@ function renderBriefFit(scope) {
   el("modules-count").textContent = "";
   el("modules-list").innerHTML = `<li class="muted">${escapeHtml(fit.reason)}</li>`;
   el("milestones-list").innerHTML = `<li class="muted">No milestones: this brief isn't priced.</li>`;
+  // Agents get {ok: false, reason} for this brief, with no verdict or questions, so show that.
+  const badge = el("verdict-badge");
+  badge.textContent = "NOT PRICED";
+  badge.className = "status-badge neutral";
+  el("verdict-summary").textContent = "An agent gets no estimate for this brief, only the reason above.";
+  el("verdict-codes").replaceChildren();
+  el("questions-count").textContent = "";
+  el("questions-list").innerHTML = `<li class="muted">No questions: this brief isn't priced.</li>`;
 }
 
 /**
@@ -439,8 +544,124 @@ function downloadMarkdown(filename, content) {
   URL.revokeObjectURL(url);
 }
 
+const AGREEMENT = {
+  agreed: { tone: "ok", title: "Agreed", text: "Both offers are fair and within one $50 step of each other." },
+  within_reach: { tone: "ok", title: "Within reach", text: "Both prices are inside the fair range. Settle on the price below." },
+  apart: { tone: "warn", title: "Apart", text: "At least one price is outside the fair range. The settlement below is the fair middle." },
+};
+const SIDE_NAMES = { freelancer: "Freelancer", client: "Client" };
+const FAVORS = { freelancer: "leans toward the freelancer", client: "leans toward the client", balanced: "balanced" };
+const STATUS_TONES = { fair: "low", needs_changes: "medium", unfair: "high" };
+
+function node(tag, className, text) {
+  const n = document.createElement(tag);
+  if (className) n.className = className;
+  if (text !== undefined) n.textContent = text;
+  return n;
+}
+
+function signedUsd(n) {
+  return n === 0 ? "no change" : `${n > 0 ? "+" : "−"}${fmtUsd(Math.abs(n))}`;
+}
+
+/** Read both offers and the brief from the page, referee them, and show the result. */
+export function refereeFromPage() {
+  const offer = (side) => {
+    const price = el(`ref-${side}-price`).value;
+    const terms = el(`ref-${side}-terms`).value;
+    return { budgetUsd: price ? Number(price) : 0, ...(terms.trim() ? { contractText: terms } : {}) };
+  };
+  const usdToInr = el("usd-to-inr").value ? Number(el("usd-to-inr").value) : undefined;
+  const { result } = runAction("compare_offers", rulePack, {
+    brief: el("project-brief").value,
+    level: el("experience-level").value,
+    usdToInr,
+    answers: answersList(),
+    freelancerOffer: offer("freelancer"),
+    clientOffer: offer("client"),
+  });
+  renderReferee(result);
+  return result;
+}
+
+function renderReferee(r) {
+  const box = el("referee-result");
+  if (!r.ok) {
+    box.replaceChildren(node("div", "callout tone-warn", r.reason));
+    return;
+  }
+  const verdict = AGREEMENT[r.agreement];
+  const head = node("div", `callout tone-${verdict.tone}`);
+  head.append(node("strong", "", `${verdict.title}. `), verdict.text,
+    node("div", "muted", `Fair range for this brief: ${fmtUsd(r.fairFeeUsd.min)}–${fmtUsd(r.fairFeeUsd.max)}. Closer to fair: ${r.closerToFair === "tie" ? "neither, a tie" : SIDE_NAMES[r.closerToFair].toLowerCase()}.`));
+
+  const stats = node("div", "stat-grid stat-grid--3");
+  for (const [label, value] of [
+    ["Settlement price", fmtUsd(r.settlement.priceUsd)],
+    ["Freelancer moves", signedUsd(r.settlement.freelancerMovesUsd)],
+    ["Client moves", signedUsd(r.settlement.clientMovesUsd)],
+  ]) {
+    const stat = node("div", "stat");
+    stat.append(node("span", "overline", label), node("strong", "stat__value", value));
+    stats.append(stat);
+  }
+
+  const sides = node("div", "referee-sides");
+  for (const side of ["freelancer", "client"]) {
+    const s = r[side];
+    const card = node("div", "report-block");
+    const top = node("div", "report-block__head");
+    top.append(node("h3", "", `${SIDE_NAMES[side]}'s offer: ${fmtUsd(s.budgetUsd)}`), node("span", `status-badge ${STATUS_TONES[s.fairness.status]}`, `${s.fairness.score}/100`));
+    const issues = s.flags.filter((f) => f.harms && f.source !== "scope");
+    const list = node("ul", "chip-row");
+    for (const f of issues) {
+      const chip = node("li", "chip");
+      chip.append(node("code", "", f.code), ` hurts the ${f.harms}`);
+      list.append(chip);
+    }
+    card.append(top, node("p", "muted", `${s.fairness.status.replace("_", " ")}; ${FAVORS[s.fairness.favors]}. Price ${s.fairness.priceScore}/100, terms ${s.fairness.termsScore}/100.`), list);
+    sides.append(card);
+  }
+  const briefIssues = r.freelancer.flags.filter((f) => f.source === "scope");
+  const brief = node("p", "muted");
+  if (briefIssues.length) {
+    brief.textContent = `Brief issues, the same for both offers and not scored: ${briefIssues.map((f) => f.code).join(", ")}. Fix them in the brief.`;
+  }
+
+  const terms = node("div", "report-block");
+  terms.append(node("div", "report-block__head"));
+  terms.firstChild.append(node("h3", "", "Settlement terms"));
+  const changes = node("ul", "clean-list");
+  for (const c of r.settlement.clauseChanges) {
+    const li = node("li", "referee-change");
+    li.append(node("strong", "", `Protects the ${c.harms}`), node("div", "muted", `Replace: “${c.find}”`), node("div", "", `With: ${c.replaceWith}`));
+    changes.append(li);
+  }
+  for (const a of r.settlement.addClauses) {
+    const li = node("li", "referee-change");
+    li.append(node("strong", "", "Add"), node("div", "", a.clause));
+    changes.append(li);
+  }
+  if (!changes.children.length) changes.append(node("li", "muted", "No clause changes needed."));
+  const milestones = node("p", "muted", `Milestones: ${r.settlement.milestones.map((m) => `${m.sharePct}% ${fmtUsd(m.amountUsd)}`).join(" · ")}.`);
+  terms.append(changes, milestones);
+
+  box.replaceChildren(head, stats, sides, ...(briefIssues.length ? [brief] : []), terms);
+}
+
+const REFEREE_EXAMPLE = {
+  freelancer: {
+    price: 9000,
+    terms: "100% upfront before any work starts. Contractor retains all intellectual property; Client receives a license only.",
+  },
+  client: {
+    price: 3000,
+    terms: "Contractor will provide unlimited revisions until Client is completely satisfied. Invoices are payable Net 90 days.",
+  },
+};
+
 // Public API exposed to ./site-actions.js for the Open Agentic Web runtime
-window.ScopeGuardApp = {
+window.FairscopeApp = {
   getWorkspaceState() {
     return {
       title: el("project-title").value,
@@ -449,6 +670,7 @@ window.ScopeGuardApp = {
       budgetUsd: el("budget-usd").value ? Number(el("budget-usd").value) : null,
       usdToInr: el("usd-to-inr").value ? Number(el("usd-to-inr").value) : null,
       contractText: el("contract-text").value,
+      answers: answersList(),
       peerUrls: {
         rateBenchmarker: el("peer-rates-link").href,
         clauseGuard: el("peer-clauses-link").href,
@@ -458,7 +680,10 @@ window.ScopeGuardApp = {
       lastAudit
     };
   },
-  setProjectBrief({ title, brief, level, budgetUsd, usdToInr, contractText }) {
+  setProjectBrief({ title, brief, level, budgetUsd, usdToInr, contractText, answers }) {
+    if (Array.isArray(answers)) {
+      pageAnswers = new Map(answers.filter((a) => a && a.code && a.choice).map((a) => [String(a.code), String(a.choice)]));
+    }
     if (typeof title === "string") el("project-title").value = title;
     if (typeof brief === "string") el("project-brief").value = brief;
     if (typeof level === "string") el("experience-level").value = level;
@@ -492,12 +717,12 @@ window.ScopeGuardApp = {
       lockedAt: new Date().toISOString(),
       rulePackId: audit.scope.rulePackId
     });
-    downloadMarkdown("scopeguard-sow.md", sow);
+    downloadMarkdown("fairscope-sow.md", sow);
     lastReceipt = receipt;
     renderReceipt(receipt);
     return {
       exported: true,
-      filename: "scopeguard-sow.md",
+      filename: "fairscope-sow.md",
       combinedRisk: audit.combinedRisk,
       title: audit.title,
       agreedPriceUsd: proposal.phases[0].quoteUsd,
@@ -547,15 +772,32 @@ async function init() {
   el("usd-to-inr").max = String(USD_TO_INR_LIMITS.max);
   el("usd-to-inr").addEventListener("input", () => showRateWarning(liveRateWarning()));
 
+  el("questions-list").addEventListener("change", (event) => {
+    const code = event.target?.dataset?.code;
+    if (!code) return;
+    if (event.target.value) pageAnswers.set(code, event.target.value);
+    else pageAnswers.delete(code);
+    runAuditFromInputs();
+    el(`answer-${code}`)?.focus();
+  });
   el("preset-risky").addEventListener("click", () => {
-    window.ScopeGuardApp.setProjectBrief(PRESETS.risky);
+    window.FairscopeApp.setProjectBrief({ ...PRESETS.risky, answers: [] });
     runAuditFromInputs();
   });
   el("preset-clean").addEventListener("click", () => {
-    window.ScopeGuardApp.setProjectBrief(PRESETS.clean);
+    window.FairscopeApp.setProjectBrief({ ...PRESETS.clean, answers: [] });
     runAuditFromInputs();
   });
   el("run-audit").addEventListener("click", runAuditFromInputs);
+  el("ref-compare").addEventListener("click", refereeFromPage);
+  el("ref-example").addEventListener("click", () => {
+    if (!el("project-brief").value.trim()) window.FairscopeApp.setProjectBrief({ ...PRESETS.clean, answers: [] });
+    for (const side of ["freelancer", "client"]) {
+      el(`ref-${side}-price`).value = String(REFEREE_EXAMPLE[side].price);
+      el(`ref-${side}-terms`).value = REFEREE_EXAMPLE[side].terms;
+    }
+    refereeFromPage();
+  });
   el("draft-counter").addEventListener("click", draftCounterProposal);
   el("copy-counter").addEventListener("click", async () => {
     try {
@@ -567,8 +809,8 @@ async function init() {
     }
   });
   el("download-counter").addEventListener("click", () => {
-    downloadMarkdown("scopeguard-counter-proposal.md", counterMarkdown());
-    el("counter-status").textContent = "Downloaded scopeguard-counter-proposal.md.";
+    downloadMarkdown("fairscope-counter-proposal.md", counterMarkdown());
+    el("counter-status").textContent = "Downloaded fairscope-counter-proposal.md.";
   });
 
   const dialog = el("confirm-lock-dialog");
@@ -582,7 +824,7 @@ async function init() {
     }
     const offer = proposal.phases[0];
     el("confirm-lock-summary").textContent =
-      `Lock "${audit.title}" — ${offer.name}: ${offer.hours.min}–${offer.hours.max} hrs at ${fmtUsd(offer.quoteUsd)} — and download scopeguard-sow.md?`;
+      `Lock "${audit.title}" — ${offer.name}: ${offer.hours.min}–${offer.hours.max} hrs at ${fmtUsd(offer.quoteUsd)} — and download fairscope-sow.md?`;
     // A dialog keeps its last returnValue when it is dismissed with Esc, so clear it:
     // only a press of the confirm button may lock.
     dialog.returnValue = "";
@@ -590,7 +832,7 @@ async function init() {
   });
   dialog.addEventListener("close", () => {
     if (dialog.returnValue === "confirm") {
-      window.ScopeGuardApp.lockAndExportSow().catch((error) => {
+      window.FairscopeApp.lockAndExportSow().catch((error) => {
         el("receipt-box").classList.remove("hidden");
         el("receipt-code").textContent = "Not sealed";
         el("receipt-hash").textContent = error.message;
@@ -645,7 +887,7 @@ async function init() {
 
 
   // Load the risky preset on first visit so judges see live results immediately
-  window.ScopeGuardApp.setProjectBrief(PRESETS.risky);
+  window.FairscopeApp.setProjectBrief(PRESETS.risky);
   runAuditFromInputs();
 }
 

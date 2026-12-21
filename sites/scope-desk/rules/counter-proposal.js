@@ -238,7 +238,7 @@ function writeMessage(p) {
  */
 export function buildCounterProposal({ scope, clauses, title } = {}) {
   if (!scope) throw new Error("scope is required");
-  // A brief ScopeGuard can't price (not web work, or not in English) gets no offer: a quote
+  // A brief Fairscope can't price (not web work, or not in English) gets no offer: a quote
   // built on a made-up web estimate would mislead the client.
   if (scope.briefFit && scope.briefFit.priced === false) {
     return {

@@ -5,13 +5,13 @@
  * called as `website_<name>`.
  */
 
-import { serviceActions } from "./scope-service.js";
+import { ANSWERS_SCHEMA, serviceActions } from "./scope-service.js";
 
 function requireApp() {
-  if (!window.ScopeGuardApp) {
-    throw new Error("ScopeGuard page API is not initialized yet.");
+  if (!window.FairscopeApp) {
+    throw new Error("Fairscope page API is not initialized yet.");
   }
-  return window.ScopeGuardApp;
+  return window.FairscopeApp;
 }
 
 class SiteActions {
@@ -51,7 +51,7 @@ class SiteActions {
     return {
       name: "set_project_brief",
       description:
-        "Updates the visible project title, brief, experience tier, offered budget (USD), USD to INR rate, and/or contract text fields on this page. Reversible write.",
+        "Updates the visible project title, brief, experience tier, offered budget (USD), USD to INR rate, contract text and/or answers to the audit's questions on this page. answers replaces the page's answers; an empty list clears them. Reversible write.",
       effect: "write",
       inputSchema: {
         type: "object",
@@ -68,6 +68,7 @@ class SiteActions {
             description: "The visitor's USD to INR rate for INR quotes. 0 clears it and uses the rule pack default.",
           },
           contractText: { type: "string" },
+          answers: ANSWERS_SCHEMA,
         },
       },
       execute: (args) => requireApp().setProjectBrief(args || {}),
@@ -93,7 +94,7 @@ class SiteActions {
     return {
       name: "lock_approved_scope",
       description:
-        "Locks the scope in the page's fields as they are now, seals it with a SHA-256 integrity receipt, and downloads the Markdown Statement of Work (scopeguard-sow.md). The SOW covers the offer the counter-proposal makes: Phase 1 at its quote when the budget only fits a phased v1, with Phase 2 listed as not included. Returns the receipt's short code, the title and the agreed price. The browser asks the visitor to confirm before running.",
+        "Locks the scope in the page's fields as they are now, seals it with a SHA-256 integrity receipt, and downloads the Markdown Statement of Work (fairscope-sow.md). The SOW covers the offer the counter-proposal makes: Phase 1 at its quote when the budget only fits a phased v1, with Phase 2 listed as not included. Returns the receipt's short code, the title and the agreed price. The browser asks the visitor to confirm before running.",
       effect: "irreversible",
       inputSchema: {
         type: "object",
