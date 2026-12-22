@@ -3,7 +3,7 @@
  * Pure ES module: works in browsers and Node.js 22+ with zero dependencies.
  */
 
-import { findAllTerms, findMatch } from "./text-match.js";
+import { findAllTerms, findMatch, isNegated, wholeWordRegex } from "./text-match.js";
 
 /**
  * Effort buffer by scope-risk score: the first rule whose minRiskScore the score reaches
@@ -276,8 +276,28 @@ export function findLikelyTypos(text, detectedIds, rulePack) {
 
 const NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
 
+/**
+ * How many things to fix: a number, then at most three words, then a plural. Other numbers
+ * aren't counts: "the 500 error", "404 errors", "the Bootstrap 5 menu".
+ */
+const TASK_COUNT = /\b((?![45]\d\d\b)\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:[a-z-]+\s+){0,3}?(?:bugs|errors|issues|glitches|typos|links|buttons|menus|forms|colou?rs|fonts|headings|icons|images|banners|prices|footers|problems|things|items|fixes|changes|tweaks)\b/i;
+
 /** The longest brief, in words, read as a small task. */
 const SMALL_TASK_MAX_WORDS = 60;
+
+/**
+ * True when part of a short brief works on a whole feature: a clause with no small fix in it
+ * that starts with a verb such as "replace" or "upgrade" and names a feature.
+ */
+function changesFeature(text, rule, rulePack) {
+  const verbs = (rule.featureVerbs || []).join("|");
+  if (!verbs) return false;
+  const starts = new RegExp(`^\\W*(?:(?:also|please|then|we|need|want|to|you|can|could)\\s+)*(?:${verbs})\\b`, "i");
+  return text.split(/[.;!?,\n]|\s(?:and|then|plus|also)\s/i).some((clause) =>
+    starts.test(clause)
+    && !findMatch(clause, rule.patterns || [], { isRegex: true })
+    && (rulePack.featureModules || []).some((mod) => findMatch(clause, mod.keywords) || findMatch(clause, mod.patterns, { isRegex: true })));
+}
 
 /**
  * Read a short brief that only fixes or changes something on an existing site ("fix one CSS
@@ -295,9 +315,10 @@ export function detectSmallTask(text, rulePack) {
   if (findMatch(text, rule.buildWords || [], { isRegex: true })) return null;
   const hits = (rule.patterns || []).map((p) => findMatch(text, [p], { isRegex: true })).filter(Boolean);
   if (hits.length === 0) return null;
+  if (changesFeature(text, rule, rulePack)) return null;
   // "Fix three bugs" is three tasks, and so is a list of three things to fix.
   const counts = hits.map((hit) => {
-    const word = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b/i.exec(hit.text)?.[1]?.toLowerCase();
+    const word = TASK_COUNT.exec(text.slice(hit.index).split(/[.;!?\n]/)[0])?.[1]?.toLowerCase();
     return word ? NUMBER_WORDS[word] || Number(word) : 1;
   });
   const listed = (text.match(/^\s*(?:[-*•]|\d+[.)])\s+/gm) || []).length;
@@ -314,11 +335,16 @@ export function detectSmallTask(text, rulePack) {
   };
 }
 
+/** Text that ends a page's subject: a new sentence or list item, or "plus", "with", "and a". */
+const NEXT_ITEM = /[.;:,\n]|\b(?:plus|also|with|including|then)\b|\band\s+(?!(?:our|its|the|their|my)\b)/i;
+
 /**
  * Find work a web estimate can't stand in for, such as patient records, a game or smart
  * contracts. Core work makes the whole brief unpriceable: its web parts alone would look
  * like a very low quote for the whole thing. A page about such a subject ("a landing page
- * for our NFT marketplace") is still a web page, so there it is only noted.
+ * for our NFT marketplace") is still a web page, so there it is only noted. That holds only
+ * for the page's own subject: "a landing page for our agency plus a multiplayer game" still
+ * asks for a game.
  *
  * :param text: The brief.
  * :param rulePack: The rule pack. Its briefFit.specialistWork lists the kinds of work.
@@ -326,11 +352,19 @@ export function detectSmallTask(text, rulePack) {
  */
 export function findSpecialistWork(text, rulePack) {
   const fit = rulePack.briefFit || {};
-  const aboutOnly = Boolean(findMatch(text, fit.informationalSubject || [], { isRegex: true }));
-  return (fit.specialistWork || [])
-    .map((kind) => ({ kind, hit: findMatch(text, kind.patterns, { isRegex: true }) }))
-    .filter(({ hit }) => hit)
-    .map(({ kind, hit }) => ({ id: kind.id, label: kind.label, core: Boolean(kind.core) && !aboutOnly, phrase: hit.text.replace(/\s+/g, " ") }));
+  const all = (patterns) => (patterns || []).flatMap((p) => [...text.matchAll(wholeWordRegex(p, true))])
+    .filter((m) => m[0] && !isNegated(text, m.index, m[0].length))
+    .sort((a, b) => a.index - b.index);
+  const pages = all(fit.informationalSubject).map((m) => m.index + m[0].length);
+  // The words between "page for" and the phrase must not start another thing to build.
+  const isSubject = (hit) => pages.some((end) => end <= hit.index && !NEXT_ITEM.test(text.slice(end, hit.index)));
+  return (fit.specialistWork || []).flatMap((kind) => {
+    const hits = all(kind.patterns);
+    if (!hits.length) return [];
+    const subjects = new Set(hits.filter(isSubject).map((hit) => hit[0].toLowerCase()));
+    const asked = kind.core ? hits.find((hit) => !subjects.has(hit[0].toLowerCase())) : null;
+    return [{ id: kind.id, label: kind.label, core: Boolean(asked), phrase: (asked || hits[0])[0].replace(/\s+/g, " ") }];
+  });
 }
 
 /**

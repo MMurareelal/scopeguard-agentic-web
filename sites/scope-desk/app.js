@@ -3,6 +3,7 @@ import { scanContractClauses } from "./rules/clause-rules.js";
 import { clauseFindings, scopeFindings, verdictFor } from "./rules/result-codes.js";
 import { diffScope, runAction } from "./scope-service.js";
 import { exampleOffers } from "./referee-example.js";
+import { readSow } from "./rules/change-request.js";
 import { runNegotiation } from "./rules/negotiation.js";
 import { buildCounterProposal } from "./rules/counter-proposal.js";
 import { sealSow, verifySow } from "./rules/sow-integrity.js";
@@ -675,6 +676,13 @@ export function negotiateFromPage() {
       el(`ref-${side}-limit`).focus();
       return null;
     }
+    const price = Number(el(`ref-${side}-price`).value);
+    if (side === "freelancer" ? price < limits[side] : price > limits[side]) {
+      const problem = side === "freelancer" ? "below the lowest price they accept" : "above the highest price they pay";
+      box.replaceChildren(node("div", "callout tone-warn", `The ${side}'s offer is ${problem}. Change one of the two.`));
+      el(`ref-${side}-price`).focus();
+      return null;
+    }
   }
   const side = (name) => ({
     offer: { budgetUsd: Number(el(`ref-${name}-price`).value), contractText: el(`ref-${name}-terms`).value },
@@ -696,7 +704,9 @@ export function negotiateFromPage() {
     node("strong", "", deal ? `Deal at ${fmtUsd(result.priceUsd)}. ` : "No deal at this scope. "),
     deal
       ? `Settled in ${result.rounds.length - 1} round${result.rounds.length === 2 ? "" : "s"}${changes ? `, with ${changes} term${changes === 1 ? "" : "s"} changed or added` : ""}. ${range}`
-      : `The two walk-away prices leave no fair price between them. ${range} Try a smaller first phase in step 05.`
+      : result.noDealReason === "limits"
+        ? `The two walk-away prices leave no fair price between them. ${range} Try a smaller first phase in step 05.`
+        : `The agents stopped before their offers met, but a fair price inside both limits exists. ${range} See the referee's settlement below.`
   );
   const table = node("table", "negotiation-table");
   const headRow = node("tr");
@@ -729,14 +739,18 @@ const CHANGE_TONES = { change_order: "warn", likely_in_scope: "ok", removal: "ok
 const CHANGE_TITLES = { change_order: "Change order needed", likely_in_scope: "Likely covered", removal: "Work removed", unclear: "Ask first" };
 let lastChangeOrder = "";
 
+/** What was agreed, as the page holds it: the SOW in the verify box or, without one, the brief. */
+function agreedBaseline() {
+  const sowText = el("verify-text").value.trim();
+  return sowText
+    ? { sowText, expectedCode: el("verify-code").value }
+    : { originalBrief: el("project-brief").value, level: el("experience-level").value };
+}
+
 /** Check the client's new request against the SOW in the verify box, or the page's brief. */
 export async function checkChangeFromPage() {
   const box = el("change-result");
-  const sowText = el("verify-text").value.trim();
-  const result = await diffScope(rulePack, {
-    newRequest: el("change-request").value,
-    ...(sowText ? { sowText, expectedCode: el("verify-code").value } : { originalBrief: el("project-brief").value, level: el("experience-level").value }),
-  });
+  const result = await diffScope(rulePack, { newRequest: el("change-request").value, ...agreedBaseline() });
   lastChangeOrder = result.ok ? result.changeOrder : "";
   el("change-copy").disabled = !lastChangeOrder;
   el("change-copy").textContent = "Copy change order";
@@ -763,6 +777,7 @@ export async function checkChangeFromPage() {
 // Public API exposed to ./site-actions.js for the Open Agentic Web runtime
 window.FairscopeApp = {
   getWorkspaceState() {
+    const { sowText } = agreedBaseline();
     return {
       title: el("project-title").value,
       brief: el("project-brief").value,
@@ -771,6 +786,7 @@ window.FairscopeApp = {
       usdToInr: el("usd-to-inr").value ? Number(el("usd-to-inr").value) : null,
       contractText: el("contract-text").value,
       answers: answersList(),
+      sealedSow: sowText ? { shortCode: readSow(sowText)?.shortCode || null } : null,
       peerUrls: {
         rateBenchmarker: el("peer-rates-link").href,
         clauseGuard: el("peer-clauses-link").href,
@@ -834,6 +850,9 @@ window.FairscopeApp = {
       lockedAt: receipt.lockedAt,
       note: "Give the visitor the short code and tell them to send it to the client separately from the file."
     };
+  },
+  getAgreedBaseline() {
+    return agreedBaseline();
   },
   verifySow(sowText, expectedCode) {
     return verifySow(sowText, expectedCode);

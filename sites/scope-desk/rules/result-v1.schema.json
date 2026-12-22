@@ -584,6 +584,13 @@
                 }
               }
             },
+            "experienceLevel": {
+              "enum": ["junior", "mid", "senior"]
+            },
+            "tierAssumed": {
+              "type": "boolean",
+              "description": "True when the SOW names no rate tier and none was given, so the price uses mid."
+            },
             "added": {
               "type": "array",
               "items": {

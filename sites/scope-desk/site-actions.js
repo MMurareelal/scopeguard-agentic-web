@@ -27,7 +27,8 @@ class SiteActions {
     actions.register(SiteActions.lockApprovedScopeAction());
     // The scope check as a service: same names and input as the reads the bridge shares.
     const fromPage = () => requireApp().draftCounterProposal();
-    for (const action of serviceActions({ fromPage })) {
+    const pageBaseline = () => requireApp().getAgreedBaseline();
+    for (const action of serviceActions({ fromPage, pageBaseline })) {
       actions.register(action);
     }
   }
@@ -36,7 +37,7 @@ class SiteActions {
     return {
       name: "get_workspace_state",
       description:
-        "Reads the current project title, brief, rate tier, offered budget (USD), contract text, peer site URLs, and last deterministic audit on this page.",
+        "Reads the current project title, brief, rate tier, offered budget (USD), contract text, peer site URLs, last deterministic audit, and the short code of any sealed SOW in the page's SOW box.",
       effect: "read",
       inputSchema: {
         type: "object",

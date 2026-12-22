@@ -9,12 +9,13 @@ import { fileURLToPath } from "node:url";
 import { nextOffer, runNegotiation } from "../packages/fairscope-rules/negotiation.js";
 import { compareOffers } from "../packages/fairscope-rules/referee.js";
 import { readSow } from "../packages/fairscope-rules/change-request.js";
+import { scanContractClauses } from "../packages/fairscope-rules/clause-rules.js";
 import { analyzeScope } from "../packages/fairscope-rules/scope-rules.js";
 import { buildCounterProposal } from "../packages/fairscope-rules/counter-proposal.js";
 import { sealSow } from "../packages/fairscope-rules/sow-integrity.js";
 import { buildSowMarkdown } from "../sites/scope-desk/sow-document.js";
 import { exampleOffers } from "../sites/scope-desk/referee-example.js";
-import { chooseNextOffer, diffScope, replayResult } from "../sites/scope-desk/scope-service.js";
+import { chooseNextOffer, diffScope, replayResult, serviceActions } from "../sites/scope-desk/scope-service.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
@@ -102,6 +103,57 @@ test("the page's example ends in a deal for every brief we price", () => {
   assert.deepEqual([clean.freelancer.price, clean.freelancer.limit, clean.client.price, clean.client.limit], [9000, 5500, 3000, 7000]);
 });
 
+test("an odd limit isn't offered to the dollar when it binds", () => {
+  const args = { brief: BRIEF, myOffer: { budgetUsd: 3000 }, theirOffer: { budgetUsd: 9000 } };
+  const client = chooseNextOffer(pack, { ...args, role: "client", limitUsd: 4137 });
+  assert.equal(client.offer.budgetUsd, 4100);
+  const freelancer = chooseNextOffer(pack, { ...args, role: "freelancer", myOffer: args.theirOffer, theirOffer: args.myOffer, limitUsd: 7313 });
+  assert.equal(freelancer.offer.budgetUsd, 7350);
+  assert.doesNotMatch(JSON.stringify([client, freelancer]), /4137|4,137|7313|7,313/);
+});
+
+test("an opening offer past its own limit is refused, so no deal closes beyond it", () => {
+  assert.throws(() => negotiate(5000, 6000, 4950, 7000), RangeError);
+  assert.throws(() => negotiate(9000, 5500, 7500, 7000), RangeError);
+  const move = chooseNextOffer(pack, { brief: BRIEF, role: "freelancer", myOffer: { budgetUsd: 5000 }, theirOffer: { budgetUsd: 4950 }, limitUsd: 6013 });
+  assert.equal(move.ok, false);
+  assert.match(move.reason, /below the lowest price/);
+  assert.doesNotMatch(move.reason, /6013|6,013/);
+});
+
+test("the agents keep going while a fair price fits both limits, and say why when none does", () => {
+  const slow = negotiate(5300, 5200, 500, 9600);
+  assert.equal(slow.outcome, "deal");
+  assert.ok(slow.priceUsd >= 5200);
+  assert.equal(negotiate(9000, 6800, 3000, 5000).noDealReason, "limits");
+  // The only prices left are between two $50 steps: no deal, but not for lack of a fair price.
+  assert.equal(negotiate(9000, 5201, 3000, 5249).noDealReason, "not_reached");
+});
+
+test("a side's offer takes only the changes its own terms need", () => {
+  const args = { brief: BRIEF, role: "client", limitUsd: 7000 };
+  const fair = "Client pays a 40% deposit before work starts. Change requests are quoted separately. Late fees of 1.5% apply.";
+  const move = chooseNextOffer(pack, { ...args, myOffer: { budgetUsd: 3000, contractText: fair }, theirOffer: { budgetUsd: 9000, contractText: "Work starts next week." } });
+  assert.equal(move.offer.contractText, fair);
+  assert.doesNotMatch(move.message, /terms/);
+});
+
+test("unfair terms are rewritten however they were pasted, or the message doesn't claim it", () => {
+  const args = { brief: BRIEF, role: "client", limitUsd: 7000, theirOffer: { budgetUsd: 9000 } };
+  for (const contractText of [
+    "Contractor will provide unlimited\nrevisions until Client is satisfied.",
+    "Contractor will provide unlimited revisions until Client\u2019s complete satisfaction.",
+    "Contractor will provide unlimited revisions and all invoices are payable Net 90 days.",
+  ]) {
+    const move = chooseNextOffer(pack, { ...args, myOffer: { budgetUsd: 3000, contractText } });
+    assert.deepEqual(scanContractClauses(move.offer.contractText, pack).findings, []);
+    assert.match(move.message, /take the referee's changes to my terms/);
+  }
+  // A sentence too long to quote whole can't be found again, so it isn't claimed as changed.
+  const endless = `${"the parties further agree and ".repeat(30)}unlimited revisions ${"and so on ".repeat(60)}`;
+  assert.doesNotMatch(chooseNextOffer(pack, { ...args, myOffer: { budgetUsd: 3000, contractText: endless } }).message, /take the referee's/);
+});
+
 test("next_offer refuses what it can't act on", () => {
   const good = { brief: BRIEF, role: "client", myOffer: { budgetUsd: 3000 }, theirOffer: { budgetUsd: 9000 }, limitUsd: 7000 };
   for (const bad of [{ role: "judge" }, { limitUsd: 0 }, { limitUsd: undefined }, { myOffer: undefined }, { brief: "Design a logo" }, { brief: "" }]) {
@@ -169,6 +221,66 @@ test("more of an agreed feature is a question, never free or extra", async () =>
   assert.equal(result.quoteUsd, 0);
   assert.equal(result.verdict.recommendation, "negotiate");
   assert.ok(result.questions.length);
+});
+
+const AGREED = "Website with login, Stripe payments, file uploads, live chat, an admin dashboard, a product catalog and cart.";
+for (const [newRequest, status, added, removed] of [
+  ["Drop the login, add an AI chatbot", "change_order", ["ai_features"], ["auth"]],
+  ["Add AI chatbot, drop the login", "change_order", ["ai_features"], ["auth"]],
+  ["Drop the login and build an AI chatbot", "change_order", ["ai_features"], ["auth"]],
+  ["Drop the login so that we can add an AI chatbot", "change_order", ["ai_features"], ["auth"]],
+  ["We no longer need the uploads but we do need an AI chatbot", "change_order", ["ai_features"], ["file_uploads"]],
+  ["Drop the login, AI chatbot instead", "change_order", ["ai_features"], ["auth"]],
+  ["Can you remove the login, uploads and payments please?", "removal", [], ["auth", "payments", "file_uploads"]],
+  ["Drop the login but keep the payments", "removal", [], ["auth"]],
+  ["For budget reasons we should cut the admin dashboard", "removal", [], ["admin_dashboard"]],
+  ["The login is no longer needed", "removal", [], ["auth"]],
+  ["Add drag and drop file upload", "likely_in_scope", [], []],
+  ["Let customers cancel their subscription themselves", "likely_in_scope", [], []],
+  ["Let customers pause, skip or cancel their subscription", "likely_in_scope", [], []],
+  ["Add a cancel button to the payments page", "likely_in_scope", [], []],
+  ["Add an admin panel so we can cancel payments", "likely_in_scope", [], []],
+]) {
+  test(`read as ${status}: "${newRequest}"`, async () => {
+    const result = await diffScope(pack, { originalBrief: AGREED, newRequest });
+    assert.deepEqual([result.status, result.added.map((m) => m.id), result.removed.map((m) => m.id)], [status, added, removed]);
+    assert.equal(result.creditUsd > 0, removed.length > 0);
+  });
+}
+
+test("a SOW with no rate tier is priced at mid, and the result says so", async () => {
+  const { document } = await lockedSow(BRIEF, 20000);
+  const body = document.slice(0, document.indexOf("<!-- fairscope-receipt")).replace(/- \*\*Rate Tier:.*\n/, "");
+  const old = await sealSow(body, { lockedAt: "2026-12-01T00:00:00Z" });
+  const newRequest = "Add an AI chatbot";
+  const result = await diffScope(pack, { sowText: old.document, newRequest });
+  assert.deepEqual([result.experienceLevel, result.tierAssumed], ["mid", true]);
+  assert.match(result.summary, /doesn't name its rate tier/);
+  const told = await diffScope(pack, { sowText: old.document, newRequest, level: "senior" });
+  assert.equal(told.tierAssumed, false);
+  assert.doesNotMatch(told.summary, /rate tier/);
+  assert.equal((await diffScope(pack, { sowText: document, newRequest })).tierAssumed, false);
+});
+
+test("on the page, the SOW tools read the SOW box, so a phased lock isn't compared with the brief", async () => {
+  const brief = "Online store with product catalog and cart, Stripe checkout, admin dashboard and an AI chatbot.";
+  const { document, receipt } = await lockedSow(brief, 5000);
+  let box = { sowText: document, expectedCode: receipt.shortCode };
+  globalThis.fetch = async () => ({ ok: true, json: async () => pack });
+  const action = (name, options) => serviceActions(options).find((a) => a.name === name);
+  const page = { pageBaseline: () => box };
+  const newRequest = "The client now also wants an AI chatbot.";
+  const fromSow = await action("diff_scope", page).execute({ newRequest });
+  assert.deepEqual([fromSow.status, fromSow.added[0].why, fromSow.baseline.shortCode], ["change_order", "listed_as_not_included", receipt.shortCode]);
+  assert.equal((await action("verify_sow", page).execute({})).status, "intact");
+  assert.equal((await action("verify_sow", page).execute({ expectedCode: "0000-0000-0000" })).status, "code_mismatch");
+
+  box = { originalBrief: brief, level: "mid" };
+  assert.equal((await action("diff_scope", page).execute({ newRequest })).baseline.source, "brief");
+  assert.match((await action("verify_sow", page).execute({})).reason, /step 06/);
+  // Another site gets no page data: without a text to check, it is refused.
+  assert.equal((await action("diff_scope").execute({ newRequest })).ok, false);
+  assert.equal((await action("verify_sow").execute({})).ok, false);
 });
 
 test("a request that is specialist work is refused, not priced as web work", async () => {

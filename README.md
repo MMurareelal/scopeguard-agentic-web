@@ -112,9 +112,11 @@ Both are replayable and fingerprinted like the other results. On Scope Desk, sec
 `next_offer` gives one side's next move. A freelancer's assistant and a client's assistant, each on its own site, call it with the same brief, both last offers and **their own** `limitUsd`, the price they won't go past.
 
 1. Each side sends its opening offer to the other.
-2. Each round, both call `next_offer` on the same two offers. `action` is `accept`, `counter` or `hold`, with an `offer` and a `message` that are safe to send: neither holds the limit.
+2. Each round, both call `next_offer` on the same two offers. `action` is `accept`, `counter` or `hold`, with an `offer` and a `message` that are safe to send: neither names the limit. A side that reaches its limit stops at the last whole $50 step inside it. If it then holds there, the other side can guess the limit is near.
 3. Both move two thirds of the way toward the referee's settlement, so they meet at a fair price both limits allow. If there isn't one, both hold, and the scope has to change instead of the price.
 4. Either side checks the deal with `compare_offers`.
+
+An opening offer that is already past its own side's limit is refused.
 
 The two sides must not share `limitUsd`, and a caller should not log it. Each call runs in the caller's browser and Fairscope keeps nothing. On Scope Desk, **Let two agents settle it** in section 03 plays both sides in one page, with no AI model.
 
@@ -123,12 +125,15 @@ The two sides must not share `limitUsd`, and a caller should not log it. Each ca
 `diff_scope` compares what a client asks for now with what was agreed. Give it the sealed SOW (`sowText`, and the short code as `expectedCode`), or `originalBrief` when there is no SOW. A SOW that was edited after locking is refused.
 
 - `status` is `change_order` (something new, priced in `quoteUsd` with a ready `changeOrder` in Markdown), `likely_in_scope`, `removal` (with a suggested `creditUsd`) or `unclear`.
+- A request can add and remove work at once ("drop the login, add an AI chatbot"): the change order prices the new part and suggests a credit for the rest.
+- The price uses the SOW's own rate tier. A SOW locked before tiers were written into it has none, so the price uses mid, `tierAssumed` is true and the summary says so.
+- On Scope Desk's own page, `diff_scope` and `verify_sow` read the SOW box in step 06 when they get no text, so no model has to copy a SOW, where one changed character would look like tampering.
 - It compares features, not amounts: "three more pages" comes back `unclear` with the question to settle.
 - Flags use `CHANGE_<MODULE>` codes, and the result is fingerprinted and replayable. The receipt check (`sowCheck`) is outside the fingerprint, because `verify_sow` answers it.
 
 ### What Fairscope won't price
 
-A short brief that only fixes or changes something is priced as a small task (2 to 6 hours each), not as the feature it touches. Specialist work, such as patient records, games, smart contracts, banking systems or firmware, is refused with the reason: web hours would make it look far too cheap. The lists are in the rule pack's `briefFit` block.
+A short brief that only fixes or changes something is priced as a small task (2 to 6 hours each), not as the feature it touches. Specialist work, such as patient records, games, smart contracts, banking systems or firmware, is refused with the reason: web hours would make it look far too cheap. A page about such work, or a shop that syncs with an ERP the client already has, is still priced. The lists are in the rule pack's `briefFit` block.
 
 ## The agents in `fairscope_desk`
 

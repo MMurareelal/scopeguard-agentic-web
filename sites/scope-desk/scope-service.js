@@ -394,6 +394,10 @@ export function chooseNextOffer(pack, args = {}) {
   if (mine.reason) return { ok: false, reason: mine.reason };
   const theirs = offerInputs(args.theirOffer, "the other side's offer");
   if (theirs.reason) return { ok: false, reason: theirs.reason };
+  const sells = args.role === "freelancer";
+  if (sells ? mine.offer.budgetUsd < limit : mine.offer.budgetUsd > limit) {
+    return { ok: false, reason: `myOffer is already ${sells ? "below the lowest price this freelancer accepts" : "above the highest price this client pays"}. Change myOffer or limitUsd.` };
+  }
   const refusal = notPriced(analyzeScope(scope.inputs.brief, scope.inputs, pack));
   if (refusal) return refusal;
   return {
@@ -548,9 +552,14 @@ const OFFER_SCHEMA = {
  *
  * :param fromPage: On Scope Desk's own page only, a function that drafts from the page's
  *   fields and shows the result there. Called when draft_counter_proposal gets no brief.
+ * :param pageBaseline: On Scope Desk's own page only, a function that gives what was agreed
+ *   as the page holds it: {sowText, expectedCode} from its SOW box, or {originalBrief, level}
+ *   when the box is empty. Used when verify_sow or diff_scope gets no text, so a model never
+ *   has to copy a SOW, where one changed character would read as tampering.
  * :return: The action definitions.
  */
-export function serviceActions({ fromPage } = {}) {
+export function serviceActions({ fromPage, pageBaseline } = {}) {
+  const onPage = pageBaseline ? " On this page, leave out sowText to use the SOW in the page's SOW box." : "";
   return [
     {
       name: "estimate_scope",
@@ -655,7 +664,7 @@ export function serviceActions({ fromPage } = {}) {
     {
       name: "next_offer",
       description:
-        "For an assistant that acts for one side: gives that side's next move against the other side's last offer. action is accept, counter or hold, with the offer and a message safe to send on. Both sides move toward the referee's fair settlement, never past their own limitUsd. limitUsd is private: never repeat it to the other side. Deterministic, changes nothing and keeps no copy. Leave out names and other personal details.",
+        "For an assistant that acts for one side: gives that side's next move against the other side's last offer. action is accept, counter or hold, with the offer and a message safe to send on. Both sides move toward the referee's fair settlement, never past their own limitUsd, and no message names it. limitUsd is private: never repeat it to the other side. Deterministic, changes nothing and keeps no copy. Leave out names and other personal details.",
       effect: "read",
       inputSchema: {
         type: "object",
@@ -676,7 +685,8 @@ export function serviceActions({ fromPage } = {}) {
     {
       name: "diff_scope",
       description:
-        "Checks whether a client's new request was already agreed. Compares it with a sealed Fairscope SOW, after checking its receipt, or with the original brief; says change_order, likely_in_scope, removal or unclear; prices only the new work and drafts the change order. Compares features, not amounts. Deterministic, changes nothing and keeps no copy. Leave out names and other personal details.",
+        "Checks whether a client's new request was already agreed. Compares it with a sealed Fairscope SOW, after checking its receipt, or with the original brief; says change_order, likely_in_scope, removal or unclear; prices only the new work and drafts the change order. Compares features, not amounts. Deterministic, changes nothing and keeps no copy. Leave out names and other personal details." +
+        (pageBaseline ? " On this page, leave out sowText and originalBrief to use the SOW in the page's SOW box, else the page's brief." : ""),
       effect: "read",
       inputSchema: {
         type: "object",
@@ -691,12 +701,16 @@ export function serviceActions({ fromPage } = {}) {
         },
         required: ["newRequest"],
       },
-      execute: async (args) => diffScope(await loadRulePack(), args || {}),
+      execute: async (args) => {
+        const given = args || {};
+        const baseline = pageBaseline && !given.sowText && !given.originalBrief ? pageBaseline() : {};
+        return diffScope(await loadRulePack(), { ...baseline, ...given });
+      },
     },
     {
       name: "verify_sow",
       description:
-        "Checks a sealed Fairscope Statement of Work: recomputes the SHA-256 of the text above its Integrity Receipt and compares it with the receipt and, if given, the short code the visitor kept. Reports intact, edited, code_mismatch or no_receipt. Changes nothing and keeps no copy. A checksum, not a digital signature.",
+        "Checks a sealed Fairscope Statement of Work: recomputes the SHA-256 of the text above its Integrity Receipt and compares it with the receipt and, if given, the short code the visitor kept. Reports intact, edited, code_mismatch or no_receipt. Changes nothing and keeps no copy. A checksum, not a digital signature." + onPage,
       effect: "read",
       inputSchema: {
         type: "object",
@@ -705,9 +719,14 @@ export function serviceActions({ fromPage } = {}) {
           sowText: { type: "string", description: "The whole SOW file, including its Integrity Receipt.", maxLength: MAX_SOW_CHARS },
           expectedCode: { type: "string", description: "The short code or full hash the visitor kept apart from the file, if any.", maxLength: 64 },
         },
-        required: ["sowText"],
       },
-      execute: async (args) => verifySow(args?.sowText, args?.expectedCode),
+      execute: async (args) => {
+        const given = args || {};
+        if (given.sowText || !pageBaseline) return verifySow(given.sowText, given.expectedCode);
+        const { sowText, expectedCode } = pageBaseline();
+        if (!sowText) return { ok: false, reason: "The page's SOW box is empty. Paste the whole SOW file into step 06, then ask again." };
+        return verifySow(sowText, given.expectedCode || expectedCode);
+      },
     },
     {
       name: "replay_result",
