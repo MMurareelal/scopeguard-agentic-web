@@ -28,7 +28,7 @@ const CALLER = "https://marketplace.example";
 /** Each site, its live origin and the reads the README says it shares. */
 const SITES = [
   { dir: "scope-desk", network: "fairscope_desk", origin: "https://fairscope-scope-desk.vercel.app",
-    shared: ["estimate_scope", "scan_contract", "draft_counter_proposal", "evaluate_offer", "compare_offers", "verify_sow", "replay_result"] },
+    shared: ["estimate_scope", "scan_contract", "draft_counter_proposal", "evaluate_offer", "compare_offers", "next_offer", "diff_scope", "verify_sow", "replay_result"] },
   { dir: "rate-benchmarker", network: "fairscope_rates", origin: "https://fairscope-rate-benchmarker.vercel.app",
     shared: ["get_rate_tiers"] },
   { dir: "clause-guard", network: "fairscope_clauses", origin: "https://fairscope-clause-guard.vercel.app",
@@ -160,11 +160,11 @@ test("Rate Desk's get_rate_tiers, called from another site, gives the pack's tie
 
 // --- Clause Guard ----------------------------------------------------------------------
 
-test("Clause Guard, called from another site, lists the 15 clauses the docs promise and scans text", async () => {
+test("Clause Guard, called from another site, lists the 17 clauses the docs promise and scans text", async () => {
   const { call } = await openBridge(SITES[2]);
   const catalog = await call("get_clause_catalog", {});
-  assert.equal(catalog.riskyClauses.length, 15);
-  assert.match(directoryEntry, /Catalog of 15 risky freelance contract clauses/);
+  assert.equal(catalog.riskyClauses.length, 17);
+  assert.match(directoryEntry, /Catalog of 17 risky freelance contract clauses/);
   for (const id of ["unlimited_revisions_clause", "uncapped_indemnity", "pay_when_paid", "auto_renewal"]) {
     assert.ok(catalog.riskyClauses.some((c) => c.id === id), `${id} is missing`);
   }
@@ -176,7 +176,7 @@ test("Clause Guard, called from another site, lists the 15 clauses the docs prom
 
 // --- Scope Desk as a service -----------------------------------------------------------
 
-test("Scope Desk's four shared reads work for another site and never fall back to the page", async () => {
+test("Scope Desk's shared reads work for another site and never fall back to the page", async () => {
   const { call } = await openBridge(SITES[0]);
   const brief = "Shopify store with Stripe checkout and an admin dashboard. Budget is tight.";
   const estimate = await call("estimate_scope", { brief, level: "senior", budgetUsd: 800 });
@@ -269,9 +269,11 @@ for (const site of SITES) {
 
   test(`${site.dir}: agents mention only website tools they have`, () => {
     const network = json("sites", site.dir, `${site.network}.network.json`);
-    const strings = Object.values(network.commondefs?.replacement_strings || {}).join("\n");
+    const strings = Object.entries(network.commondefs?.replacement_strings || {});
     for (const agent of network.tools.filter((a) => a.instructions)) {
-      const mentioned = new Set(`${agent.instructions}\n${strings}`.match(/website_\w+/g) || []);
+      // Only the shared text this agent uses: what the model reads is its expanded instructions.
+      const expanded = strings.reduce((text, [key, value]) => text.replaceAll(`{${key}}`, value), agent.instructions);
+      const mentioned = new Set(expanded.match(/website_\w+/g) || []);
       for (const tool of mentioned) {
         assert.ok((agent.tools || []).includes(tool), `${agent.name} mentions ${tool} but does not have it`);
       }

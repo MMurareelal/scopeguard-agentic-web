@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "id": "web-dev-freelance-2026",
   "name": "Web & Full-Stack Freelance Benchmark Pack (2026)",
   "description": "Deterministic baseline hours, scope-creep risk multipliers, and USD/INR conversion benchmarks for solo web and full-stack projects. Fork and swap this JSON file to support design, video, mobile, or agency workflows.",
@@ -22,11 +22,7 @@
         }
       ]
     },
-    "featureModules": {
-      "asOf": "2026-12-19",
-      "basis": "Fairscope maintainers' estimate of baseline hours per feature for a solo developer. Not drawn from a published study.",
-      "sources": []
-    },
+    "featureModules": {"asOf": "2026-12-19", "basis": "Fairscope maintainers' estimate of baseline hours per feature for a solo developer. Not drawn from a published study.", "sources": []},
     "currency": {
       "asOf": "2026-06-30",
       "basis": "RBI reference rate for 30 June 2026 (94.5975), the latest in the RBI Handbook of Statistics table published 31 July 2026, rounded to 94.6. Enter the day's rate on Scope Desk for a current INR quote.",
@@ -62,7 +58,7 @@
     {"id": "payments", "label": "Payments & Billing", "keywords": ["stripe", "razorpay", "checkout", "subscription", "billing", "invoice", "paypal", "upi", "recurring billing", "in-app purchase", "payout", "donation", "payment gateway"], "patterns": ["(?<!(?:upfront|advance|final|full|first|initial|milestone|partial|%)\\s)payments?(?!\\s+(?:terms?|schedules?|plans?|milestones?|in full|due|(?:(?:will|shall) be |is |are )?(?:made |released |paid )?(?:on|upon|after|at) (?:completion|delivery|launch|signing|approval|the end)))"], "hoursMin": 16, "hoursMax": 36, "clarify": {"question": "What kind of payments?", "options": [{"id": "one_time", "label": "One-time checkout on a hosted payment page", "hoursMin": 16, "hoursMax": 21}, {"id": "subscriptions", "label": "Subscriptions with plans and a customer portal", "hoursMin": 21, "hoursMax": 28}, {"id": "complex_billing", "label": "Usage-based billing, invoices, tax or several currencies", "hoursMin": 28, "hoursMax": 36}]}},
     {"id": "admin_dashboard", "label": "Admin Dashboard / CMS", "keywords": ["admin", "dashboard", "analytics", "cms", "moderation", "back office", "backoffice", "reporting"], "patterns": ["(?<!solar\\s)panels?"], "hoursMin": 18, "hoursMax": 40, "clarify": {"question": "What must the admin area do?", "options": [{"id": "crud_screens", "label": "Manage records on a few screens", "hoursMin": 18, "hoursMax": 24}, {"id": "analytics", "label": "Charts, filters and exports", "hoursMin": 24, "hoursMax": 31}, {"id": "full_cms", "label": "A full CMS with roles, moderation and workflows", "hoursMin": 31, "hoursMax": 40}]}},
     {"id": "api_integrations", "label": "3rd-Party API Integrations", "keywords": ["api", "webhook", "integration", "crm", "whatsapp", "slack", "zapier", "email", "hubspot", "salesforce", "twilio", "sms", "google sheets"], "hoursMin": 10, "hoursMax": 26, "clarify": {"question": "How many outside services, and are their APIs well documented?", "options": [{"id": "one_documented", "label": "One service with a documented API", "hoursMin": 10, "hoursMax": 14}, {"id": "two_three", "label": "Two or three services, or webhooks both ways", "hoursMin": 14, "hoursMax": 19}, {"id": "many_or_legacy", "label": "More than three, or poorly documented APIs", "hoursMin": 19, "hoursMax": 26}]}},
-    {"id": "ai_features", "label": "AI / LLM Workflow", "keywords": ["ai", "llm", "rag", "chatbot", "openai", "gemini", "agentic", "voice assistant", "voice bot"], "patterns": ["(?<!(?:real[- ]estate|estate|travel|insurance|property|booking|talent|ticket|user|leasing|rental|shipping|customs|support|sales)\\s)agents?", "(?<!(?:brand|tone of)\\s)voice(?!\\s+(?:and|&)\\s+tone)"], "hoursMin": 16, "hoursMax": 40, "clarify": {"question": "What should the AI do?", "options": [{"id": "single_prompt", "label": "One prompt-based feature, such as summaries or drafting", "hoursMin": 16, "hoursMax": 22}, {"id": "chatbot_docs", "label": "A chatbot over the client's own documents", "hoursMin": 22, "hoursMax": 30}, {"id": "agents_voice", "label": "Agents that take actions, or voice", "hoursMin": 30, "hoursMax": 40}]}},
+    {"id": "ai_features", "label": "AI / LLM Workflow", "keywords": ["ai", "llm", "rag", "chatbot", "openai", "gemini", "agentic", "voice assistant", "voice bot"], "patterns": ["(?<!real[- ]estate\\b[^]*)(?<!(?:real[- ]estate|estate|travel|insurance|property|booking|talent|ticket|user|leasing|rental|shipping|customs|support|sales)\\s+agents?\\b[^]*)(?<!(?:real[- ]estate|estate|travel|insurance|property|booking|talent|ticket|user|leasing|rental|shipping|customs|support|sales)\\s)agents?", "(?<!(?:brand|tone of)\\s)voice(?!\\s+(?:and|&)\\s+tone)"], "hoursMin": 16, "hoursMax": 40, "clarify": {"question": "What should the AI do?", "options": [{"id": "single_prompt", "label": "One prompt-based feature, such as summaries or drafting", "hoursMin": 16, "hoursMax": 22}, {"id": "chatbot_docs", "label": "A chatbot over the client's own documents", "hoursMin": 22, "hoursMax": 30}, {"id": "agents_voice", "label": "Agents that take actions, or voice", "hoursMin": 30, "hoursMax": 40}]}},
     {"id": "database_crud", "label": "Database & Core CRUD", "keywords": ["database", "mongodb", "postgres", "supabase", "firebase", "crud", "backend", "booking", "appointment", "reservation", "timesheet", "time tracking", "crm system", "inventory system", "internal tool", "listings", "directory"], "hoursMin": 14, "hoursMax": 30, "clarify": {"question": "How many kinds of records, and is there existing data to move?", "options": [{"id": "few_entities", "label": "Up to 5 kinds of records", "hoursMin": 14, "hoursMax": 19}, {"id": "medium", "label": "6 to 12 kinds of records", "hoursMin": 19, "hoursMax": 24}, {"id": "large_or_migration", "label": "More than 12, or migrating existing data", "hoursMin": 24, "hoursMax": 30}]}},
     {"id": "ecommerce", "label": "E-Commerce Catalog & Cart", "keywords": ["ecommerce", "e-commerce", "cart", "catalog", "inventory", "shopify", "storefront", "marketplace", "online shop", "wishlist", "woocommerce"], "patterns": ["(?:online|web|e-?commerce|retail|digital|merch(?:andise)?|clothing|grocery|book|our|my|your|their|a|an|new|small)\\s+stores?(?!\\s+locators?)"], "hoursMin": 24, "hoursMax": 52, "clarify": {"question": "How big is the catalog, and what's special about it?", "options": [{"id": "small_catalog", "label": "Under 50 products, no variants", "hoursMin": 24, "hoursMax": 32}, {"id": "variants", "label": "Variants, discounts and shipping rules", "hoursMin": 32, "hoursMax": 41}, {"id": "marketplace", "label": "Several sellers, or complex inventory", "hoursMin": 41, "hoursMax": 52}]}},
     {"id": "realtime", "label": "Real-Time / Chat / Live Sync", "keywords": ["realtime", "real-time", "websocket", "chat", "notifications", "messaging", "livestream", "live-stream", "push notification"], "patterns": ["live (?:\\w+ )?(?:chat|updates?|tracking|feeds?|stream(?:ing|s)?|scores?|data|locations?|sync|collaboration|notifications?|auctions?|video|dashboards?)"], "hoursMin": 16, "hoursMax": 34, "clarify": {"question": "What has to update live?", "options": [{"id": "notifications", "label": "Notifications only", "hoursMin": 16, "hoursMax": 21}, {"id": "chat", "label": "One-to-one or group chat", "hoursMin": 21, "hoursMax": 27}, {"id": "collaboration", "label": "Live collaboration or presence across many users", "hoursMin": 27, "hoursMax": 34}]}},
@@ -136,10 +132,11 @@
       "pitch deck",
       "powerpoint",
       "slide decks?",
-      "presentation slides?"
+      "presentation slides?",
+      "(?:web |data |python |email )?scrap(?:er|ing)(?: script| bot| tool)?"
     ],
     "webBuildPatterns": [
-      "web ?sites?",
+      "(?<!\\bfor (?:my|our|the|your|their|his|her) (?:\\w+ )?)(?<!\\bfrom (?:\\S+ ){0,2})web ?sites?",
       "(?<!(?:on|off|construction|job|building|camp)[- ])sites?(?!\\s+visits?)",
       "web ?pages?",
       "web ?apps?",
@@ -216,6 +213,49 @@
       "payment",
       "donation",
       "seo"
+    ],
+    "smallTask": {
+      "label": "Small fix or change to an existing site",
+      "hoursMin": 2,
+      "hoursMax": 6,
+      "maxTasks": 5,
+      "patterns": [
+        "(?:fix|debug|repair|resolve|correct|troubleshoot)(?:ing)?\\s+(?:\\S+\\s+){0,5}?(?:bugs?|errors?|issues?|glitch(?:es)?|typos?|links?|css|layout|alignment|spacing|buttons?|menus?|forms?)",
+        "(?:change|update|tweak|adjust|swap|replace|edit|move|resize)\\s+(?:\\S+\\s+){0,3}?(?:colou?rs?|fonts?|text|copy|wording|headings?|buttons?|icons?|images?|banners?|links?|phone numbers?|opening hours|prices?|footers?|spacing|padding)"
+      ],
+      "buildWords": [
+        "build(?:ing)?",
+        "creat(?:e|ing)",
+        "develop(?:ing)?",
+        "implement(?:ing)?",
+        "design(?:ing)?",
+        "redesign",
+        "rebuild",
+        "migrat(?:e|ion|ing)",
+        "integrat(?:e|ion|ing)",
+        "set ?up",
+        "launch",
+        "new (?:site|website|app|store|shop|feature|page|platform)",
+        "add(?:ing)?",
+        "need (?:a|an) (?!(?:small|quick) (?:fix|change|tweak|job|edit|update)|fix\\b|bug\\b|developer\\b|freelancer\\b|someone\\b)\\w+",
+        "scale",
+        "unlimited"
+      ],
+      "note": "A short brief that only fixes or changes something on an existing site is priced per small task, not as the feature it touches."
+    },
+    "specialistWork": [
+      {"id": "health_records", "label": "medical records or regulated health data", "core": true, "patterns": ["hospital (?:management|information|erp)(?: (?:system|software|platform|app))?", "(?:electronic )?(?:patient|medical|health) records?", "(?:emr|ehr)", "patient portals?"]},
+      {"id": "games", "label": "game development", "core": true, "patterns": ["unity(?: 3d| game| developer)", "unreal engine", "(?:multiplayer|3d|mobile|pc|browser) games?(?!\\s+(?:stores?|shops?|reviews?|news|blog|site|website|studio|company|cafe))", "(?:build|develop|create|make|code|design)(?:ing)?\\s+(?:a|an|our|my)\\s+(?:\\S+\\s+){0,3}?games?(?!\\s+(?:stores?|shops?|reviews?|news|blog|site|website|studio|company|cafe|portal|page|marketplace))", "game (?:development|engine|server)s?(?!\\s+(?:studio|company|agency|school|team|firm|blog|course)s?)"]},
+      {"id": "blockchain", "label": "blockchain or smart-contract work", "core": true, "patterns": ["smart contracts?", "(?:nft|token|crypto(?:currency)?) (?:marketplace|exchange|wallet|platform|launch|minting)", "solidity", "defi (?:app|platform|protocol)", "wallet ?connect"]},
+      {"id": "regulated_finance", "label": "banking, trading or lending systems", "core": true, "patterns": ["(?:core )?banking (?:app|platform|system|software)", "(?:stock|crypto|forex|algorithmic) trading (?:app|platform|system|bot|engine)", "(?:loan|lending) (?:origination|management|platform)", "neobank"]},
+      {"id": "hardware", "label": "hardware, firmware or IoT devices", "core": true, "patterns": ["firmware", "embedded (?:software|systems?|c)", "(?:arduino|raspberry pi|esp32|plc)(?!\\s+(?:kits?|boards?|parts|accessories|courses?|tutorials?|books?|projects?|store|shop))", "iot (?:devices?|sensors?|platform)"]},
+      {"id": "ml_training", "label": "training your own machine-learning model", "core": true, "patterns": ["train(?:ing)? (?:(?:a|an|our|your|own|custom)\\s+){0,3}(?:(?:machine learning|ml|ai|deep learning|computer vision|language|recommendation)\\s+)?models?", "computer vision (?:model|system|pipeline)"]},
+      {"id": "erp", "label": "an ERP-scale business system", "core": true, "patterns": ["erp (?:system|software|platform|implementation)", "(?:build|develop|create|custom) (?:an? )?(?:custom )?erp"]},
+      {"id": "video_calls", "label": "live video calling", "core": false, "patterns": ["telemedicine", "tele-?health", "video (?:calls?|calling|conferenc(?:e|ing)|consultations?)", "webrtc"]},
+      {"id": "compliance", "label": "formal compliance work", "core": false, "patterns": ["hipaa(?:[- ]complian(?:t|ce))?", "pci[- ]dss", "soc ?2", "iso ?27001", "penetration test(?:ing)?"]}
+    ],
+    "informationalSubject": [
+      "(?:landing pages?|home ?pages?|marketing (?:site|website|page)|brochure (?:site|website)|(?:company|business) website|blog|portfolio)(?:\\s+\\S+){0,4}?\\s+(?:for|about)"
     ]
   },
   "scopeRiskSignals": [
@@ -343,7 +383,8 @@
         "unlimited (?:rounds of |number of )?(?:revisions|changes|edits|iterations|amendments|rework)",
         "until (?:the )?client is (?:fully |entirely |totally |100% )?satisfied",
         "until (?:the )?client'?s? (?:complete |full |total |entire )?satisfaction",
-        "as many (?:revisions|changes|rounds|edits)[^.;]{0,30}as (?:the )?(?:client|necessary|needed|required|requested)"
+        "as many (?:revisions|changes|rounds|edits)[^.;]{0,30}as (?:the )?(?:client|necessary|needed|required|requested)",
+        "(?<!(?:up to|maximum of|limited to|one|two|three|\\d)[^.;]{0,40})(?:revis(?:e|es|ions?)|changes?|edits?|rework|amend(?:s|ments?)?)(?:(?!\\b(?:up to|maximum|limit(?:ed)?|times|rounds?)\\b)[^.;]){0,40}until (?:the )?(?:client|customer) (?:finally |fully )?(?:approves?|accepts?|signs? off|is happy)"
       ],
       "explanation": "Exposes you to endless unpaid rework with no objective completion gate.",
       "redline": "Includes up to two (2) consolidated revision rounds per milestone; additional changes are billed via written change order at the agreed hourly rate."
@@ -394,7 +435,9 @@
         "without liability upon cancellation",
         "refund all deposits",
         "(?:cancel|end) (?:this agreement |the project |the contract )?at any time without",
-        "terminat(?:e|ion)[^.;]{0,40}for (?:its )?convenience(?![^.;]*(?:pays?|paid|payment|compensat|kill fee|work (?:completed|done)))"
+        "terminat(?:e|ion)[^.;]{0,40}for (?:its )?convenience(?![^.;]*(?:pays?|paid|payment|compensat|kill fee|work (?:completed|done)))",
+        "client[^.;]{0,30}(?:cancel|terminate|end|stop)(?:(?!\\bpa(?:y|ys|id)\\b)[^.;]){0,80}(?:with no|without(?: any)?) (?:further )?(?:payment|compensation|fees?|charge|cost)",
+        "no (?:payment|fee|compensation) (?:is |shall be |will be )?(?:due|owed|payable) for (?:any )?(?:work in progress|unfinished|incomplete|partial(?:ly completed)?)"
       ],
       "explanation": "Allows cancellation mid-project without compensating you for time blocked or completed work.",
       "redline": "Either party may terminate with 14 days' written notice; Client pays for all work completed to date plus a 25% kill fee on the remaining active milestone."
@@ -410,7 +453,8 @@
         "exclusive basis for",
         "similar industry for 2 years",
         "(?:not|refrain from) (?:work(?:ing)?|provid(?:e|ing) (?:any |similar )?services|compet(?:e|ing)|engag(?:e|ing))[^.;]{0,80}(?:competitor|same industry|similar (?:business|industry)|(?:months|years) after termination)",
-        "for (?:\\d+|one|two|three|five) (?:months|years?) after termination,? (?:the )?contractor (?:shall|will|may) not"
+        "for (?:\\d+|one|two|three|five) (?:months|years?) after termination,? (?:the )?contractor (?:shall|will|may) not",
+        "for (?:a period of )?(?:\\d+|one|two|three|four|five|six|twelve|eighteen|twenty-four)(?: \\(\\d+\\))? (?:months?|years?) (?:following|after) (?:the )?(?:termination|completion|expir(?:y|ation)|end)[^.;]{0,60}(?:agrees? not to|shall not|will not|may not|must not) (?:directly or indirectly )?(?:provide|work|perform|offer|engage|compete|accept|take on)[^.;]{0,80}(?:industry|competitors?|competing|similar (?:business|services|clients?))"
       ],
       "explanation": "Can lock you out of your own niche or future freelance clients.",
       "redline": "Contractor may work for other clients, including in the same industry. Contractor keeps Client's proprietary code, data and trade secrets confidential."
@@ -430,7 +474,8 @@
         "contingent (?:up)?on (?:the )?client(?:'s)? (?:receiving|receipt of) (?:payment|funds|funding)",
         "subject to (?:the )?client (?:receiving|being paid)",
         "(?:not|no) (?:be )?(?:paid|payable|due|owed)[^.;]{0,20}until (?:the )?client (?:is paid|gets paid|receives? (?:payment|funds|funding))",
-        "contingent (?:up)?on (?:the )?client'?s? (?:receiving|receipt of) (?:payment|funds|funding)"
+        "contingent (?:up)?on (?:the )?client'?s? (?:receiving|receipt of) (?:payment|funds|funding)",
+        "(?:paid|payable|pays?|payments?)[^.;]{0,30}(?:when|once|after|if|until) (?:the )?client (?:secures?|raises?|closes?|obtains?|receives?|gets?)[^.;]{0,20}(?:funding|funds|investment|financing|(?:seed|funding|investment) round)"
       ],
       "explanation": "Shifts Client's business and fundraising risk onto your invoice.",
       "redline": "Payment obligations are fixed and independent of Client's fundraising, end-customer payments, or commercial launch outcomes."
@@ -562,6 +607,30 @@
       ],
       "explanation": "Turns a fixed-price build into unpaid lifetime maintenance.",
       "redline": "Includes a 30-day bug-fix warranty strictly for defects in agreed scope; ongoing maintenance, OS/API upgrades, and new features require a separate retainer."
+    },
+    {
+      "id": "withhold_payment",
+      "title": "Client Can Withhold Payment",
+      "severity": "high",
+      "points": 18,
+      "patterns": [
+        "client (?:may|can|shall be entitled to|is entitled to|reserves the right to) (?:withhold|delay|suspend|set off|offset|reduce)[^.;]{0,60}(?:for any reason|sole discretion|(?:its|own) discretion|(?:it|client) (?:deems?|sees fit|considers?)|without (?:notice|cause|reason))",
+        "(?:payments?|invoices?|fees?) (?:may|can) be (?:withheld|delayed|suspended|reduced)[^.;]{0,40}(?:for any reason|discretion|without (?:notice|cause|reason))"
+      ],
+      "explanation": "Lets the client stop paying for finished work without having to show anything is wrong with it.",
+      "redline": "Client may hold back only the amount of an invoice it disputes in good faith, with written reasons sent within 7 days of the invoice date. The rest is paid on time."
+    },
+    {
+      "id": "one_sided_legal_costs",
+      "title": "You Pay the Client's Legal Costs",
+      "severity": "medium",
+      "points": 12,
+      "patterns": [
+        "(?:contractor|freelancer|developer|consultant) (?:shall |will |must |agrees to )?(?:pays?|reimburses?|bears?|covers?|(?:is|be) (?:liable|responsible) for)[^.;]{0,40}(?:client'?s?|company'?s?|all|both parties'?)[^.;]{0,20}(?:legal|attorneys?'?|lawyers?'?|court|litigation) (?:fees|costs|expenses)",
+        "client'?s? (?:legal|attorneys?'?|court) (?:fees|costs|expenses)[^.;]{0,30}(?:paid|borne|covered|reimbursed) by (?:the )?(?:contractor|freelancer|developer|consultant)"
+      ],
+      "explanation": "Makes any dispute too expensive for you to contest, even when you are in the right.",
+      "redline": "Each party pays its own legal costs. The parties first try to settle any dispute through mediation."
     }
   ],
   "clientClauseRules": [

@@ -1,7 +1,9 @@
 import { analyzeScope, combineRisk, exchangeRateWarning, USD_TO_INR_LIMITS, questionCode } from "./rules/scope-rules.js";
 import { scanContractClauses } from "./rules/clause-rules.js";
 import { clauseFindings, scopeFindings, verdictFor } from "./rules/result-codes.js";
-import { runAction } from "./scope-service.js";
+import { diffScope, runAction } from "./scope-service.js";
+import { exampleOffers } from "./referee-example.js";
+import { runNegotiation } from "./rules/negotiation.js";
 import { buildCounterProposal } from "./rules/counter-proposal.js";
 import { sealSow, verifySow } from "./rules/sow-integrity.js";
 import { buildSowMarkdown } from "./sow-document.js";
@@ -13,7 +15,7 @@ const PRESETS = {
   risky: {
     title: "Quick E-Commerce Store & AI Chat",
     brief:
-      "Need a simple app just like Amazon with ecommerce cart, auth login, Stripe payments, admin dashboard, AI chatbot, and more. Must be done ASAP this week with unlimited revisions and pay at the end after launch.",
+      "Need a simple app just like the big online stores with ecommerce cart, auth login, Stripe payments, admin dashboard, AI chatbot, and more. Must be done ASAP this week with unlimited revisions and pay at the end after launch.",
     level: "mid",
     budgetUsd: 800,
     contractText:
@@ -649,16 +651,114 @@ function renderReferee(r) {
   box.replaceChildren(head, stats, sides, ...(briefIssues.length ? [brief] : []), terms);
 }
 
-const REFEREE_EXAMPLE = {
-  freelancer: {
-    price: 9000,
-    terms: "100% upfront before any work starts. Contractor retains all intellectual property; Client receives a license only.",
-  },
-  client: {
-    price: 3000,
-    terms: "Contractor will provide unlimited revisions until Client is completely satisfied. Invoices are payable Net 90 days.",
-  },
-};
+const ROUND_LABELS = { open: "Opens", counter: "Offers", hold: "Holds", accept: "Agrees" };
+
+/**
+ * Let two agents settle the offers on the page. Each gets only its own walk-away price and
+ * the other's last offer (rules/negotiation.js). The result shows the referee's view of the
+ * opening offers below it, so a visitor can see where the settlement came from.
+ *
+ * :return: The negotiation, or null when an offer or limit is missing.
+ */
+export function negotiateFromPage() {
+  const box = el("negotiation-result");
+  const comparison = refereeFromPage();
+  if (!comparison.ok) {
+    box.replaceChildren();
+    return null;
+  }
+  const limits = {};
+  for (const side of ["freelancer", "client"]) {
+    limits[side] = Number(el(`ref-${side}-limit`).value);
+    if (!(limits[side] > 0)) {
+      box.replaceChildren(node("div", "callout tone-warn", `Give the ${side}'s walk-away price. Only that side's agent uses it.`));
+      el(`ref-${side}-limit`).focus();
+      return null;
+    }
+  }
+  const side = (name) => ({
+    offer: { budgetUsd: Number(el(`ref-${name}-price`).value), contractText: el(`ref-${name}-terms`).value },
+    limitUsd: limits[name],
+  });
+  const result = runNegotiation(rulePack, {
+    brief: el("project-brief").value,
+    level: el("experience-level").value,
+    answers: answersList(),
+    freelancer: side("freelancer"),
+    client: side("client"),
+  });
+
+  const deal = result.outcome === "deal";
+  const head = node("div", `callout tone-${deal ? "ok" : "warn"}`);
+  const range = `Fair range: ${fmtUsd(result.fairFeeUsd.min)}–${fmtUsd(result.fairFeeUsd.max)}.`;
+  const changes = result.terms.clauseChanges.length + result.terms.addClauses.length;
+  head.append(
+    node("strong", "", deal ? `Deal at ${fmtUsd(result.priceUsd)}. ` : "No deal at this scope. "),
+    deal
+      ? `Settled in ${result.rounds.length - 1} round${result.rounds.length === 2 ? "" : "s"}${changes ? `, with ${changes} term${changes === 1 ? "" : "s"} changed or added` : ""}. ${range}`
+      : `The two walk-away prices leave no fair price between them. ${range} Try a smaller first phase in step 05.`
+  );
+  const table = node("table", "negotiation-table");
+  const headRow = node("tr");
+  for (const label of ["Round", "Freelancer's agent", "Client's agent"]) {
+    const th = node("th", "", label);
+    th.scope = "col";
+    headRow.append(th);
+  }
+  const thead = node("thead");
+  thead.append(headRow);
+  const body = node("tbody");
+  result.rounds.forEach((round, i) => {
+    const row = node("tr");
+    row.append(node("td", "", i === 0 ? "Start" : String(i)));
+    for (const name of ["freelancer", "client"]) {
+      const cell = node("td");
+      cell.append(node("strong", "", `${ROUND_LABELS[round[name].action]} ${fmtUsd(round[name].budgetUsd)}`), node("span", "muted", round[name].message));
+      row.append(cell);
+    }
+    body.append(row);
+  });
+  table.append(thead, body);
+  const wrap = node("div", "table-wrap");
+  wrap.append(table);
+  box.replaceChildren(head, wrap);
+  return result;
+}
+
+const CHANGE_TONES = { change_order: "warn", likely_in_scope: "ok", removal: "ok", unclear: "warn" };
+const CHANGE_TITLES = { change_order: "Change order needed", likely_in_scope: "Likely covered", removal: "Work removed", unclear: "Ask first" };
+let lastChangeOrder = "";
+
+/** Check the client's new request against the SOW in the verify box, or the page's brief. */
+export async function checkChangeFromPage() {
+  const box = el("change-result");
+  const sowText = el("verify-text").value.trim();
+  const result = await diffScope(rulePack, {
+    newRequest: el("change-request").value,
+    ...(sowText ? { sowText, expectedCode: el("verify-code").value } : { originalBrief: el("project-brief").value, level: el("experience-level").value }),
+  });
+  lastChangeOrder = result.ok ? result.changeOrder : "";
+  el("change-copy").disabled = !lastChangeOrder;
+  el("change-copy").textContent = "Copy change order";
+  if (!result.ok) {
+    box.replaceChildren(node("div", "callout tone-warn", result.reason));
+    return result;
+  }
+  const head = node("div", `callout tone-${CHANGE_TONES[result.status]}`);
+  head.append(node("strong", "", `${CHANGE_TITLES[result.status]}. `), result.summary,
+    node("div", "muted", `Compared with ${result.baseline.source === "sow" ? `the sealed SOW ${result.baseline.shortCode || ""}` : "the brief in step 01"}.`));
+  const parts = [head];
+  if (result.questions.length) {
+    const ask = node("div");
+    const list = node("ul", "clean-list");
+    for (const question of result.questions) list.append(node("li", "", question));
+    ask.append(node("strong", "", "Ask the client"), list);
+    parts.push(ask);
+  }
+  if (lastChangeOrder) parts.push(node("pre", "", lastChangeOrder));
+  box.replaceChildren(...parts);
+  return result;
+}
 
 // Public API exposed to ./site-actions.js for the Open Agentic Web runtime
 window.FairscopeApp = {
@@ -720,6 +820,8 @@ window.FairscopeApp = {
     downloadMarkdown("fairscope-sow.md", sow);
     lastReceipt = receipt;
     renderReceipt(receipt);
+    // Ready to verify, or to check the client's next request against.
+    el("verify-text").value = sow;
     return {
       exported: true,
       filename: "fairscope-sow.md",
@@ -789,14 +891,33 @@ async function init() {
     runAuditFromInputs();
   });
   el("run-audit").addEventListener("click", runAuditFromInputs);
-  el("ref-compare").addEventListener("click", refereeFromPage);
+  el("ref-compare").addEventListener("click", () => {
+    el("negotiation-result").replaceChildren();
+    refereeFromPage();
+  });
+  el("ref-negotiate").addEventListener("click", negotiateFromPage);
+  el("change-check").addEventListener("click", checkChangeFromPage);
+  el("change-copy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(lastChangeOrder);
+      el("change-copy").textContent = "Copied";
+    } catch {
+      el("change-copy").textContent = "Copy blocked: select the text";
+    }
+  });
   el("ref-example").addEventListener("click", () => {
     if (!el("project-brief").value.trim()) window.FairscopeApp.setProjectBrief({ ...PRESETS.clean, answers: [] });
-    for (const side of ["freelancer", "client"]) {
-      el(`ref-${side}-price`).value = String(REFEREE_EXAMPLE[side].price);
-      el(`ref-${side}-terms`).value = REFEREE_EXAMPLE[side].terms;
+    const example = exampleOffers(rulePack, {
+      brief: el("project-brief").value,
+      level: el("experience-level").value,
+      answers: answersList(),
+    });
+    for (const side of example ? ["freelancer", "client"] : []) {
+      el(`ref-${side}-price`).value = String(example[side].price);
+      el(`ref-${side}-limit`).value = String(example[side].limit);
+      el(`ref-${side}-terms`).value = example[side].terms;
     }
-    refereeFromPage();
+    negotiateFromPage();
   });
   el("draft-counter").addEventListener("click", draftCounterProposal);
   el("copy-counter").addEventListener("click", async () => {

@@ -26,7 +26,7 @@ const schema = read("packages/fairscope-rules/result-v1.schema.json");
 
 // Scope Desk's two presets.
 const RISKY_BRIEF =
-  "Need a simple app just like Amazon with ecommerce cart, auth login, Stripe payments, admin dashboard, AI chatbot, and more. Must be done ASAP this week with unlimited revisions and pay at the end after launch.";
+  "Need a simple app just like the big online stores with ecommerce cart, auth login, Stripe payments, admin dashboard, AI chatbot, and more. Must be done ASAP this week with unlimited revisions and pay at the end after launch.";
 const RISKY_CONTRACT =
   "Contractor will provide unlimited revisions until Client is completely satisfied. All IP vests immediately upon creation. Invoices are payable Net 90 days. Client may terminate at any time without liability upon cancellation. Contractor shall not work for any competitor for 12 months after termination.";
 const CLEAN_BRIEF =
@@ -223,6 +223,7 @@ test("replay_result reproduces an untouched result for every replayable action",
     draft_counter_proposal: { brief: RISKY_BRIEF, budgetUsd: 800, contractText: RISKY_CONTRACT, title: "Quick Store" },
     evaluate_offer: { brief: CLEAN_BRIEF, budgetUsd: 12000, contractText: GREEDY_TERMS },
     compare_offers: { brief: CLEAN_BRIEF, freelancerOffer: { budgetUsd: 9000, contractText: CLEAN_CONTRACT }, clientOffer: { budgetUsd: 3000 } },
+    diff_scope: { originalBrief: CLEAN_BRIEF, newRequest: "Drop the Stripe billing and add an AI chatbot." },
   };
   for (const action of REPLAYABLE_ACTIONS) {
     // A round trip through JSON, as a partner site would send it back.
@@ -422,4 +423,17 @@ test("evaluate_offer and compare_offers results match result-v1.schema.json", as
     clientOffer: { budgetUsd: 3000, contractText: RISKY_CONTRACT },
   });
   assertMatches(comparison, "compareResult");
+});
+
+test("diff_scope results match result-v1.schema.json, whatever the status", async () => {
+  for (const [newRequest, status] of [
+    ["Drop the Stripe billing and add an AI chatbot.", "change_order"],
+    ["Change the login to support roles", "likely_in_scope"],
+    ["Please remove the Stripe billing.", "removal"],
+    ["Make it pop", "unclear"],
+  ]) {
+    const result = await runWithFingerprint("diff_scope", pack, { originalBrief: CLEAN_BRIEF, newRequest });
+    assert.equal(result.status, status, newRequest);
+    assertMatches(result, "changeResult");
+  }
 });

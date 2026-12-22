@@ -21,9 +21,9 @@ Already built, so not repeated here: `estimate_scope`, `scan_contract`, `draft_c
 | 2 | ✅ Typed results with reason codes | Agents | Tech, Impact | S |
 | 3 | ✅ Reproducible answers (pack hash + replay) | Agents | Tech, Idea | S |
 | 4 | ✅ Missing-information questions | Agents, people | Design, Impact | S |
-| 5 | Change-order check (`diff_scope`) | Agents, people | Impact, Design | M |
+| 5 | ✅ Change-order check (`diff_scope`) | Agents, people | Impact, Design | M |
 | 6 | Clause patches agents can apply | Agents | Tech, Impact | M |
-| 7 | Personal-data guard on shared actions | Agents, people | Tech, Impact | S |
+| 7 | Personal-data guard on shared actions (guard widened to card, bank and tax numbers; not yet run on shared actions) | Agents, people | Tech, Impact | S |
 | 8 | Rule packs by URL, plus the npm package | Agents, developers | Impact | S–M |
 | 9 | Screen many job posts in one call | Agents | Impact | S |
 | 10 | Read-only client view link | People | Design, Idea | S |
@@ -38,7 +38,7 @@ Already built, so not repeated here: `estimate_scope`, `scan_contract`, `draft_c
 ### 1. Neutral referee for two agents ⭐ headline ✅ done
 *Built: `evaluate_offer` and `compare_offers`, shared with every agent site and replayable. To be neutral, the rule pack gained `clientClauseRules` (unfair-to-the-client clauses) and an overpriced check, and every flag says whom it harms. The brief's own scope flags are listed but not scored, so they don't tilt either offer. Scope Desk has a "Referee a deal" section. The shapes differ a little from the sketch below: see the README.*
 
-**What:** The freelancer's assistant and the client's assistant both call Fairscope as a neutral third party. One side sends terms, and the other gets back a deterministic fairness score, the reasons and a counter-offer. They repeat until both are inside the fair band or one side stops. New shared reads: `evaluate_offer(brief, budgetUsd, contractText)` → `{ fairness, gaps[], counterOffer }`, and `compare_offers(offerA, offerB)` → which one is closer to fair, and why.
+**What:** The freelancer's assistant and the client's assistant both call Fairscope as a neutral third party. One side sends terms, and the other gets back a deterministic fairness score, the reasons and a counter-offer. They repeat until both are inside the fair band or one side stops. *(`next_offer` now plays one side's move without showing its limit.)* New shared reads: `evaluate_offer(brief, budgetUsd, contractText)` → `{ fairness, gaps[], counterOffer }`, and `compare_offers(offerA, offerB)` → which one is closer to fair, and why.
 
 **Why the competition can't:** each of their tools works for one side, so it's an advocate, not a referee. An LLM judge also gives a different answer each time. Ours gives both sides the same answer, which is what makes it trustworthy as a referee.
 
@@ -71,7 +71,9 @@ Already built, so not repeated here: `estimate_scope`, `scan_contract`, `draft_c
 
 **Fits:** modules already have `hoursMin` and `hoursMax`. The widest modules and the scope-creep triggers in the buffer rules give the questions.
 
-### 5. Change-order check (`diff_scope`)
+### 5. Change-order check (`diff_scope`) ✅ done
+*Built: `diff_scope` compares a request with the sealed SOW (receipt checked first) or the original brief, prices only the new modules and drafts the change order. It compares features, not amounts, and says so.*
+
 **What:** `diff_scope(originalBrief, newRequest, budgetUsd)` → modules added or removed, the change in hours and fee, whether the request is in scope, and a draft change order. It accepts a locked SOW and checks its receipt first.
 
 **Why:** this is the after-signing job the competitors do, but deterministic, priced against the original sealed SOW, and callable by agents. We cover their use case and keep our advantage.

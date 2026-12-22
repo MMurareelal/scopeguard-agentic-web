@@ -18,7 +18,7 @@ const fit = (brief) => analyzeScope(brief, { level: "mid" }, pack).briefFit;
 
 // The two demo presets on Scope Desk, word for word. The video script relies on their numbers.
 const RISKY =
-  "Need a simple app just like Amazon with ecommerce cart, auth login, Stripe payments, admin dashboard, AI chatbot, and more. Must be done ASAP this week with unlimited revisions and pay at the end after launch.";
+  "Need a simple app just like the big online stores with ecommerce cart, auth login, Stripe payments, admin dashboard, AI chatbot, and more. Must be done ASAP this week with unlimited revisions and pay at the end after launch.";
 const CLEAN =
   "Build a responsive landing page, auth login with roles, PostgreSQL database CRUD backend, Stripe subscription billing, and Vercel deployment with QA testing.";
 

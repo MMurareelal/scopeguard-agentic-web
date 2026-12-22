@@ -41,7 +41,8 @@ export const CODE_PREFIXES = Object.freeze({
   scopeRisk: "SCOPE_RISK_",
   clause: "CLAUSE_",
   clientClause: "CLIENT_CLAUSE_",
-  missingProtection: "MISSING_"
+  missingProtection: "MISSING_",
+  change: "CHANGE_"
 });
 
 const BUDGET_FINDINGS = {

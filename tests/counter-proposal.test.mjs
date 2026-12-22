@@ -15,7 +15,7 @@ const pack = JSON.parse(fs.readFileSync(path.join(root, "packages/fairscope-rule
 
 // The "Load Risky Brief" preset on Scope Desk.
 const RISKY_BRIEF =
-  "Need a simple app just like Amazon with ecommerce cart, auth login, Stripe payments, admin dashboard, AI chatbot, and more. Must be done ASAP this week with unlimited revisions and pay at the end after launch.";
+  "Need a simple app just like the big online stores with ecommerce cart, auth login, Stripe payments, admin dashboard, AI chatbot, and more. Must be done ASAP this week with unlimited revisions and pay at the end after launch.";
 const RISKY_CONTRACT =
   "Contractor will provide unlimited revisions until Client is completely satisfied. All IP vests immediately upon creation. Invoices are payable Net 90 days. Client may terminate at any time without liability upon cancellation. Contractor shall not work for any competitor for 12 months after termination.";
 

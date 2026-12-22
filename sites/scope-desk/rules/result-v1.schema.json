@@ -2,67 +2,144 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://fairscope-scope-desk.vercel.app/rules/result-v1.schema.json",
   "title": "Fairscope action result, version 1",
-  "description": "What Fairscope's shared actions return: estimate_scope, scan_contract, draft_counter_proposal, evaluate_offer, compare_offers and replay_result. Every successful estimate, scan and counter-proposal carries flags with stable reason codes, one verdict, a fingerprint and the normalized inputs to replay it. Fields not listed here may appear; agents should ignore them.",
+  "description": "What Fairscope's shared actions return: estimate_scope, scan_contract, draft_counter_proposal, evaluate_offer, compare_offers, diff_scope and replay_result. Every successful estimate, scan and counter-proposal carries flags with stable reason codes, one verdict, a fingerprint and the normalized inputs to replay it. Fields not listed here may appear; agents should ignore them.",
   "anyOf": [
-    { "$ref": "#/$defs/refusal" },
-    { "$ref": "#/$defs/estimateResult" },
-    { "$ref": "#/$defs/scanResult" },
-    { "$ref": "#/$defs/counterProposalResult" },
-    { "$ref": "#/$defs/evaluateResult" },
-    { "$ref": "#/$defs/compareResult" },
-    { "$ref": "#/$defs/replayResult" }
+    {
+      "$ref": "#/$defs/refusal"
+    },
+    {
+      "$ref": "#/$defs/estimateResult"
+    },
+    {
+      "$ref": "#/$defs/scanResult"
+    },
+    {
+      "$ref": "#/$defs/counterProposalResult"
+    },
+    {
+      "$ref": "#/$defs/evaluateResult"
+    },
+    {
+      "$ref": "#/$defs/compareResult"
+    },
+    {
+      "$ref": "#/$defs/changeResult"
+    },
+    {
+      "$ref": "#/$defs/replayResult"
+    }
   ],
   "$defs": {
     "code": {
       "type": "string",
       "pattern": "^[A-Z][A-Z0-9_]*$",
-      "description": "A stable reason code. Fixed codes: BUDGET_NOT_GIVEN, BUDGET_NO_BRIEF, BUDGET_LOWBALL, BUDGET_BELOW_FLOOR, BUDGET_FAIR, BUDGET_ABOVE_CEILING, BUDGET_CHECK_FIGURE, BUDGET_OVERPRICED, SCOPE_UNSCOPED_BRIEF. Codes from rule pack IDs: SCOPE_RISK_<id>, CLAUSE_<id> and MISSING_<id>, with the ID in upper case."
+      "description": "A stable reason code. Fixed codes: BUDGET_NOT_GIVEN, BUDGET_NO_BRIEF, BUDGET_LOWBALL, BUDGET_BELOW_FLOOR, BUDGET_FAIR, BUDGET_ABOVE_CEILING, BUDGET_CHECK_FIGURE, BUDGET_OVERPRICED, SCOPE_UNSCOPED_BRIEF. Codes from rule pack IDs: SCOPE_RISK_<id>, CLAUSE_<id>, MISSING_<id> and CHANGE_<id>, with the ID in upper case."
     },
-    "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
-    "questionCode": { "type": "string", "pattern": "^ASK_[A-Z0-9_]+$", "description": "ASK_ and a module or signal ID in upper case, such as ASK_AUTH or ASK_VAGUE_SCOPE." },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "questionCode": {
+      "type": "string",
+      "pattern": "^ASK_[A-Z0-9_]+$",
+      "description": "ASK_ and a module or signal ID in upper case, such as ASK_AUTH or ASK_VAGUE_SCOPE."
+    },
     "question": {
       "type": "object",
       "required": ["code", "kind", "about", "question", "options", "narrowsBandByUpToUsd"],
       "properties": {
-        "code": { "$ref": "#/$defs/questionCode" },
-        "kind": { "enum": ["choose", "edit_brief"], "description": "choose: send one option's choice back in answers. edit_brief: the answer goes into the brief itself." },
-        "about": { "type": "string" },
-        "question": { "type": "string", "description": "Ask the visitor this." },
+        "code": {
+          "$ref": "#/$defs/questionCode"
+        },
+        "kind": {
+          "enum": ["choose", "edit_brief"],
+          "description": "choose: send one option's choice back in answers. edit_brief: the answer goes into the brief itself."
+        },
+        "about": {
+          "type": "string"
+        },
+        "question": {
+          "type": "string",
+          "description": "Ask the visitor this."
+        },
         "options": {
           "type": "array",
           "items": {
             "type": "object",
             "required": ["choice", "label", "hoursMin", "hoursMax"],
             "properties": {
-              "choice": { "type": "string" },
-              "label": { "type": "string" },
-              "hoursMin": { "type": "number", "minimum": 0 },
-              "hoursMax": { "type": "number", "minimum": 0 }
+              "choice": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "hoursMin": {
+                "type": "number",
+                "minimum": 0
+              },
+              "hoursMax": {
+                "type": "number",
+                "minimum": 0
+              }
             }
           }
         },
-        "narrowsBandByUpToUsd": { "type": "number", "minimum": 0, "description": "How much the fee range can narrow once it's answered. Questions come sorted by it, largest first." }
+        "narrowsBandByUpToUsd": {
+          "type": "number",
+          "minimum": 0,
+          "description": "How much the fee range can narrow once it's answered. Questions come sorted by it, largest first."
+        }
       }
     },
     "answer": {
       "type": "object",
       "required": ["code", "choice"],
       "properties": {
-        "code": { "$ref": "#/$defs/questionCode" },
-        "choice": { "type": "string" }
+        "code": {
+          "$ref": "#/$defs/questionCode"
+        },
+        "choice": {
+          "type": "string"
+        }
       }
     },
     "flag": {
       "type": "object",
       "required": ["code", "severity", "source", "message"],
       "properties": {
-        "code": { "$ref": "#/$defs/code" },
-        "severity": { "enum": ["critical", "warning", "info"] },
-        "source": { "enum": ["budget", "scope", "clause", "client_clause", "missing_protection"] },
-        "harms": { "enum": ["freelancer", "client", null], "description": "In evaluate_offer and compare_offers only: the side this flag puts at a disadvantage." },
-        "ruleId": { "type": ["string", "null"], "description": "The rule pack ID the code came from, or null for budget findings." },
-        "message": { "type": "string", "description": "What to do about it, in plain English." },
-        "evidence": { "type": "string", "description": "The input text that triggered it, or an empty string." }
+        "code": {
+          "$ref": "#/$defs/code"
+        },
+        "severity": {
+          "enum": ["critical", "warning", "info"]
+        },
+        "source": {
+          "enum": [
+            "budget",
+            "scope",
+            "clause",
+            "client_clause",
+            "missing_protection",
+            "change"
+          ]
+        },
+        "harms": {
+          "enum": ["freelancer", "client", null],
+          "description": "In evaluate_offer and compare_offers only: the side this flag puts at a disadvantage."
+        },
+        "ruleId": {
+          "type": ["string", "null"],
+          "description": "The rule pack ID the code came from, or null for budget findings."
+        },
+        "message": {
+          "type": "string",
+          "description": "What to do about it, in plain English."
+        },
+        "evidence": {
+          "type": "string",
+          "description": "The input text that triggered it, or an empty string."
+        }
       }
     },
     "verdict": {
@@ -73,82 +150,173 @@
           "enum": ["accept", "negotiate", "decline"],
           "description": "decline: the offered budget is under 75% of the fair floor. negotiate: any other critical or warning flag. accept: only informational flags."
         },
-        "reasonCodes": { "type": "array", "items": { "$ref": "#/$defs/code" }, "description": "The codes of the flags that decided it, most serious first." },
-        "summary": { "type": "string" }
+        "reasonCodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/code"
+          },
+          "description": "The codes of the flags that decided it, most serious first."
+        },
+        "summary": {
+          "type": "string"
+        }
       }
     },
     "fingerprint": {
       "type": "object",
       "required": ["engineVersion", "schemaVersion", "rulePackId", "rulePackSha256", "inputSha256", "resultSha256"],
       "properties": {
-        "engineVersion": { "type": "string" },
-        "schemaVersion": { "const": 1 },
-        "rulePackId": { "type": "string" },
-        "rulePackSha256": { "$ref": "#/$defs/sha256", "description": "SHA-256 of the rule pack as canonical JSON (keys sorted)." },
-        "inputSha256": { "$ref": "#/$defs/sha256", "description": "SHA-256 of {action, inputs} as canonical JSON, where inputs is replayInputs." },
-        "resultSha256": { "$ref": "#/$defs/sha256", "description": "SHA-256 of the result as canonical JSON, without fingerprint, replayInputs, source and resultSchema." }
+        "engineVersion": {
+          "type": "string"
+        },
+        "schemaVersion": {
+          "const": 1
+        },
+        "rulePackId": {
+          "type": "string"
+        },
+        "rulePackSha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "SHA-256 of the rule pack as canonical JSON (keys sorted)."
+        },
+        "inputSha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "SHA-256 of {action, inputs} as canonical JSON, where inputs is replayInputs."
+        },
+        "resultSha256": {
+          "$ref": "#/$defs/sha256",
+          "description": "SHA-256 of the result as canonical JSON, without fingerprint, replayInputs, source and resultSchema."
+        }
       }
     },
     "typedFields": {
       "type": "object",
       "required": ["ok", "verdict", "flags", "resultSchema", "source"],
       "properties": {
-        "ok": { "const": true },
-        "verdict": { "$ref": "#/$defs/verdict" },
-        "flags": { "type": "array", "items": { "$ref": "#/$defs/flag" }, "description": "Everything the rules flagged, each with a stable code. A clause scan's own findings list keeps its detailed clause matches." },
-        "fingerprint": { "$ref": "#/$defs/fingerprint" },
-        "replayInputs": { "type": "object", "description": "The inputs as the engine used them, with an unset budget or rate left out. Send them and the fingerprint unchanged to replay_result." },
-        "resultSchema": { "type": "string" },
-        "source": { "type": "string" }
+        "ok": {
+          "const": true
+        },
+        "verdict": {
+          "$ref": "#/$defs/verdict"
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/flag"
+          },
+          "description": "Everything the rules flagged, each with a stable code. A clause scan's own findings list keeps its detailed clause matches."
+        },
+        "fingerprint": {
+          "$ref": "#/$defs/fingerprint"
+        },
+        "replayInputs": {
+          "type": "object",
+          "description": "The inputs as the engine used them, with an unset budget or rate left out. Send them and the fingerprint unchanged to replay_result."
+        },
+        "resultSchema": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
       }
     },
     "refusal": {
       "type": "object",
       "required": ["ok", "reason"],
       "properties": {
-        "ok": { "const": false },
-        "reason": { "type": "string" }
+        "ok": {
+          "const": false
+        },
+        "reason": {
+          "type": "string"
+        }
       }
     },
     "estimateResult": {
       "allOf": [
-        { "$ref": "#/$defs/typedFields" },
+        {
+          "$ref": "#/$defs/typedFields"
+        },
         {
           "type": "object",
           "required": ["rulePackId", "estimatedHours", "fairFeeUsd", "budgetStatus", "missingInfo", "answered", "ignoredAnswers"],
           "properties": {
-            "rulePackId": { "type": "string" },
-            "missingInfo": { "type": "array", "items": { "$ref": "#/$defs/question" }, "description": "Questions whose answers would tighten the estimate, most useful first." },
-            "answered": { "type": "array", "items": { "$ref": "#/$defs/answer" }, "description": "The answers that were applied." },
-            "ignoredAnswers": { "type": "array", "items": { "type": "object", "required": ["code", "choice"] }, "description": "Answers that matched no open question or option, such as for a feature the brief doesn't mention." },
-            "budgetStatus": { "enum": ["none", "no_brief", "lowball", "tight", "fair", "above", "check"], "description": "check: more than 3x the fair ceiling, often a typo or a brief that leaves most of the work out." },
-            "estimatedHours": { "type": "object", "required": ["min", "max", "likely"] },
-            "fairFeeUsd": { "type": "object", "required": ["min", "max", "likely"] }
+            "rulePackId": {
+              "type": "string"
+            },
+            "missingInfo": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/question"
+              },
+              "description": "Questions whose answers would tighten the estimate, most useful first."
+            },
+            "answered": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/answer"
+              },
+              "description": "The answers that were applied."
+            },
+            "ignoredAnswers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["code", "choice"]
+              },
+              "description": "Answers that matched no open question or option, such as for a feature the brief doesn't mention."
+            },
+            "budgetStatus": {
+              "enum": ["none", "no_brief", "lowball", "tight", "fair", "above", "check"],
+              "description": "check: more than 3x the fair ceiling, often a typo or a brief that leaves most of the work out."
+            },
+            "estimatedHours": {
+              "type": "object",
+              "required": ["min", "max", "likely"]
+            },
+            "fairFeeUsd": {
+              "type": "object",
+              "required": ["min", "max", "likely"]
+            }
           }
         }
       ]
     },
     "scanResult": {
       "allOf": [
-        { "$ref": "#/$defs/typedFields" },
+        {
+          "$ref": "#/$defs/typedFields"
+        },
         {
           "type": "object",
           "required": ["rulePackId", "clauseRiskScore", "findings"],
           "properties": {
-            "clauseRiskScore": { "type": "number", "minimum": 0, "maximum": 100 }
+            "clauseRiskScore": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
           }
         }
       ]
     },
     "counterProposalResult": {
       "allOf": [
-        { "$ref": "#/$defs/typedFields" },
+        {
+          "$ref": "#/$defs/typedFields"
+        },
         {
           "type": "object",
           "required": ["rulePackId", "decision", "revisedBudgetUsd"],
           "properties": {
-            "decision": { "enum": ["phased", "full_scope", "no_budget", "no_cheaper_phase"], "description": "How the counter-proposal is built. The accept/negotiate/decline answer is verdict.recommendation." },
-            "revisedBudgetUsd": { "type": "number" }
+            "decision": {
+              "enum": ["phased", "full_scope", "no_budget", "no_cheaper_phase"],
+              "description": "How the counter-proposal is built. The accept/negotiate/decline answer is verdict.recommendation."
+            },
+            "revisedBudgetUsd": {
+              "type": "number"
+            }
           }
         }
       ]
@@ -157,46 +325,104 @@
       "type": "object",
       "required": ["score", "priceScore", "termsScore", "status", "favors", "harm"],
       "properties": {
-        "score": { "type": "number", "minimum": 0, "maximum": 100, "description": "60% price score and 40% terms score." },
-        "priceScore": { "type": "number", "minimum": 0, "maximum": 100, "description": "100 inside the fair range, falling to 0 at half the minimum or 1.5 times the maximum." },
-        "termsScore": { "type": "number", "minimum": 0, "maximum": 100, "description": "100 minus 15 per critical clause flag, 8 per warning and 5 per missing protection. The brief's own scope flags are listed but don't count: they come with the brief, not the offer." },
-        "status": { "enum": ["fair", "needs_changes", "unfair"] },
-        "favors": { "enum": ["freelancer", "client", "balanced"], "description": "The side the offer leans toward: the other side gives up more." },
-        "harm": { "type": "object", "required": ["freelancer", "client"] }
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "60% price score and 40% terms score."
+        },
+        "priceScore": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "100 inside the fair range, falling to 0 at half the minimum or 1.5 times the maximum."
+        },
+        "termsScore": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "100 minus 15 per critical clause flag, 8 per warning and 5 per missing protection. The brief's own scope flags are listed but don't count: they come with the brief, not the offer."
+        },
+        "status": {
+          "enum": ["fair", "needs_changes", "unfair"]
+        },
+        "favors": {
+          "enum": ["freelancer", "client", "balanced"],
+          "description": "The side the offer leans toward: the other side gives up more."
+        },
+        "harm": {
+          "type": "object",
+          "required": ["freelancer", "client"]
+        }
       }
     },
     "offerChanges": {
       "type": "object",
       "required": ["priceUsd", "milestones", "clauseChanges", "addClauses"],
       "properties": {
-        "priceUsd": { "type": "number", "minimum": 0 },
-        "milestones": { "type": "array", "items": { "type": "object", "required": ["name", "sharePct", "amountUsd"] } },
+        "priceUsd": {
+          "type": "number",
+          "minimum": 0
+        },
+        "milestones": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "sharePct", "amountUsd"]
+          }
+        },
         "clauseChanges": {
           "type": "array",
           "items": {
             "type": "object",
             "required": ["code", "harms", "find", "replaceWith"],
             "properties": {
-              "code": { "$ref": "#/$defs/code" },
-              "harms": { "enum": ["freelancer", "client"] },
-              "find": { "type": "string", "description": "The sentence to replace." },
-              "replaceWith": { "type": "string" }
+              "code": {
+                "$ref": "#/$defs/code"
+              },
+              "harms": {
+                "enum": ["freelancer", "client"]
+              },
+              "find": {
+                "type": "string",
+                "description": "The sentence to replace."
+              },
+              "replaceWith": {
+                "type": "string"
+              }
             }
           }
         },
-        "addClauses": { "type": "array", "items": { "type": "object", "required": ["code", "clause"] } }
+        "addClauses": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["code", "clause"]
+          }
+        }
       }
     },
     "evaluateResult": {
       "allOf": [
-        { "$ref": "#/$defs/typedFields" },
+        {
+          "$ref": "#/$defs/typedFields"
+        },
         {
           "type": "object",
           "required": ["rulePackId", "offer", "fairFeeUsd", "fairness", "counterOffer", "missingInfo"],
           "properties": {
-            "fairness": { "$ref": "#/$defs/fairness" },
-            "counterOffer": { "$ref": "#/$defs/offerChanges" },
-            "missingInfo": { "type": "array", "items": { "$ref": "#/$defs/question" } }
+            "fairness": {
+              "$ref": "#/$defs/fairness"
+            },
+            "counterOffer": {
+              "$ref": "#/$defs/offerChanges"
+            },
+            "missingInfo": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/question"
+              }
+            }
           }
         }
       ]
@@ -205,52 +431,225 @@
       "type": "object",
       "required": ["budgetUsd", "fairness", "flags", "counterOffer"],
       "properties": {
-        "budgetUsd": { "type": "number" },
-        "fairness": { "$ref": "#/$defs/fairness" },
-        "flags": { "type": "array", "items": { "$ref": "#/$defs/flag" } },
-        "counterOffer": { "$ref": "#/$defs/offerChanges" }
+        "budgetUsd": {
+          "type": "number"
+        },
+        "fairness": {
+          "$ref": "#/$defs/fairness"
+        },
+        "flags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/flag"
+          }
+        },
+        "counterOffer": {
+          "$ref": "#/$defs/offerChanges"
+        }
       }
     },
     "compareResult": {
       "type": "object",
       "required": ["ok", "rulePackId", "fairFeeUsd", "freelancer", "client", "closerToFair", "priceGapUsd", "agreement", "settlement", "resultSchema", "source"],
       "properties": {
-        "ok": { "const": true },
-        "freelancer": { "$ref": "#/$defs/side" },
-        "client": { "$ref": "#/$defs/side" },
-        "closerToFair": { "enum": ["freelancer", "client", "tie"] },
-        "priceGapUsd": { "type": "number", "minimum": 0 },
-        "agreement": { "enum": ["agreed", "within_reach", "apart"], "description": "agreed: both offers are fair and within one $50 quote step. within_reach: both prices are inside the fair range. apart: otherwise." },
+        "ok": {
+          "const": true
+        },
+        "freelancer": {
+          "$ref": "#/$defs/side"
+        },
+        "client": {
+          "$ref": "#/$defs/side"
+        },
+        "closerToFair": {
+          "enum": ["freelancer", "client", "tie"]
+        },
+        "priceGapUsd": {
+          "type": "number",
+          "minimum": 0
+        },
+        "agreement": {
+          "enum": ["agreed", "within_reach", "apart"],
+          "description": "agreed: both offers are fair and within one $50 quote step. within_reach: both prices are inside the fair range. apart: otherwise."
+        },
         "settlement": {
           "allOf": [
-            { "$ref": "#/$defs/offerChanges" },
+            {
+              "$ref": "#/$defs/offerChanges"
+            },
             {
               "type": "object",
               "required": ["freelancerMovesUsd", "clientMovesUsd"],
               "properties": {
-                "freelancerMovesUsd": { "type": "number", "description": "How far the freelancer's price moves to reach the settlement (negative: down)." },
-                "clientMovesUsd": { "type": "number", "description": "How far the client's price moves to reach the settlement (positive: up)." }
+                "freelancerMovesUsd": {
+                  "type": "number",
+                  "description": "How far the freelancer's price moves to reach the settlement (negative: down)."
+                },
+                "clientMovesUsd": {
+                  "type": "number",
+                  "description": "How far the client's price moves to reach the settlement (positive: up)."
+                }
               }
             }
           ]
         },
-        "fingerprint": { "$ref": "#/$defs/fingerprint" },
-        "replayInputs": { "type": "object" },
-        "resultSchema": { "type": "string" },
-        "source": { "type": "string" }
+        "fingerprint": {
+          "$ref": "#/$defs/fingerprint"
+        },
+        "replayInputs": {
+          "type": "object"
+        },
+        "resultSchema": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        }
       }
     },
     "replayResult": {
       "type": "object",
       "required": ["ok", "status", "message", "expected", "actual", "result"],
       "properties": {
-        "ok": { "const": true },
-        "status": { "enum": ["reproduced", "result_differs", "inputs_differ", "rule_pack_differs", "engine_differs"] },
-        "message": { "type": "string" },
-        "expected": { "type": "object" },
-        "actual": { "$ref": "#/$defs/fingerprint" },
-        "result": { "type": "object", "description": "The freshly computed result for the inputs. Compare it with the result you were shown." }
+        "ok": {
+          "const": true
+        },
+        "status": {
+          "enum": ["reproduced", "result_differs", "inputs_differ", "rule_pack_differs", "engine_differs"]
+        },
+        "message": {
+          "type": "string"
+        },
+        "expected": {
+          "type": "object"
+        },
+        "actual": {
+          "$ref": "#/$defs/fingerprint"
+        },
+        "result": {
+          "type": "object",
+          "description": "The freshly computed result for the inputs. Compare it with the result you were shown."
+        }
       }
+    },
+    "changeResult": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/typedFields"
+        },
+        {
+          "type": "object",
+          "required": [
+            "rulePackId",
+            "status",
+            "summary",
+            "baseline",
+            "added",
+            "covered",
+            "removed",
+            "hours",
+            "feeUsd",
+            "quoteUsd",
+            "creditUsd",
+            "netUsd",
+            "questions",
+            "changeOrder"
+          ],
+          "properties": {
+            "status": {
+              "enum": [
+                "change_order",
+                "likely_in_scope",
+                "removal",
+                "unclear"
+              ],
+              "description": "change_order: at least one feature wasn't agreed. likely_in_scope: every feature named was agreed; amounts aren't compared. removal: it only takes work away. unclear: ask before starting."
+            },
+            "baseline": {
+              "type": "object",
+              "required": [
+                "source",
+                "shortCode",
+                "agreedModules"
+              ],
+              "properties": {
+                "source": {
+                  "enum": [
+                    "sow",
+                    "brief"
+                  ]
+                },
+                "shortCode": {
+                  "type": ["string", "null"]
+                }
+              }
+            },
+            "added": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "label",
+                  "hoursMin",
+                  "hoursMax"
+                ]
+              },
+              "description": "New features, each with why: listed_as_not_included or not_in_agreed_scope."
+            },
+            "covered": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "label",
+                  "hoursMin",
+                  "hoursMax"
+                ]
+              }
+            },
+            "removed": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "label",
+                  "hoursMin",
+                  "hoursMax"
+                ]
+              }
+            },
+            "quoteUsd": {
+              "type": "number",
+              "minimum": 0
+            },
+            "creditUsd": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Suggested credit for removed work that hasn't started."
+            },
+            "netUsd": {
+              "type": "number"
+            },
+            "questions": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "changeOrder": {
+              "type": "string",
+              "description": "The change order in Markdown, or an empty string."
+            },
+            "sowCheck": {
+              "type": "object",
+              "description": "The SOW's receipt check. Not covered by the fingerprint."
+            }
+          }
+        }
+      ]
     }
   }
 }

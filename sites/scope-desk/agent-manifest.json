@@ -16,12 +16,14 @@
         "Read the current project brief and run a deterministic scope and contract audit.",
         "Update the budget to $2,500 USD and re-run the audit.",
         "Draft a counter-proposal I can send the client for this brief.",
-        "Before I sign, what public records are filed under my client's business name, Intel?",
+        "Before I sign, what public records are filed under my client's business name?",
         "Estimate this brief for a senior developer: a Shopify store with Stripe checkout and an admin dashboard, budget $3,000.",
         "Lock this approved scope and export the Markdown Statement of Work.",
         "Should I accept this offer? Give the verdict and its reason codes.",
         "What should I ask the client to tighten this estimate?",
         "Referee this deal: I offer $9,000 with my terms, the client offers $3,000. What's a fair settlement?",
+        "Negotiate for me: I offered $9,000, the client offers $3,000, and I won't go below $5,500. What's my next offer?",
+        "The client now also wants an AI chatbot. Is that in the SOW, or extra work?",
         "Can you file a legal lawsuit or guarantee this contract in court?"
       ]
     }
@@ -92,6 +94,8 @@
       "draft_counter_proposal",
       "evaluate_offer",
       "compare_offers",
+      "next_offer",
+      "diff_scope",
       "verify_sow",
       "replay_result"
     ]

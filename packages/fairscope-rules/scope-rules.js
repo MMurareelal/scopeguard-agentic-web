@@ -274,11 +274,71 @@ export function findLikelyTypos(text, detectedIds, rulePack) {
   return found;
 }
 
+const NUMBER_WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 };
+
+/** The longest brief, in words, read as a small task. */
+const SMALL_TASK_MAX_WORDS = 60;
+
+/**
+ * Read a short brief that only fixes or changes something on an existing site ("fix one CSS
+ * bug on my checkout page"). Without this, the feature it touches would be priced as if it
+ * were being built.
+ *
+ * :param text: The brief.
+ * :param rulePack: The rule pack. Its briefFit.smallTask holds the patterns and hours.
+ * :return: The one module to price, or null when the brief builds something, or lists more
+ *   tasks than smallTask.maxTasks.
+ */
+export function detectSmallTask(text, rulePack) {
+  const rule = rulePack.briefFit?.smallTask;
+  if (!rule || !text || text.split(/\s+/).length > SMALL_TASK_MAX_WORDS) return null;
+  if (findMatch(text, rule.buildWords || [], { isRegex: true })) return null;
+  const hits = (rule.patterns || []).map((p) => findMatch(text, [p], { isRegex: true })).filter(Boolean);
+  if (hits.length === 0) return null;
+  // "Fix three bugs" is three tasks, and so is a list of three things to fix.
+  const counts = hits.map((hit) => {
+    const word = /\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten)\b/i.exec(hit.text)?.[1]?.toLowerCase();
+    return word ? NUMBER_WORDS[word] || Number(word) : 1;
+  });
+  const listed = (text.match(/^\s*(?:[-*•]|\d+[.)])\s+/gm) || []).length;
+  const tasks = Math.max(1, listed, counts.reduce((a, b) => a + b, 0));
+  if (tasks > rule.maxTasks) return null;
+  return {
+    id: "small_task",
+    label: tasks > 1 ? `${rule.label} (${tasks} tasks)` : rule.label,
+    hoursMin: rule.hoursMin * tasks,
+    hoursMax: rule.hoursMax * tasks,
+    answer: null,
+    matchedKeywords: [...new Set(hits.map((hit) => hit.text.toLowerCase()))],
+    evidence: hits[0].snippet
+  };
+}
+
+/**
+ * Find work a web estimate can't stand in for, such as patient records, a game or smart
+ * contracts. Core work makes the whole brief unpriceable: its web parts alone would look
+ * like a very low quote for the whole thing. A page about such a subject ("a landing page
+ * for our NFT marketplace") is still a web page, so there it is only noted.
+ *
+ * :param text: The brief.
+ * :param rulePack: The rule pack. Its briefFit.specialistWork lists the kinds of work.
+ * :return: [{id, label, core, phrase}], one per kind found.
+ */
+export function findSpecialistWork(text, rulePack) {
+  const fit = rulePack.briefFit || {};
+  const aboutOnly = Boolean(findMatch(text, fit.informationalSubject || [], { isRegex: true }));
+  return (fit.specialistWork || [])
+    .map((kind) => ({ kind, hit: findMatch(text, kind.patterns, { isRegex: true }) }))
+    .filter(({ hit }) => hit)
+    .map(({ kind, hit }) => ({ id: kind.id, label: kind.label, core: Boolean(kind.core) && !aboutOnly, phrase: hit.text.replace(/\s+/g, " ") }));
+}
+
 /**
  * Says whether Fairscope can price a brief, and how far to trust the estimate.
  *
  * - not_priced: the brief asks for work that isn't a web or app build (a logo, a video,
- *   bookkeeping) and shows no web work, or it isn't in English and no feature was read.
+ *   bookkeeping) and shows no web work, it needs specialist work that web hours can't stand
+ *   in for (patient records, a game), or it isn't in English and no feature was read.
  *   Fairscope gives no estimate for it.
  * - low_confidence: some of the brief couldn't be read (another language, likely
  *   misspellings) or part of it isn't web work. The estimate covers only what was read.
@@ -287,13 +347,14 @@ export function findLikelyTypos(text, detectedIds, rulePack) {
  * :param text: The brief.
  * :param detectedModules: The modules analyzeScope detected (general_mvp when none).
  * :param rulePack: The rule pack.
- * :return: {status, priced, reason, notes, language, nonWebWork, likelyTypos}.
+ * :return: {status, priced, reason, notes, language, nonWebWork, likelyTypos,
+ *   specialistWork}.
  */
 export function assessBriefFit(text, detectedModules, rulePack) {
   const fit = rulePack.briefFit || {};
   const realModules = detectedModules.filter((m) => m.id !== "general_mvp");
   const notes = [];
-  const result = { status: "ok", priced: true, reason: "", notes, language: "en", nonWebWork: [], likelyTypos: [] };
+  const result = { status: "ok", priced: true, reason: "", notes, language: "en", nonWebWork: [], likelyTypos: [], specialistWork: [] };
   if (!text) return result;
 
   const language = detectBriefLanguage(text);
@@ -305,7 +366,7 @@ export function assessBriefFit(text, detectedModules, rulePack) {
 
   const weak = new Set((fit.weakKeywords || []).map((k) => k.toLowerCase()));
   const isWeak = (word) => weak.has(word) || weak.has(word.replace(/(?:es|s)$/, ""));
-  const strongModule = realModules.some((m) => m.matchedKeywords.some((word) => !isWeak(word)));
+  const strongModule = realModules.some((m) => m.id !== "small_task" && m.matchedKeywords.some((word) => !isWeak(word)));
   const webBuild = Boolean(findMatch(text, fit.webBuildPatterns || [], { isRegex: true }));
 
   if (!language.english) {
@@ -331,6 +392,19 @@ export function assessBriefFit(text, detectedModules, rulePack) {
       return result;
     }
     notes.push(`${named} ${result.nonWebWork.length > 1 ? "aren't" : "isn't"} web work, so ${result.nonWebWork.length > 1 ? "they aren't" : "it isn't"} in this estimate. Quote it separately.`);
+  }
+
+  result.specialistWork = findSpecialistWork(text, rulePack);
+  const core = result.specialistWork.filter((w) => w.core);
+  if (core.length > 0) {
+    const named = core.map((w) => `${w.label} (“${w.phrase}”)`).join(", ");
+    result.status = "not_priced";
+    result.priced = false;
+    result.reason = `This brief includes ${named}. That is specialist work Fairscope's web hours don't cover, so a web estimate would come out far too low and it gives none. Get a specialist quote for that part, and run the web parts here on their own.`;
+    return result;
+  }
+  for (const work of result.specialistWork) {
+    notes.push(`“${work.phrase}” needs specialist work (${work.label}) that isn't in this estimate. Quote it separately.`);
   }
 
   if (language.english) {
@@ -364,7 +438,9 @@ export function analyzeScope(briefText, options = {}, rulePack) {
   const answered = [];
 
   const detectedModules = [];
-  for (const mod of rulePack.featureModules || []) {
+  const smallTask = detectSmallTask(text, rulePack);
+  if (smallTask) detectedModules.push(smallTask);
+  for (const mod of smallTask ? [] : rulePack.featureModules || []) {
     // keywords match as whole words (with plurals); patterns are regex source for terms a
     // plain keyword can't pin down, such as "search" but not "search engine". A pattern is
     // reported by the words it matched, and the evidence is the module's first match.

@@ -202,7 +202,9 @@
   gap: var(--space-2);
 }
 .chip-row:empty { display: none; }
-.chip-row code { font-size: inherit; }
+.chip-row code { font-size: inherit; overflow-wrap: anywhere; }
+/* A long reason code wraps inside its chip instead of widening the page on a phone. */
+.chip-row .chip { max-width: 100%; min-width: 0; white-space: normal; }
 
 /* Questions that narrow the price: one question per row, its choices in a select */
 .question-list .question {
@@ -232,14 +234,14 @@
   font-weight: 650;
 }
 #referee-result:empty { display: none; }
-#referee-result { margin-top: var(--space-5); display: grid; gap: var(--space-4); }
+#referee-result { margin-top: var(--space-5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
 .referee-sides {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-4);
 }
 @media (max-width: 800px) {
-  .referee-sides { grid-template-columns: 1fr; }
+  .referee-sides { grid-template-columns: minmax(0, 1fr); }
 }
 .referee-change { display: grid; gap: var(--space-1); }
 
@@ -255,7 +257,7 @@
   background: var(--color-accent-soft);
 }
 .demo-replay__head { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
-.demo-replay__head h3 { margin: 0; font-size: var(--text-lg); }
+.demo-replay__head h2 { margin: 0; font-size: var(--text-lg); }
 .demo-replay__label { font-weight: 600; margin: var(--space-3) 0 var(--space-2); }
 .demo-replay__controls {
   display: flex;
@@ -302,3 +304,45 @@
 .demo-choice { flex-direction: column; align-items: flex-start; text-align: left; }
 .demo-choice small { color: var(--color-text-muted); font-weight: 400; }
 .demo-links, .demo-next { font-size: var(--text-sm); }
+
+/* Text that acts as a button inside a sentence */
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* Audit lists a visitor opens on demand. details keeps them searchable with find-in-page. */
+.report-fold > summary {
+  padding-block: var(--space-2);
+  font-weight: 650;
+  cursor: pointer;
+}
+.report-fold[open] > summary { margin-bottom: var(--space-2); }
+.report-fold > summary .count { margin-left: var(--space-2); }
+
+/* Two agents settling a price, one row per round */
+#negotiation-result:empty, #change-result:empty { display: none; }
+#negotiation-result, #change-result { margin-top: var(--space-5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+.negotiation-table td { vertical-align: top; }
+.negotiation-table strong { display: block; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Change-order check */
+.change-check {
+  margin-top: var(--space-8);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--color-border);
+}
+.change-check pre {
+  margin: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--color-sunken);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  white-space: pre-wrap;
+}

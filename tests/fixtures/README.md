@@ -9,7 +9,7 @@ Expected results are worked out by a person from the rule pack and the README's 
 | File | What it covers | Cases |
 |---|---|---|
 | `briefs.json` | Scope audit and `estimate_scope`: every feature module and its synonyms, negation and "Out of scope" lists, vague briefs, every scope-creep signal, briefs that aren't web work or aren't in English, typos, budgets from $0 to 3× the ceiling, the USD to INR rate and its warning, the three rate tiers, clarifying answers, and adversarial text (empty, 18,000 characters, prompt injection, HTML, emoji, zero-width and non-breaking characters) | 109 |
-| `contracts.json` | Clause scan on Scope Desk and Clause Guard: fair contracts that must stay LOW, each of the 15 clause rules, the three missing protections, negation and double negatives, numbers written as words, PDF line breaks, curly quotes, Windows line endings, and a 19,000-character contract with no full stop | 50 |
+| `contracts.json` | Clause scan on Scope Desk and Clause Guard: fair contracts that must stay LOW, each of the 17 clause rules, the three missing protections, negation and double negatives, numbers written as words, PDF line breaks, curly quotes, Windows line endings, and a 19,000-character contract with no full stop | 50 |
 | `counter-proposals.json` | Counter-proposal: no budget, fair budget, budget above range, phased offers, a first phase still over budget, a scope that can't be split, redline diffs | 10 |
 | `offers.json` | The referee: one offer judged from both sides, two offers compared with a settlement, and refused offers | 22 |
 | `sow.json` | Lock, seal and verify: intact files, kept codes with and without dashes, full hashes, every kind of tampering, and files that only went through another editor | 21 |

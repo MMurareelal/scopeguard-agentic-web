@@ -33,6 +33,12 @@ export class NoKeyDemo {
 
   start() {
     this.button.addEventListener("click", () => this.play());
+    // A company Counterparty Check keeps as a saved example, so it costs no free check.
+    this.root.querySelector("#demo-client-example")?.addEventListener("click", () => {
+      this.client.value = "Intel";
+      this.client.dispatchEvent(new Event("input", { bubbles: true }));
+      this.button.focus();
+    });
   }
 
   async play() {

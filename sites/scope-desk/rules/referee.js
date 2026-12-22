@@ -115,8 +115,13 @@ function penalty(flag) {
  *   the offered price and must be above 0; contractText is the offered terms, if any.
  * :return: {rulePackId, offer, fairFeeUsd, estimatedHours, fairness, flags, counterOffer,
  *   missingInfo}. Each flag has "harms": "freelancer", "client" or null.
+ * :raises RangeError: When budgetUsd is not a number above 0: without a price there is
+ *   nothing to judge, and a score would look like a verdict.
  */
 export function evaluateOffer(rulePack, { brief, level, budgetUsd, contractText = "", usdToInr, answers } = {}) {
+  if (!(Number.isFinite(budgetUsd) && budgetUsd > 0)) {
+    throw new RangeError("budgetUsd must be a number above 0.");
+  }
   const scope = analyzeScope(brief, { level, budgetUsd, usdToInr, answers }, rulePack);
   const fee = scope.fairFeeUsd;
   const terms = String(contractText || "").trim();

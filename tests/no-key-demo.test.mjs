@@ -37,7 +37,7 @@ const html = read("sites/scope-desk/index.html");
 
 // Scope Desk's "Load Risky Brief" preset.
 const RISKY_BRIEF =
-  "Need a simple app just like Amazon with ecommerce cart, auth login, Stripe payments, admin dashboard, AI chatbot, and more. Must be done ASAP this week with unlimited revisions and pay at the end after launch.";
+  "Need a simple app just like the big online stores with ecommerce cart, auth login, Stripe payments, admin dashboard, AI chatbot, and more. Must be done ASAP this week with unlimited revisions and pay at the end after launch.";
 const RISKY_CONTRACT =
   "Contractor will provide unlimited revisions until Client is completely satisfied. All IP vests immediately upon creation. Invoices are payable Net 90 days. Client may terminate at any time without liability upon cancellation. Contractor shall not work for any competitor for 12 months after termination.";
 
@@ -240,7 +240,7 @@ test("contract text sent to ContractLens loses emails and phone numbers, keeps a
   assert.match(sent.text, /\[email\].*\[phone\].*\[phone\]/);
   assert.match(sent.text, /\$12,000, Net 90, signed 2026-12-19/);
   const card = steps(io, "consent").find((s) => s.card.partner.key === "contractlens").card;
-  assert.match(card.note, /3 email addresses or phone numbers replaced/);
+  assert.match(card.note, /3 contact or payment details replaced/);
   assert.match(card.note, /No title, budget or brief/);
 
   const long = makeIo({ page: pageFor({ contract: RISKY_CONTRACT.repeat(80) }) });
@@ -256,7 +256,7 @@ test("nothing the page holds beyond the card's text goes to a partner", async ()
   await new DemoScript(io).run({ clientName: "Intel" });
   for (const call of steps(io, "partner")) {
     const sent = JSON.stringify(call.args);
-    assert.doesNotMatch(sent, /Falcon|Jane|Amazon|800/, `${call.partner}.${call.name} sent page data: ${sent}`);
+    assert.doesNotMatch(sent, /Falcon|Jane|online stores|800/, `${call.partner}.${call.name} sent page data: ${sent}`);
   }
 });
 
@@ -337,12 +337,14 @@ test("the demo is labelled as scripted wherever it speaks, and never claims a mo
   assert.doesNotMatch(words, /\b(?:the model|LLM|GPT|Claude|Qwen)\b/i);
 });
 
-test("the demo sits inside the assistant section and leaves the reference layout alone", () => {
-  const section = html.slice(html.indexOf('id="assistant-section"'), html.indexOf("</section>", html.indexOf('id="assistant-section"')));
-  assert.ok(section.includes('id="no-key-demo"'));
-  assert.ok(section.indexOf('id="no-key-demo"') < section.indexOf('id="agent-app"'), "the demo comes before the live assistant");
-  const demo = section.slice(section.indexOf('id="no-key-demo"'), section.indexOf('id="assistant-status"'));
+test("the demo comes first on the page, outside the live assistant's section", () => {
+  const demo = html.slice(html.indexOf('id="no-key-demo"'), html.indexOf("</section>", html.indexOf('id="no-key-demo"')));
+  assert.ok(html.indexOf('id="no-key-demo"') < html.indexOf('id="brief-heading"'), "a judge with no key sees it before anything else");
+  assert.ok(html.indexOf('id="no-key-demo"') < html.indexOf('id="assistant-section"'));
+  for (const id of ["demo-play", "demo-client", "demo-client-example", "demo-log"]) assert.ok(demo.includes(`id="${id}"`), id);
   assert.doesNotMatch(demo, /<textarea|data-agent-check|id="ns-/, "the page check must not take the demo for the chat");
+  // No company is named until the visitor asks for the partner's saved example.
+  assert.doesNotMatch(demo, /value="|Intel/);
 });
 
 test("helpers: business names, redaction and records", () => {

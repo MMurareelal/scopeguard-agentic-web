@@ -41,6 +41,7 @@ export function buildSowMarkdown({ audit, proposal, exchangeRateLabel, date }) {
     "",
     `- **Generated:** ${date}`,
     `- **Rule Pack:** \`${scope.rulePackId}\``,
+    `- **Rate Tier:** ${scope.experienceLevel}`,
     `- **Agreed Price:** ${fmtUsd(offer.quoteUsd)} (${fmtInr(offerInr)}) for ${offer.name}`,
     `- **Client's Offered Budget:** ${scope.budgetUsd === null ? "not given" : fmtUsd(scope.budgetUsd)}`,
     `- **Effort for This SOW:** ${offer.hours.min}–${offer.hours.max} hrs`,

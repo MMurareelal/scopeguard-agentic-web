@@ -13,7 +13,7 @@ import { buildSowMarkdown } from "../sites/scope-desk/sow-document.js";
 
 const pack = JSON.parse(fs.readFileSync(new URL("../packages/fairscope-rules/rule-packs/default-web-dev.json", import.meta.url)));
 const BRIEFS = {
-  risky: "Need a simple app just like Amazon with ecommerce cart, auth login, Stripe payments, admin dashboard, AI chatbot, and more. Must be done ASAP this week with unlimited revisions and pay at the end after launch.",
+  risky: "Need a simple app just like the big online stores with ecommerce cart, auth login, Stripe payments, admin dashboard, AI chatbot, and more. Must be done ASAP this week with unlimited revisions and pay at the end after launch.",
   clean: "Build a responsive landing page, auth login with roles, PostgreSQL database CRUD backend, Stripe subscription billing, and Vercel deployment with QA testing.",
   tiny: "A one page landing site.",
 };
@@ -84,7 +84,7 @@ test("the sealed SOW locks the offer the counter-proposal makes, not the full sc
     const notIncluded = sow.slice(sow.indexOf("## Not Included"));
     assert.ok(notIncluded.includes(`- ${label}`), label);
   }
-  assert.ok(sow.includes("> Need a simple app just like Amazon"), "the brief is sealed with the SOW");
+  assert.ok(sow.includes("> Need a simple app just like the big online stores"), "the brief is sealed with the SOW");
 });
 
 test("a fair budget seals the full scope at that budget", () => {

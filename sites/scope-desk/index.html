@@ -51,7 +51,8 @@
         and risky clauses, drafts your counter-proposal and seals the agreed SOW.
       </p>
       <div class="hero__meta cluster">
-        <a class="btn btn-sm btn-primary" href="#assistant-heading">Ask the assistant</a>
+        <a class="btn btn-sm btn-primary" href="#demo-heading">Watch the demo</a>
+        <a class="btn btn-sm btn-secondary" href="#assistant-heading">Ask the assistant</a>
         <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Runs in your browser</span>
         <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>No API key for the audit</span>
         <span class="chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>Open <code>default-web-dev.json</code> rule pack</span>
@@ -59,14 +60,36 @@
       </div>
     </section>
 
+    <section id="no-key-demo" class="demo-replay" aria-labelledby="demo-heading">
+      <div class="demo-replay__head">
+        <h2 id="demo-heading">Watch it work, no key needed</h2>
+        <span class="status-badge neutral">Scripted demo</span>
+      </div>
+      <p id="demo-label" class="demo-replay__label">Scripted demo: no AI model runs. The steps and the assistant's
+        words are fixed in this page's code. Every tool result is real, read just now from this page or from the
+        partner's own site.</p>
+      <p class="muted">It audits the brief and contract below, then asks three other sites for their view. A consent
+        card shows exactly what each one gets, and nothing leaves the page unless you press Allow.</p>
+      <div class="demo-replay__controls">
+        <div class="field">
+          <label for="demo-client">Client business name to look up (optional)</label>
+          <input id="demo-client" type="text" maxlength="120" autocomplete="off" aria-describedby="demo-client-hint" />
+          <p id="demo-client-hint" class="field__hint">Leave it empty to skip Counterparty Check, or
+            <button type="button" id="demo-client-example" class="link-button">use its saved example</button>, which costs none of your free checks there.</p>
+        </div>
+        <button type="button" id="demo-play" class="btn btn-primary">Play the scripted demo</button>
+      </div>
+      <ol id="demo-log" class="demo-log" aria-live="polite" hidden></ol>
+    </section>
+
     <nav aria-label="Workflow">
       <ol class="stepper">
         <li><a href="#brief-heading">Brief &amp; terms</a></li>
         <li><a href="#results-heading">Audit</a></li>
+        <li><a href="#referee-heading">Referee</a></li>
         <li><a href="#assistant-heading">Assistant</a></li>
         <li><a href="#counter-heading">Counter-proposal</a></li>
-        <li><a href="#verify-heading">Lock &amp; verify</a></li>
-        <li><a href="#referee-heading">Referee</a></li>
+        <li><a href="#verify-heading">SOW &amp; changes</a></li>
       </ol>
     </nav>
   </div>
@@ -195,47 +218,107 @@
         <ul id="verdict-codes" class="chip-row" aria-label="Reason codes"></ul>
       </div>
 
-      <div class="report-block">
-        <div class="report-block__head"><h3>Questions that narrow the price</h3><span id="questions-count" class="count"></span></div>
+      <details class="report-block report-fold">
+        <summary>Questions that narrow the price <span id="questions-count" class="count"></span></summary>
         <ul id="questions-list" class="clean-list question-list"><li class="muted">Run an audit to see what to ask the client.</li></ul>
-      </div>
+      </details>
 
-      <div class="report-block">
-        <div class="report-block__head"><h3>Detected feature modules</h3><span id="modules-count" class="count"></span></div>
+      <details class="report-block report-fold">
+        <summary>Detected feature modules <span id="modules-count" class="count"></span></summary>
         <ul id="modules-list" class="clean-list"><li class="muted">Run an audit to inspect detected modules.</li></ul>
-      </div>
+      </details>
 
-      <div class="report-block">
-        <div class="report-block__head"><h3>Scope-creep signals</h3><span id="scope-risks-count" class="count"></span></div>
+      <details class="report-block report-fold">
+        <summary>Scope-creep signals <span id="scope-risks-count" class="count"></span></summary>
         <ul id="scope-risks-list" class="clean-list"><li class="muted">No signals scanned yet.</li></ul>
-      </div>
+      </details>
 
       <div class="report-block">
         <div class="report-block__head"><h3>Contract clause flags &amp; plain-English redlines</h3><span id="clause-count" class="count"></span></div>
         <div id="clause-findings-list"><p class="muted">Paste contract text to check for predatory clauses.</p></div>
       </div>
 
-      <div class="report-block">
-        <div class="report-block__head"><h3>Recommended 40 / 30 / 30 milestones</h3></div>
+      <details class="report-block report-fold">
+        <summary>Recommended 40 / 30 / 30 milestones</summary>
         <ul id="milestones-list" class="clean-list milestones"><li class="muted">Generated from your fair fee floor.</li></ul>
-      </div>
+      </details>
     </section>
   </main>
 
   <div class="container">
-    <section class="card page-section assistant" id="assistant-section" aria-labelledby="assistant-heading">
+    <section class="card page-section referee-panel" id="referee-section" aria-labelledby="referee-heading">
       <div class="section-head">
         <div class="section-head__title">
           <span class="section-head__step">03</span>
+          <h2 id="referee-heading">Referee a deal</h2>
+        </div>
+        <span class="status-badge info">Neutral</span>
+        <p class="section-head__desc">
+          Both offers for the brief above are judged by the same public rules: a price outside the fair range, or a
+          clause that's unfair to either side, counts against it. Compare them once, or let two agents settle it. Each
+          agent acts for one side, knows only its own walk-away price, and moves toward the referee's settlement.
+        </p>
+      </div>
+
+      <div class="referee-layout">
+        <fieldset class="referee-side">
+          <legend>Freelancer's offer</legend>
+          <div class="field">
+            <label for="ref-freelancer-price">Price (USD)</label>
+            <input id="ref-freelancer-price" type="number" min="1" step="50" inputmode="numeric" placeholder="e.g. 9000" />
+          </div>
+          <div class="field">
+            <label for="ref-freelancer-limit">Lowest price to accept (USD)</label>
+            <input id="ref-freelancer-limit" type="number" min="1" step="50" inputmode="numeric" placeholder="Only the freelancer's agent sees this" />
+          </div>
+          <div class="field">
+            <label for="ref-freelancer-terms">Terms the freelancer proposes</label>
+            <textarea id="ref-freelancer-terms" rows="4" placeholder="Optional. Payment, IP, revisions, termination…"></textarea>
+          </div>
+        </fieldset>
+        <fieldset class="referee-side">
+          <legend>Client's offer</legend>
+          <div class="field">
+            <label for="ref-client-price">Price (USD)</label>
+            <input id="ref-client-price" type="number" min="1" step="50" inputmode="numeric" placeholder="e.g. 3000" />
+          </div>
+          <div class="field">
+            <label for="ref-client-limit">Highest price to pay (USD)</label>
+            <input id="ref-client-limit" type="number" min="1" step="50" inputmode="numeric" placeholder="Only the client's agent sees this" />
+          </div>
+          <div class="field">
+            <label for="ref-client-terms">Terms the client proposes</label>
+            <textarea id="ref-client-terms" rows="4" placeholder="Optional. Payment, IP, revisions, termination…"></textarea>
+          </div>
+        </fieldset>
+      </div>
+      <div class="action-bar">
+        <button type="button" class="btn btn-secondary btn-sm" id="ref-example">Try an example</button>
+        <button type="button" class="btn btn-secondary" id="ref-compare">Compare offers</button>
+        <button type="button" class="btn btn-primary" id="ref-negotiate">Let two agents settle it</button>
+      </div>
+      <p class="hint">
+        No AI model runs here: both agents follow Fairscope's fixed negotiation rule, in this page. On two separate
+        sites, each side's assistant calls <code>next_offer</code> with its own limit, and either can check a deal with
+        <code>compare_offers</code>.
+      </p>
+      <div id="negotiation-result" role="status"></div>
+      <div id="referee-result" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="card page-section assistant" id="assistant-section" aria-labelledby="assistant-heading">
+      <div class="section-head">
+        <div class="section-head__title">
+          <span class="section-head__step">04</span>
           <h2 id="assistant-heading">Assistant</h2>
         </div>
         <span class="status-badge info">BYOK / Mozilla Otari</span>
         <p class="section-head__desc">
-          Chat with <code>fairscope_desk</code> to inspect this brief, run audits, draft a counter-proposal, verify a
-          SOW or lock your Statement of Work. It can consult <strong>Rate Desk</strong> and <strong>Clause Guard</strong>,
-          and two sites run by other teams: <strong>ContractLens</strong>, for a second opinion on the clauses, and
-          <strong>Counterparty Check</strong>, for the public records filed under your client's business name — each
-          after a consent card.
+          Chat with <code>fairscope_desk</code>, a team of three agents: the assistant you talk to, a neutral referee
+          that sees only the two offers, and a SOW agent, the only one that can lock a scope. With your consent it also
+          asks <strong>Rate Desk</strong>, <strong>Clause Guard</strong>, and two sites run by other teams:
+          <strong>ContractLens</strong> for a second opinion on the clauses, and <strong>Counterparty Check</strong> for
+          the public records under your client's business name.
         </p>
       </div>
       <p class="assistant-note">
@@ -243,27 +326,6 @@
         <span>Your messages and this page's data go to the LLM provider you configure in AI model settings below, and
         to a partner site only after you allow its consent card. You confirm anything irreversible before it runs.</span>
       </p>
-      <div id="no-key-demo" class="demo-replay" aria-labelledby="demo-heading">
-        <div class="demo-replay__head">
-          <h3 id="demo-heading">No key? Watch it work</h3>
-          <span class="status-badge neutral">Scripted demo</span>
-        </div>
-        <p id="demo-label" class="demo-replay__label">Scripted demo: no AI model runs. The steps and the assistant's
-          words are fixed in this page's code. Every tool result is real, read just now from this page or from the
-          partner's own site.</p>
-        <p class="muted">It reads the brief and contract above, runs the audit, then asks Rate Desk, ContractLens and
-          Counterparty Check after a consent card for each, which shows exactly what is sent. Nothing leaves the page
-          unless you press Allow.</p>
-        <div class="demo-replay__controls">
-          <div class="field">
-            <label for="demo-client">Client business name to look up (optional)</label>
-            <input id="demo-client" type="text" maxlength="120" autocomplete="off" value="Intel" />
-            <p class="field__hint">Intel is one of Counterparty Check's saved examples, so it uses none of your free checks there.</p>
-          </div>
-          <button type="button" id="demo-play" class="btn btn-primary">Play the scripted demo</button>
-        </div>
-        <ol id="demo-log" class="demo-log" aria-live="polite" hidden></ol>
-      </div>
       <p id="assistant-status" role="status">
         Connecting the assistant… If this message stays, the assistant could not load. You can still use the audit
         above.
@@ -298,7 +360,7 @@
     <section class="card page-section counter-panel" id="counter-section" aria-labelledby="counter-heading">
       <div class="section-head">
         <div class="section-head__title">
-          <span class="section-head__step">04</span>
+          <span class="section-head__step">05</span>
           <h2 id="counter-heading">Counter-proposal</h2>
         </div>
         <span id="counter-badge" class="status-badge neutral">Not drafted</span>
@@ -338,8 +400,8 @@
     <section class="card page-section verify-panel" id="verify-section" aria-labelledby="verify-heading">
       <div class="section-head">
         <div class="section-head__title">
-          <span class="section-head__step">05</span>
-          <h2 id="verify-heading">Lock &amp; verify the SOW</h2>
+          <span class="section-head__step">06</span>
+          <h2 id="verify-heading">SOW &amp; changes</h2>
         </div>
         <span class="status-badge info">SHA-256</span>
         <p class="section-head__desc">
@@ -390,53 +452,23 @@
           <div id="verify-result" role="status"></div>
         </div>
       </div>
-    </section>
 
-    <section class="card page-section referee-panel" id="referee-section" aria-labelledby="referee-heading">
-      <div class="section-head">
-        <div class="section-head__title">
-          <span class="section-head__step">06</span>
-          <h2 id="referee-heading">Referee a deal</h2>
+      <div class="change-check">
+        <h3 id="change-heading">Is this new request extra work?</h3>
+        <p class="muted">Compares what the client asks for now with the sealed SOW in the box above, or with the brief in
+          step 01 when the box is empty. It prices only the new work and drafts the change order.</p>
+        <div class="field">
+          <label for="change-request">The client's new request</label>
+          <textarea id="change-request" rows="3" placeholder="e.g. Can you also add an AI chatbot and Spanish translation?"></textarea>
         </div>
-        <span class="status-badge info">Neutral</span>
-        <p class="section-head__desc">
-          Put the freelancer's offer and the client's offer side by side for the brief in step 01. Both are judged by
-          the same public rules: a price outside the fair range, or a clause that's unfair to either side, counts
-          against the offer. You get one settlement both sides can see. Any agent site can ask for the same answer with
-          <code>compare_offers</code>.
-        </p>
+        <div class="action-bar">
+          <button type="button" class="btn btn-primary" id="change-check">Check the request</button>
+          <button type="button" class="btn btn-secondary" id="change-copy" disabled>Copy change order</button>
+        </div>
+        <div id="change-result" role="status"></div>
       </div>
-
-      <div class="referee-layout">
-        <fieldset class="referee-side">
-          <legend>Freelancer's offer</legend>
-          <div class="field">
-            <label for="ref-freelancer-price">Price (USD)</label>
-            <input id="ref-freelancer-price" type="number" min="1" step="50" inputmode="numeric" placeholder="e.g. 9000" />
-          </div>
-          <div class="field">
-            <label for="ref-freelancer-terms">Terms the freelancer proposes</label>
-            <textarea id="ref-freelancer-terms" rows="4" placeholder="Optional. Payment, IP, revisions, termination…"></textarea>
-          </div>
-        </fieldset>
-        <fieldset class="referee-side">
-          <legend>Client's offer</legend>
-          <div class="field">
-            <label for="ref-client-price">Price (USD)</label>
-            <input id="ref-client-price" type="number" min="1" step="50" inputmode="numeric" placeholder="e.g. 3000" />
-          </div>
-          <div class="field">
-            <label for="ref-client-terms">Terms the client proposes</label>
-            <textarea id="ref-client-terms" rows="4" placeholder="Optional. Payment, IP, revisions, termination…"></textarea>
-          </div>
-        </fieldset>
-      </div>
-      <div class="action-bar">
-        <button type="button" class="btn btn-secondary btn-sm" id="ref-example">Try an example</button>
-        <button type="button" class="btn btn-primary" id="ref-compare">Compare offers</button>
-      </div>
-      <div id="referee-result" role="status" aria-live="polite"></div>
     </section>
+
   </div>
 
   <dialog id="confirm-lock-dialog" class="modal" aria-labelledby="confirm-lock-title" aria-describedby="confirm-lock-summary">

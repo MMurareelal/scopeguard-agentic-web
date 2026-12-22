@@ -1,0 +1,38 @@
+{
+  "name": "fairscope-rules",
+  "version": "1.4.0",
+  "description": "Deterministic rules for freelance web work: estimate a brief, scan a contract, referee and negotiate an offer, seal a Statement of Work and price change requests. No AI model, no dependencies, no network calls.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "freelance",
+    "estimation",
+    "contract",
+    "scope-creep",
+    "statement-of-work",
+    "negotiation",
+    "open-agentic-web"
+  ],
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "sideEffects": false,
+  "exports": {
+    ".": "./index.js",
+    "./rule-pack.json": "./rule-packs/default-web-dev.json",
+    "./result-v1.schema.json": "./result-v1.schema.json",
+    "./*.js": "./*.js"
+  },
+  "files": [
+    "*.js",
+    "rule-packs",
+    "result-v1.schema.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MMurareelal/fairscope-agentic-web.git",
+    "directory": "packages/fairscope-rules"
+  }
+}
