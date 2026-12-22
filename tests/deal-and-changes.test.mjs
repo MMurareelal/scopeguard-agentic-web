@@ -231,6 +231,8 @@ for (const [newRequest, status, added, removed] of [
   ["Drop the login so that we can add an AI chatbot", "change_order", ["ai_features"], ["auth"]],
   ["We no longer need the uploads but we do need an AI chatbot", "change_order", ["ai_features"], ["file_uploads"]],
   ["Drop the login, AI chatbot instead", "change_order", ["ai_features"], ["auth"]],
+  ["What if they drop the login and add Spanish translation instead?", "change_order", ["i18n"], ["auth"]],
+  ["What if customers cancel their subscription?", "likely_in_scope", [], []],
   ["Can you remove the login, uploads and payments please?", "removal", [], ["auth", "payments", "file_uploads"]],
   ["Drop the login but keep the payments", "removal", [], ["auth"]],
   ["For budget reasons we should cut the admin dashboard", "removal", [], ["admin_dashboard"]],

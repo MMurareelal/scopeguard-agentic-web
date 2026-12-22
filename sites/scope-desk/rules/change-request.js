@@ -39,7 +39,7 @@ const ASKING = new Set(
    "have do does want wants wanted need needs like prefer decided agreed asked asks think it best better to for me").split(" ")
 );
 /** A longer lead-in that still ends in someone asking: "for budget reasons we should". */
-const ASKING_END = /(?:\bplease|\blet['’]?s|\b(?:we|i|client|you|they)(?:['’](?:d|ll))? (?:\w+ )?(?:wants?|wanted|needs?|would|should|decided|like|have|asked|asks|prefer)(?: like| you)?(?: to)?)(?: just| also| now)?\s*$/i;
+const ASKING_END = /(?:\bplease|\bwhat if (?:we|i|they|(?:the |our |my )?client)|\blet['’]?s|\b(?:we|i|client|you|they)(?:['’](?:d|ll))? (?:\w+ )?(?:wants?|wanted|needs?|would|should|decided|like|have|asked|asks|prefer)(?: like| you)?(?: to)?)(?: just| also| now)?\s*$/i;
 
 /** What the product lets its users do: "let customers cancel", "admins can remove products". */
 const PRODUCT_TALK = /\b(?:let|lets|allow(?:s|ing)?|enabl(?:e|es|ing))\s+(?!us\b)|\b(?:where|who|which|ability|able)\b|\b(?:users?|customers?|clients|members?|admins?|people|visitors?|buyers?|guests?|students?|patients?|staff|they)\s+(?:can|could|may|should|to|must|will)\b/i;
