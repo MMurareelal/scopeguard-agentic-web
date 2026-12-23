@@ -32,7 +32,9 @@
   --ns-font: var(--font-sans);
   --ns-bg: var(--color-canvas);
   --ns-fg: var(--color-text);
-  --ns-primary: var(--color-accent);
+  /* !important: the runtime sets --ns-primary inline from the manifest, which can hold only
+     one colour. The accent differs between light and dark. */
+  --ns-primary: var(--color-accent) !important;
   --ns-accent: var(--color-accent);
   --ns-border: var(--color-border);
   --ns-panelbg: var(--color-surface);
@@ -94,6 +96,36 @@
   border: 1px solid var(--ns-border);
 }
 
+/* The runtime writes white on the accent. In dark mode the accent is pale, so use its ink. */
+#agent-app .ns-inputbar button:not(.ghost, [style]),
+#agent-app .ns-settings-body button:not(.ghost),
+#agent-app .ns-consent-actions button:not(.ghost),
+#agent-app .ns-linker-form button:not(.ghost),
+#agent-app .ns-node.active { color: var(--color-on-accent); }
+
+/* The runtime edges its fields with the divider colour, too faint for a control. */
+#agent-app input:not([type="checkbox"], [type="radio"]),
+#agent-app select,
+#agent-app textarea { border-color: var(--color-control); }
+#agent-app input:not([type="checkbox"], [type="radio"]):focus-visible,
+#agent-app select:focus-visible,
+#agent-app textarea:focus-visible {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 22%, transparent);
+}
+#agent-app .ns-hint.warn { color: var(--color-warn); }
+
+/* Sentence case and readable sizes, like the rest of the page. */
+#agent-app :is(.ns-agents, .ns-graph, .ns-log) h3,
+#agent-app .ns-modal-card h5 { font-size: var(--text-sm); text-transform: none; letter-spacing: 0; color: var(--ns-muted); }
+#agent-app .ns-anode :is(.ns-arole, .ns-aaddr) { font-size: var(--text-xs); color: var(--ns-muted); }
+#agent-app :is(.ns-hint, small) { font-size: var(--text-xs); }
+
+/* The runtime paints these surfaces light in both themes, so use the light tokens on them. */
+#agent-app .ns-consent,
+#agent-app .ns-linker,
+#agent-app .ns-widget { color-scheme: light; color: var(--color-text); }
+
 /* Partner consent cards stay high-contrast in both themes. */
 #agent-app .ns-consent { background: #fffbeb; color: #1f2328; }
 #agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
@@ -141,7 +173,7 @@ body > dialog button { margin-right: 8px; }
 .assistant-review .assistant-decline {
   background: transparent;
   color: inherit;
-  border: 1px solid var(--color-border-strong);
+  border: 1px solid var(--color-control);
 }
 
 @media (max-width: 760px) {

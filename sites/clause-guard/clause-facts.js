@@ -78,9 +78,10 @@ export function scanContract(pack, contractText) {
  * The read actions both the page and the bridge register. The bridge adds its own
  * availability and callerOrigins.
  *
+ * :param loadPack: How to read the rule pack. Default: fetch the one this site serves.
  * :return: The action definitions.
  */
-export function clauseActions() {
+export function clauseActions({ loadPack = loadRulePack } = {}) {
   return [
     {
       name: "get_clause_catalog",
@@ -88,7 +89,7 @@ export function clauseActions() {
         "Reads Clause Guard's catalog of risky freelance contract clauses (severity, risk points, plain-English explanation and suggested redline for each) and the protections a contract should state. Changes nothing. Call it before explaining a clause or suggesting a redline.",
       effect: "read",
       inputSchema: { type: "object", properties: {}, additionalProperties: false },
-      execute: async () => clauseCatalog(await loadRulePack()),
+      execute: async () => clauseCatalog(await loadPack()),
     },
     {
       name: "scan_contract",
@@ -107,7 +108,7 @@ export function clauseActions() {
         required: ["contractText"],
         additionalProperties: false,
       },
-      execute: async (args) => scanContract(await loadRulePack(), args?.contractText),
+      execute: async (args) => scanContract(await loadPack(), args?.contractText),
     },
   ];
 }

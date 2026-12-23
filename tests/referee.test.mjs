@@ -149,7 +149,7 @@ test("the shared referee actions validate, refuse bad offers, and replay", async
 });
 
 test("the brief's own scope-creep signals don't tilt either offer", () => {
-  const risky = "Need a simple app just like Amazon with ecommerce cart, auth login and Stripe payments. Must be done ASAP with unlimited revisions and pay at the end after launch.";
+  const risky = "Need a simple app just like the big online stores with ecommerce cart, auth login and Stripe payments. Must be done ASAP with unlimited revisions and pay at the end after launch.";
   const r = evaluateOffer(pack, { brief: risky, budgetUsd: 1e6 });
   // Wildly overpriced with no terms: only the client is harmed, whatever the brief says.
   assert.equal(r.fairness.favors, "freelancer");

@@ -39,20 +39,95 @@ function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+// A payment address such as name@okbank: an "email" with no dot, on a known UPI handle.
+const UPI_ID = /[A-Z0-9._-]{2,}@(?:ok[a-z]+|upi|ybl|ibl|axl|paytm|apl)\b/gi;
+const IBAN = /\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,3})?\b/g;
+// India's GSTIN holds a PAN, so it is looked for first. US social security numbers keep
+// their dashes: nine bare digits could be anything.
+const TAX_IDS = [/\b\d{2}[A-Z]{5}\d{4}[A-Z][A-Z\d]Z[A-Z\d]\b/g, /\b[A-Z]{5}\d{4}[A-Z]\b/g, /\b(?!000|666|9\d\d)\d{3}-(?!00)\d{2}-(?!0000)\d{4}\b/g];
+// Digits that may hold a card number. What follows the card, such as its expiry or CVV, can
+// belong to the same run, so findCard looks inside it.
+const CARD_RUN = /\b\d(?:[ -]?\d){12,}\b/g;
+
+/** The Luhn check every payment card number passes. */
+function isCard(run) {
+  const digits = run.replace(/\D/g, "");
+  let sum = 0;
+  for (let i = 0; i < digits.length; i += 1) {
+    let d = Number(digits[digits.length - 1 - i]);
+    if (i % 2 === 1) d = d * 2 > 9 ? d * 2 - 9 : d * 2;
+    sum += d;
+  }
+  return digits.length >= 13 && digits.length <= 19 && !/^0+$/.test(digits) && sum % 10 === 0;
+}
+
 /**
- * Remove contact details from text before it leaves the page.
+ * Find a card number in a run of digit groups: the longest stretch of whole groups that
+ * passes the Luhn check. Only whole groups are tried, and only from a digit that card
+ * numbers start with, so an ordinary long number is rarely taken for one.
+ *
+ * :param run: The run, such as "4111 1111 1111 1111 12".
+ * :return: {start, end} within the run, or null.
+ */
+function findCard(run) {
+  if (isCard(run)) return { start: run.search(/\d/), end: run.length };
+  const groups = [...run.matchAll(/\d+/g)].map((m) => ({ start: m.index, end: m.index + m[0].length }));
+  for (let from = 0; from < groups.length; from += 1) {
+    const { start } = groups[from];
+    if (!/[2-6]/.test(run[start])) continue;
+    let best = null;
+    let digits = 0;
+    for (let to = from; to < groups.length && digits <= 19; to += 1) {
+      digits += groups[to].end - groups[to].start;
+      if (digits >= 13 && isCard(run.slice(start, groups[to].end))) best = { start, end: groups[to].end };
+    }
+    if (best) return best;
+  }
+  return null;
+}
+
+/** The ISO 13616 check every IBAN passes: the rearranged number is 1 modulo 97. */
+function isIban(run) {
+  const iban = run.replace(/ /g, "");
+  if (iban.length < 15 || iban.length > 34) return false;
+  let rest = 0;
+  for (const ch of iban.slice(4) + iban.slice(0, 4)) {
+    for (const digit of String(parseInt(ch, 36))) rest = (rest * 10 + Number(digit)) % 97;
+  }
+  return rest === 1;
+}
+
+/**
+ * Remove contact, payment and tax details from text before it leaves the page. It can't
+ * recognise a person's name or a street address, so those stay: the visitor sees the exact
+ * text on the consent card.
  *
  * :param text: Any text, such as the contract from the page.
- * :return: {text, removed}: the text with each email address and phone number replaced by
- *   [email] or [phone], and how many were replaced.
+ * :return: {text, removed}: the text with each email address, phone number, payment ID,
+ *   card number, IBAN and tax ID replaced by a label such as [email], and how many were
+ *   replaced.
  */
 export function redactContactDetails(text) {
   let removed = 0;
-  const out = String(text ?? "")
-    .replace(EMAIL, () => {
-      removed += 1;
-      return "[email]";
-    })
+  const swap = (label, accept = () => true) => (run) => {
+    if (!accept(run)) return run;
+    removed += 1;
+    return label;
+  };
+  const swapCards = (run) => {
+    const card = findCard(run);
+    if (!card) return run;
+    removed += 1;
+    return `${run.slice(0, card.start)}[card]${swapCards(run.slice(card.end))}`;
+  };
+  const out = [
+    [EMAIL, swap("[email]")],
+    [UPI_ID, swap("[payment id]")],
+    [IBAN, swap("[bank account]", isIban)],
+    ...TAX_IDS.map((pattern) => [pattern, swap("[tax id]")]),
+    [CARD_RUN, swapCards],
+  ]
+    .reduce((value, [pattern, replace]) => value.replace(pattern, replace), String(text ?? ""))
     .replace(DIGIT_RUN, (run) => {
       if (!isPhone(run)) return run;
       removed += 1;
@@ -121,7 +196,7 @@ export const PARTNER_SHARING = Object.freeze([
     origin: "https://zoupeng-ai.github.io",
     runBy: "another team",
     reads: Object.freeze(["audit_clause_text"]),
-    receives: "Contract text, up to 12,000 characters, for a second opinion. The scripted demo removes email addresses and phone numbers first, and the assistant is told to leave them out. Never the title, budget or brief.",
+    receives: "Contract text, up to 12,000 characters, for a second opinion. The scripted demo removes emails, phone numbers, card and bank numbers and tax IDs first, and the assistant is told to leave them out. Never the title, budget or brief.",
   }),
   Object.freeze({
     key: "counterparty",
@@ -156,7 +231,7 @@ function contractPreview(contract, limit, handling) {
     contract.length > limit ? `, cut from ${contract.length.toLocaleString("en-US")}` : ""
   }`;
   return removed
-    ? `${size}. It holds ${removed} email address${removed === 1 ? "" : "es"} or phone number${removed === 1 ? "" : "s"}, which ${handling}.`
+    ? `${size}. It holds ${removed} contact or payment detail${removed === 1 ? "" : "s"}, which ${handling}.`
     : `${size}.`;
 }
 

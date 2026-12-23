@@ -18,7 +18,7 @@ const fit = (brief) => analyzeScope(brief, { level: "mid" }, pack).briefFit;
 
 // The two demo presets on Scope Desk, word for word. The video script relies on their numbers.
 const RISKY =
-  "Need a simple app just like Amazon with ecommerce cart, auth login, Stripe payments, admin dashboard, AI chatbot, and more. Must be done ASAP this week with unlimited revisions and pay at the end after launch.";
+  "Need a simple app just like the big online stores with ecommerce cart, auth login, Stripe payments, admin dashboard, AI chatbot, and more. Must be done ASAP this week with unlimited revisions and pay at the end after launch.";
 const CLEAN =
   "Build a responsive landing page, auth login with roles, PostgreSQL database CRUD backend, Stripe subscription billing, and Vercel deployment with QA testing.";
 
@@ -180,11 +180,21 @@ test("Scope Desk shows the rate warning on the field itself", () => {
 
 // --- Assistant placement --------------------------------------------------------------------
 
-test("Scope Desk puts the assistant right after the audit, before the counter-proposal", () => {
+test("Scope Desk splits its tools into three views, with the assistant under all of them", () => {
   const html = fs.readFileSync(path.join(root, "sites/scope-desk/index.html"), "utf8");
   const at = (id) => html.indexOf(`id="${id}"`);
-  assert.ok(at("results-heading") < at("assistant-section"));
-  assert.ok(at("assistant-section") < at("counter-section"));
-  assert.ok(at("counter-section") < at("verify-section"));
+  // Check a deal: the audit, then the reply it leads to.
+  assert.ok(at("check") < at("brief-heading"));
+  assert.ok(at("results-heading") < at("counter-section"));
+  assert.ok(at("counter-section") < at("negotiate"));
+  assert.ok(at("negotiate") < at("referee-section") && at("referee-section") < at("after-signing"));
+  assert.ok(at("after-signing") < at("verify-section"));
+  // The official page check must see the chat on load, so no view may hold it.
+  assert.ok(at("verify-section") < at("assistant-section"));
+  assert.match(html, /<\/div>\s*<section class="card page-section assistant" id="assistant-section"/);
+  assert.doesNotMatch(html, /<div id="check"[^>]*hidden/);
+  for (const id of ["negotiate", "after-signing"]) assert.match(html, new RegExp(`<div id="${id}" data-view="[^"]+" hidden>`));
+  for (const [, id] of html.matchAll(/href="#([a-z-]+)"/g)) assert.ok(at(id) > 0, `#${id} is on the page`);
+  assert.doesNotMatch(html, /\bstep 0\d|section-head__step/, "the views have names, not step numbers");
   assert.match(html, /href="#assistant-heading">Ask the assistant</, "the hero links to the assistant");
 });

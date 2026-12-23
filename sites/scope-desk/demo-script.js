@@ -234,7 +234,7 @@ export class DemoScript {
     if (contract) {
       const { text, removed } = redactContactDetails(contract.slice(0, MAX_CONTRACT_CHARS));
       const note = `Sends the contract text from this page${contract.length > MAX_CONTRACT_CHARS ? `, cut to its first ${MAX_CONTRACT_CHARS.toLocaleString("en-US")} characters` : ""}${
-        removed ? `, with ${removed} email address${removed === 1 ? "" : "es"} or phone number${removed === 1 ? "" : "s"} replaced` : ""
+        removed ? `, with ${removed} contact or payment detail${removed === 1 ? "" : "s"} replaced` : ""
       }. No title, budget or brief.`;
       const lensLine = (r) => describeContractLens(r, (audit.clauses?.findings || []).length);
       const second = await this.partner(DEMO_PARTNERS.contractlens, "audit_clause_text", { text, lang: "en" }, note, { describe: lensLine });

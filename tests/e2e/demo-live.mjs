@@ -35,6 +35,7 @@ try {
   const page = await browser.newPage();
   page.on("pageerror", (error) => console.log(`page error: ${error.message}`));
   await page.goto(base);
+  await page.click("#demo-open");
   await page.waitForSelector("#demo-play");
   // The page loads the risky preset on its own; wait until its audit ran.
   await page.waitForFunction(() => window.FairscopeApp && document.querySelector("#contract-text").value.length > 0);

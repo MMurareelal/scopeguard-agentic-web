@@ -1,20 +1,11 @@
 /* Rate Desk — page layout only. Tokens and components live in ./fairscope.css
    (copied from packages/fairscope-design). */
 
-.chip-link { text-decoration: none; }
-.chip-link:hover { color: var(--color-accent); border-color: var(--color-accent); }
-
 /* Rate tiers */
 .tier-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
-  gap: var(--space-4);
-}
-.tier {
-  padding: var(--space-5);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-sunken);
+  gap: var(--space-6) var(--space-8);
 }
 .tier__value {
   margin: var(--space-2) 0 var(--space-4);
@@ -58,15 +49,13 @@
 .buffer-list { margin: 0; padding: 0; list-style: none; }
 .buffer {
   display: grid;
-  grid-template-columns: 6.5rem 1fr auto;
+  grid-template-columns: 1fr auto;
   align-items: center;
   gap: var(--space-3);
   padding: var(--space-3) 0;
-  border-bottom: 1px dashed var(--color-border);
-  font-size: var(--text-sm);
+  border-bottom: 1px solid var(--color-border);
 }
 .buffer:last-child { border-bottom: 0; }
-.buffer .status-badge { justify-self: start; }
 .buffer__mult { font-size: var(--text-lg); }
 
 .split-bar {
@@ -79,16 +68,15 @@
   display: grid;
   place-items: center;
   border-radius: var(--radius-sm);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--color-on-accent);
 }
 .seg-1 { background: var(--color-accent); }
-.seg-2 { background: color-mix(in oklab, var(--color-accent) 72%, var(--color-surface)); }
+.seg-2 { background: color-mix(in oklab, var(--color-accent) 84%, var(--color-surface)); }
 .seg-3 { background: color-mix(in oklab, var(--color-accent) 48%, var(--color-surface)); color: var(--color-text); }
 .split-bar__seg.seg-3 { color: var(--color-text); }
-.split-list { margin: 0; padding: 0; list-style: none; font-size: var(--text-sm); }
+.split-list { margin: 0; padding: 0; list-style: none; }
 .split-list li {
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -100,22 +88,12 @@
 
 /* Module table */
 .module-name { font-weight: 600; }
-.keyword {
-  display: inline-block;
-  margin: 0 4px 4px 0;
-  padding: 1px 8px;
-  border-radius: var(--radius-pill);
-  background: var(--color-sunken);
-  border: 1px solid var(--color-border);
-  font-family: var(--font-mono);
-  font-size: var(--text-2xs);
-  color: var(--color-text-muted);
-}
+.keywords { color: var(--color-text-muted); }
 
 /* Provenance */
 .provenance-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-  gap: var(--space-4);
+  gap: var(--space-6) var(--space-8);
 }
-.provenance-grid .finding-card { margin: 0; }
+.provenance-grid .finding-card { padding: 0; border: 0; }

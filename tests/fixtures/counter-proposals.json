@@ -3,7 +3,7 @@
   "briefs": {
     "small": "Landing page with login and Stripe payments.",
     "clean": "Build a responsive landing page, auth login with roles, PostgreSQL database CRUD backend, Stripe subscription billing, and Vercel deployment with QA testing.",
-    "risky": "Need a simple app just like Amazon with ecommerce cart, auth login, Stripe payments, admin dashboard, AI chatbot, and more. Must be done ASAP this week with unlimited revisions and pay at the end after launch.",
+    "risky": "Need a simple app just like the big online stores with ecommerce cart, auth login, Stripe payments, admin dashboard, AI chatbot, and more. Must be done ASAP this week with unlimited revisions and pay at the end after launch.",
     "single": "Landing page for our bakery."
   },
   "contracts": {

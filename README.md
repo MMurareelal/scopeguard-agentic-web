@@ -14,12 +14,13 @@ It helps solo developers, freelancers, and clients catch **scope creep, under-pr
 
 ## No-key demo
 
-Visitors with no model key can press **Play the scripted demo** in Scope Desk's assistant section. It is labelled as scripted: no AI model runs, and the steps and wording are fixed in `sites/scope-desk/demo-script.js`. Every tool result is real. The page's reads (`get_workspace_state`, `run_scope_audit`) run through `site-actions.js`, the same code as the assistant's `website_*` tools. Each partner's read (`get_rate_tiers` on Rate Desk, `audit_clause_text` on ContractLens, `check_company` and `check_chosen_company` on Counterparty Check) goes to that partner's own action bridge on its own origin through the official runtime's `ActionBridgeClient`, after a consent card that shows exactly what is sent. The demo checks each action is a read the partner shares with this site, strips email addresses and phone numbers from the contract text, and lets the visitor pick which company Counterparty Check reads. With a key, the live assistant does the same work and chooses the steps itself.
+Visitors with no model key can press **Play the demo** at the top of Scope Desk, then **Play the scripted demo**. It is labelled as scripted: no AI model runs, and the steps and wording are fixed in `sites/scope-desk/demo-script.js`. Every tool result is real. The page's reads (`get_workspace_state`, `run_scope_audit`) run through `site-actions.js`, the same code as the assistant's `website_*` tools. Each partner's read (`get_rate_tiers` on Rate Desk, `audit_clause_text` on ContractLens, `check_company` and `check_chosen_company` on Counterparty Check) goes to that partner's own action bridge on its own origin through the official runtime's `ActionBridgeClient`, after a consent card that shows exactly what is sent. The demo checks each action is a read the partner shares with this site, strips emails, phone numbers, card and bank numbers and tax IDs from the contract text, and lets the visitor pick which company Counterparty Check reads. With a key, the live assistant does the same work and chooses the steps itself.
 
 ## Repository Layout
 
-- `packages/fairscope-rules/` — Zero-dependency, reusable ES module engine (`scope-rules.js`, `clause-rules.js`, `result-codes.js`, `fingerprint.js`, `referee.js`) + forkable JSON rule pack (`rule-packs/default-web-dev.json`) + the result schema (`result-v1.schema.json`).
+- `packages/fairscope-rules/` — Zero-dependency, reusable ES module engine, ready to publish to npm (see its README) (`scope-rules.js`, `clause-rules.js`, `result-codes.js`, `fingerprint.js`, `referee.js`, `negotiation.js`, `change-request.js`, `privacy-guard.js`) + forkable JSON rule pack (`rule-packs/default-web-dev.json`) + the result schema (`result-v1.schema.json`).
 - `packages/fairscope-design/` — Shared design system (`fairscope.css`, `assistant.css`, `styleguide.html`); each site serves identical copies. See its README.
+- `packages/fairscope-mcp/` — Local, read-only MCP server that gives Claude Code, Claude Desktop, Cursor and other MCP clients the same checks. See its README.
 - `sites/scope-desk/` — Main site (`fairscope_desk`): interactive brief/contract workspace, `website_*` actions (`site-actions.js`), confirmation-gated irreversible SOW export, and peer links.
 - `sites/rate-benchmarker/` — Peer 1 (`fairscope_rates`): closed leaf benchmark desk publishing 2026 USD/INR rate tiers and module hour ranges.
 - `sites/clause-guard/` — Peer 2 (`fairscope_clauses`): closed leaf contract-risk desk with plain-English redlines.
@@ -37,10 +38,10 @@ Requires **Node.js 22+**.
    npm test
    ```
 
-2. **Copy the unmodified official browser runtime** from `cognizant-ai-labs/agentic-web`, at the commit CI pins (`b33d11b`), so your copy matches what CI checks:
+2. **Copy the unmodified official browser runtime** from `cognizant-ai-labs/agentic-web`, at the commit CI pins (`a54a1e4`), so your copy matches what CI checks:
    ```bash
    git clone https://github.com/cognizant-ai-labs/agentic-web ../agentic-web
-   git -C ../agentic-web checkout b33d11b22326668f030ab7496083980b0b6fc5db
+   git -C ../agentic-web checkout a54a1e499ad0f8166752795cb13210b87b4eb0e9
    for site in scope-desk rate-benchmarker clause-guard; do
      rm -rf "sites/$site/runtime"
      cp -R ../agentic-web/skills/agentify-website/runtime "sites/$site/runtime"
@@ -70,11 +71,11 @@ Requires **Node.js 22+**.
    node ../agentic-web/conformance/check_site.mjs http://127.0.0.1:8082/ --local-site
    ```
 
-CI (`.github/workflows/ci.yml`) runs `npm test`, checks each site's `runtime/` against the pinned official runtime, and runs `build_network.mjs --check` on every push. Its `partners` job runs `check_partner.mjs` from Scope Desk's origin against ContractLens and Counterparty Check and plays the no-key demo against them in Chrome; its `conformance` job runs `check_site.mjs` on a local copy of Scope Desk (no key, so the real model request is skipped).
+CI (`.github/workflows/ci.yml`) runs `npm test`, checks each site's copies of `packages/`, checks each site's `runtime/` against the pinned official runtime, and runs `build_network.mjs --check` on every push. Its `partners` job runs `check_partner.mjs` from Scope Desk's origin against ContractLens and Counterparty Check and plays the no-key demo against them in Chrome; its `conformance` job runs `check_site.mjs` on a local copy of each site (no key, so the real model request is skipped).
 
 ## Where the numbers come from
 
-`packages/fairscope-rules/rule-packs/default-web-dev.json` has a `provenance` block. For the hourly rates, the feature hours and the USD→INR rate it records when they were set (`asOf`), how (`basis`), and their `sources`, each `{ "title", "url", "accessed" }`. The pages show it, and any section with no sources is labelled an estimate. To cite a source, add it there and copy the pack into each site's `rules/` (the tests check the copies). Scope Desk also takes the visitor's own USD→INR rate.
+`packages/fairscope-rules/rule-packs/default-web-dev.json` has a `provenance` block. For the hourly rates, the feature hours and the USD→INR rate it records when they were set (`asOf`), how (`basis`), and their `sources`, each `{ "title", "url", "accessed" }`. The pages show it, and any section with no sources is labelled an estimate. To cite a source, add it there and run `npm run sync` to copy it into each site's `rules/` (the tests check the copies). Scope Desk also takes the visitor's own USD→INR rate.
 
 ## Use Fairscope from your own agent site
 
@@ -82,11 +83,21 @@ Each site shares read-only actions through its action bridge with every agent si
 
 | Site | Network URL | Shared reads |
 |---|---|---|
-| Scope Desk | `https://fairscope-scope-desk.vercel.app/fairscope_desk` | `estimate_scope` (brief, level, budgetUsd, answers), `scan_contract` (contractText), `draft_counter_proposal` (brief, level, budgetUsd, contractText, title, answers), `evaluate_offer` (brief, budgetUsd, contractText, level, answers), `compare_offers` (brief, freelancerOffer, clientOffer, level, answers), `verify_sow` (sowText, expectedCode), `replay_result` (action, fingerprint, inputs) |
+| Scope Desk | `https://fairscope-scope-desk.vercel.app/fairscope_desk` | `estimate_scope` (brief, level, budgetUsd, answers), `scan_contract` (contractText), `draft_counter_proposal` (brief, level, budgetUsd, contractText, title, answers), `evaluate_offer` (brief, budgetUsd, contractText, level, answers), `compare_offers` (brief, freelancerOffer, clientOffer, level, answers), `next_offer` (brief, role, myOffer, theirOffer, limitUsd, level, answers), `diff_scope` (newRequest, sowText and expectedCode or originalBrief, level), `verify_sow` (sowText, expectedCode), `replay_result` (action, fingerprint, inputs) |
 | Rate Desk | `https://fairscope-rate-benchmarker.vercel.app/fairscope_rates` | `get_rate_tiers` |
 | Clause Guard | `https://fairscope-clause-guard.vercel.app/fairscope_clauses` | `get_clause_catalog`, `scan_contract` (contractText) |
 
 Send briefs and clauses without names, emails or other personal details.
+
+### From an MCP client
+
+Assistants that aren't agent sites, such as Claude Code, Claude Desktop and Cursor, can use the same reads through a local MCP server. From the root of this repository:
+
+```bash
+claude mcp add fairscope -- node "$PWD/packages/fairscope-mcp/server.js"
+```
+
+It runs on your machine, needs no key and makes no network request. [Its README](packages/fairscope-mcp/README.md) covers other clients, the tools and privacy.
 
 ### Typed results and replay
 
@@ -105,7 +116,43 @@ Send briefs and clauses without names, emails or other personal details.
 - **`evaluate_offer`** scores one offer: `fairness.score` combines a price score (60%) and a terms score (40%). It also gives a `status` (`fair`, `needs_changes` or `unfair`), which side it `favors`, and a `counterOffer`. The counter-offer is the smallest change that makes the offer fair: the price moved to the nearest edge of the fair range, each unfair clause rewritten, and missing protections added. The brief's own scope-creep flags are listed but not scored, because they come with the brief, not the offer.
 - **`compare_offers`** scores the freelancer's and the client's offers for the same brief and says which is `closerToFair`. It proposes one `settlement`: the midpoint of the two prices, kept inside the fair range, with every clause change either offer needs, and how far each side moves. `agreement` is `agreed` (both fair and within $50), `within_reach` (both prices in range) or `apart`. Agents call it again with new offers until it says `agreed`.
 
-Both are replayable and fingerprinted like the other results. On Scope Desk, section 06 "Referee a deal" runs `compare_offers` on two offers for the brief in step 01.
+Both are replayable and fingerprinted like the other results. On Scope Desk, the **Negotiate** view runs `compare_offers` on two offers for the brief in **Check a deal**.
+
+### Two agents, one deal
+
+`next_offer` gives one side's next move. A freelancer's assistant and a client's assistant, each on its own site, call it with the same brief, both last offers and **their own** `limitUsd`, the price they won't go past.
+
+1. Each side sends its opening offer to the other.
+2. Each round, both call `next_offer` on the same two offers. `action` is `accept`, `counter` or `hold`, with an `offer` and a `message` that are safe to send: neither names the limit. A side that reaches its limit stops at the last whole $50 step inside it. If it then holds there, the other side can guess the limit is near.
+3. Both move two thirds of the way toward the referee's settlement, so they meet at a fair price both limits allow. If there isn't one, both hold, and the scope has to change instead of the price.
+4. Either side checks the deal with `compare_offers`.
+
+An opening offer that is already past its own side's limit is refused.
+
+The two sides must not share `limitUsd`, and a caller should not log it. Each call runs in the caller's browser and Fairscope keeps nothing. On Scope Desk, **Let two agents settle it** in the **Negotiate** view plays both sides in one page, with no AI model.
+
+### Is a new request extra work?
+
+`diff_scope` compares what a client asks for now with what was agreed. Give it the sealed SOW (`sowText`, and the short code as `expectedCode`), or `originalBrief` when there is no SOW. A SOW that was edited after locking is refused.
+
+- `status` is `change_order` (something new, priced in `quoteUsd` with a ready `changeOrder` in Markdown), `likely_in_scope`, `removal` (with a suggested `creditUsd`) or `unclear`.
+- A request can add and remove work at once ("drop the login, add an AI chatbot"): the change order prices the new part and suggests a credit for the rest.
+- The price uses the SOW's own rate tier. A SOW locked before tiers were written into it has none, so the price uses mid, `tierAssumed` is true and the summary says so.
+- On Scope Desk's own page, `diff_scope` and `verify_sow` read the SOW box in **After signing** when they get no text, so no model has to copy a SOW, where one changed character would look like tampering.
+- It compares features, not amounts: "three more pages" comes back `unclear` with the question to settle.
+- Flags use `CHANGE_<MODULE>` codes, and the result is fingerprinted and replayable. The receipt check (`sowCheck`) is outside the fingerprint, because `verify_sow` answers it.
+
+### What Fairscope won't price
+
+A short brief that only fixes or changes something is priced as a small task (2 to 6 hours each), not as the feature it touches. Specialist work, such as patient records, games, smart contracts, banking systems or firmware, is refused with the reason: web hours would make it look far too cheap. A page about such work, or a shop that syncs with an ERP the client already has, is still priced. The lists are in the rule pack's `briefFit` block.
+
+## The agents in `fairscope_desk`
+
+| Agent | Job | Why it is separate |
+|---|---|---|
+| `fairscope_assistant` | Talks to the visitor, audits and prices, plans one side's next offer, asks partner sites | The only one that sees the chat |
+| `fairscope_referee` | Judges offers and replays results | Neutral: it gets the brief and the offers, never whose side is asking |
+| `fairscope_sow` | Locks, verifies and compares SOWs | The only one that can run the irreversible lock |
 
 ### Questions that narrow the price
 

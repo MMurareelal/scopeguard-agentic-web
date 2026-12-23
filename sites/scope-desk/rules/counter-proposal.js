@@ -151,13 +151,19 @@ function clauseDiff(clauses) {
   return { changes, additions, diff: lines.join("\n").trim() };
 }
 
+/** One phase as a line of the message. */
+function phaseLine(phase) {
+  return `- ${phase.name}: ${usd(phase.quoteUsd)}, ${phase.hours.min}–${phase.hours.max} hours. Includes ${phase.modules.join(", ")}.`;
+}
+
 /**
- * Write the reply to the client in Markdown. It names nobody, so it can be shared and
- * pasted as is; the freelancer adds names when they send it.
+ * Write the reply to the client. It is plain text with dash lists, so it pastes cleanly into
+ * an email and still reads as Markdown. It names nobody; the freelancer adds names when they
+ * send it.
  */
 function writeMessage(p) {
   const title = p.title || "your project";
-  const lines = [`**Subject:** Proposal for ${title}`, "", "Hi,", ""];
+  const lines = [`Subject: Proposal for ${title}`, "", "Hi,", ""];
   lines.push(`Thank you for sending the brief for ${title}. I've sized it against a standard breakdown of the work, and here is what I can offer.`, "");
 
   if (p.decision === "phased") {
@@ -166,11 +172,8 @@ function writeMessage(p) {
       `The full scope as described comes to about ${p.fullScope.hours.min}–${p.fullScope.hours.max} hours, or ${usd(p.fullScope.feeUsd.likely)} (fair range ${usd(p.fullScope.feeUsd.min)}–${usd(p.fullScope.feeUsd.max)}). That is more than the ${usd(p.offeredBudgetUsd)} budget, so I suggest we build it in two phases:`,
       ""
     );
-    lines.push("| Phase | Includes | Hours | Fee |", "|---|---|---|---|");
-    lines.push(`| ${v1.name} | ${v1.modules.join(", ")} | ${v1.hours.min}–${v1.hours.max} | ${usd(v1.quoteUsd)} |`);
-    if (v2) {
-      lines.push(`| ${v2.name} | ${v2.modules.join(", ")} | ${v2.hours.min}–${v2.hours.max} | ${usd(v2.quoteUsd)} |`);
-    }
+    lines.push(phaseLine(v1));
+    if (v2) lines.push(phaseLine(v2));
     lines.push("");
     if (p.phase1OverBudget) {
       lines.push(`Even the smallest working first phase comes to ${usd(v1.quoteUsd)}, above the ${usd(p.offeredBudgetUsd)} budget. If the budget is fixed, we could cut Phase 1 further together.`, "");
@@ -198,14 +201,14 @@ function writeMessage(p) {
   }
 
   const first = p.phases[0];
-  lines.push(`**Payment schedule${p.phases.length > 1 ? " for Phase 1" : ""}:**`);
+  lines.push(`Payment schedule${p.phases.length > 1 ? " for Phase 1" : ""}:`);
   for (const m of first.milestones) {
     lines.push(`- ${m.name.replace(/^Milestone \d+: /, "")} — ${m.sharePct}% (${usd(m.amountUsd)})`);
   }
   lines.push("");
 
   if (p.clarifications.length) {
-    lines.push("**To keep the scope firm, could we pin down:**");
+    lines.push("To keep the scope firm, could we pin down:");
     for (const c of p.clarifications) {
       lines.push(`- ${c}`);
     }
@@ -213,7 +216,7 @@ function writeMessage(p) {
   }
 
   if (p.clauseChanges.length || p.addedClauses.length) {
-    lines.push("**Contract changes I'd ask for:**");
+    lines.push("Contract changes I'd ask for:");
     for (const c of p.clauseChanges) {
       lines.push(`- ${c.title}: replace “${c.original}” with “${c.replacement}”`);
     }
@@ -233,7 +236,7 @@ function writeMessage(p) {
  * :param input: {scope, clauses, title} where scope is the analyzeScope result and clauses
  *   the scanContractClauses result (or null when there is no contract text).
  * :return: The decision, phases with quotes and milestones, revised budget, clarifications,
- *   clause changes and additions, a redline diff and the Markdown message; or
+ *   clause changes and additions, a redline diff and the message as plain text; or
  *   {ok: false, reason, briefFit} when the brief can't be priced.
  */
 export function buildCounterProposal({ scope, clauses, title } = {}) {

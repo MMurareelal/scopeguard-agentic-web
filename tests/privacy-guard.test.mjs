@@ -82,7 +82,7 @@ test("the privacy panel says plainly that contract text and the business name le
   const contract = "Unlimited revisions. Net 90. Contact ceo@client.example or 415 555 0100.";
   const rows = Object.fromEntries(describePartnerSharing({ contractText: contract, clientName: "  Acme   Holdings " }).map((r) => [r.key, r]));
   assert.match(rows.contractlens.receives, /Contract text/);
-  assert.match(rows.contractlens.preview, new RegExp(`^${contract.length} characters of this contract\\. It holds 2 email`));
+  assert.match(rows.contractlens.preview, new RegExp(`^${contract.length} characters of this contract\\. It holds 2 contact or payment details`));
   assert.match(rows.clauses.preview, /^Only if asked to scan: /);
   assert.equal(rows.counterparty.preview, 'The business name "Acme Holdings".');
   assert.equal(rows.rates.preview, "Nothing from this page.");

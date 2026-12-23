@@ -12,6 +12,8 @@ import { MAX_SOW_CHARS, verifySow } from "./rules/sow-integrity.js";
 import { clauseFindings, scopeFindings, verdictFor } from "./rules/result-codes.js";
 import { compareFingerprints, fingerprintResult, hashResult } from "./rules/fingerprint.js";
 import { compareOffers, evaluateOffer } from "./rules/referee.js";
+import { checkChangeRequest } from "./rules/change-request.js";
+import { nextOffer, ROLES } from "./rules/negotiation.js";
 
 export const RULE_PACK_URL = new URL("./rules/default-web-dev.json", import.meta.url).href;
 export const RESULT_SCHEMA_URL = new URL("./rules/result-v1.schema.json", import.meta.url).href;
@@ -22,10 +24,14 @@ export const MAX_BRIEF_CHARS = 8000;
 export const MAX_CONTRACT_CHARS = 20000;
 export const MAX_TITLE_CHARS = 120;
 
+/** The longest SOW diff_scope compares: a replayable result carries its inputs, and the
+ * runtime caps a result at 64 KB. */
+export const MAX_BASELINE_SOW_CHARS = 20000;
+
 const LEVELS = ["junior", "mid", "senior"];
 
 /** The actions whose results carry a fingerprint and can be replayed. */
-export const REPLAYABLE_ACTIONS = Object.freeze(["estimate_scope", "scan_contract", "draft_counter_proposal", "evaluate_offer", "compare_offers"]);
+export const REPLAYABLE_ACTIONS = Object.freeze(["estimate_scope", "scan_contract", "draft_counter_proposal", "evaluate_offer", "compare_offers", "diff_scope"]);
 
 /**
  * Fetch the published rule pack.
@@ -200,6 +206,28 @@ NORMALIZE.compare_offers = (args) => {
   return { inputs: { ...scope.inputs, freelancerOffer: freelancer.offer, clientOffer: client.offer } };
 };
 
+NORMALIZE.diff_scope = (args) => {
+  const request = checkText(args.newRequest, "new request", MAX_BRIEF_CHARS);
+  if (request.reason) return request;
+  if (args.level !== undefined && !LEVELS.includes(args.level)) {
+    return { reason: `level must be one of ${LEVELS.join(", ")}.` };
+  }
+  const hasSow = args.sowText !== undefined && String(args.sowText).trim();
+  const baseline = hasSow
+    ? checkText(args.sowText, "SOW", MAX_BASELINE_SOW_CHARS)
+    : checkText(args.originalBrief, "sealed SOW or the original brief", MAX_BRIEF_CHARS);
+  if (baseline.reason) return baseline;
+  const { usdToInr } = moneyInputs(args);
+  return {
+    inputs: {
+      newRequest: request.text,
+      ...(hasSow ? { sowText: baseline.text } : { originalBrief: baseline.text }),
+      ...(args.level ? { level: args.level } : {}),
+      ...(usdToInr === undefined ? {} : { usdToInr }),
+    },
+  };
+};
+
 /**
  * The refusal for a brief Fairscope doesn't price (not web work, or not in English), so no
  * action makes up a web estimate, an offer or a verdict for it.
@@ -314,6 +342,71 @@ RUN.compare_offers = (pack, inputs) => {
     source: PAGE_URL,
   };
 };
+
+RUN.diff_scope = (pack, inputs) => {
+  const change = checkChangeRequest(pack, inputs);
+  if (!change.ok) return { ...change, source: PAGE_URL };
+  // A request nobody can compare yet isn't free work, so it never reads as "accept".
+  const verdict = verdictFor(change.flags);
+  const recommendation = change.status === "unclear" ? "negotiate" : verdict.recommendation;
+  return { ...change, verdict: { ...verdict, recommendation, summary: change.summary }, resultSchema: RESULT_SCHEMA_URL, source: PAGE_URL };
+};
+
+/**
+ * Check a new request against what was agreed. A SOW is compared only while its receipt is
+ * intact: an edited one would price the change against terms nobody locked.
+ *
+ * :param pack: The rule pack object.
+ * :param args: newRequest, and sowText (with expectedCode, the short code kept apart from
+ *   the file) or originalBrief; level and usdToInr are optional.
+ * :return: A promise of the result, with sowCheck when a SOW was given.
+ */
+export async function diffScope(pack, args = {}) {
+  const { expectedCode, ...rest } = args || {};
+  const normalized = NORMALIZE.diff_scope(rest);
+  if (normalized.reason) return { ok: false, reason: normalized.reason };
+  let sowCheck = null;
+  if (normalized.inputs.sowText) {
+    const check = await verifySow(normalized.inputs.sowText, expectedCode);
+    if (!check.ok) return { ok: false, reason: check.reason, source: PAGE_URL };
+    if (check.status !== "intact") return { ok: false, reason: check.message, sowStatus: check.status, source: PAGE_URL };
+    sowCheck = { status: check.status, checkedAgainstKeptCode: check.checkedAgainstKeptCode, message: check.message };
+  }
+  const result = await runWithFingerprint("diff_scope", pack, rest);
+  return result.ok && sowCheck ? { ...result, sowCheck } : result;
+}
+
+/**
+ * One side's next move in a negotiation. It carries no fingerprint or inputs: those would
+ * hold the side's private limit, and its result is what an assistant passes on.
+ *
+ * :param pack: The rule pack object.
+ * :param args: brief, role, myOffer, theirOffer, limitUsd, and level, usdToInr and answers.
+ * :return: The move, or {ok: false, reason}.
+ */
+export function chooseNextOffer(pack, args = {}) {
+  if (!ROLES.includes(args.role)) return { ok: false, reason: `role must be one of ${ROLES.join(", ")}.` };
+  const limit = Number(args.limitUsd);
+  if (!(Number.isFinite(limit) && limit > 0)) return { ok: false, reason: "Give limitUsd, the price this side won't go past, as a number above 0." };
+  const scope = NORMALIZE.estimate_scope({ ...args, budgetUsd: undefined });
+  if (scope.reason) return { ok: false, reason: scope.reason };
+  const mine = offerInputs(args.myOffer, "this side's offer");
+  if (mine.reason) return { ok: false, reason: mine.reason };
+  const theirs = offerInputs(args.theirOffer, "the other side's offer");
+  if (theirs.reason) return { ok: false, reason: theirs.reason };
+  const sells = args.role === "freelancer";
+  if (sells ? mine.offer.budgetUsd < limit : mine.offer.budgetUsd > limit) {
+    return { ok: false, reason: `myOffer is already ${sells ? "below the lowest price this freelancer accepts" : "above the highest price this client pays"}. Change myOffer or limitUsd.` };
+  }
+  const refusal = notPriced(analyzeScope(scope.inputs.brief, scope.inputs, pack));
+  if (refusal) return refusal;
+  return {
+    ok: true,
+    disclaimer: "Educational templates, not legal advice.",
+    ...nextOffer(pack, { ...scope.inputs, role: args.role, myOffer: mine.offer, theirOffer: theirs.offer, limitUsd: limit }),
+    source: PAGE_URL,
+  };
+}
 
 /**
  * Run a replayable action without a fingerprint. Pure, so tests and the page can call it.
@@ -459,9 +552,16 @@ const OFFER_SCHEMA = {
  *
  * :param fromPage: On Scope Desk's own page only, a function that drafts from the page's
  *   fields and shows the result there. Called when draft_counter_proposal gets no brief.
+ * :param pageBaseline: On Scope Desk's own page only, a function that gives what was agreed
+ *   as the page holds it: {sowText, expectedCode} from its SOW box, or {originalBrief, level}
+ *   when the box is empty. Used when verify_sow or diff_scope gets no text, so a model never
+ *   has to copy a SOW, where one changed character would read as tampering.
+ * :param loadPack: How to read the rule pack. Default: fetch the one this site serves. The
+ *   MCP server (packages/fairscope-mcp) reads it from disk.
  * :return: The action definitions.
  */
-export function serviceActions({ fromPage } = {}) {
+export function serviceActions({ fromPage, pageBaseline, loadPack = loadRulePack } = {}) {
+  const onPage = pageBaseline ? " On this page, leave out sowText to use the SOW in the page's SOW box." : "";
   return [
     {
       name: "estimate_scope",
@@ -480,7 +580,7 @@ export function serviceActions({ fromPage } = {}) {
         },
         required: ["brief"],
       },
-      execute: async (args) => runWithFingerprint("estimate_scope", await loadRulePack(), args || {}),
+      execute: async (args) => runWithFingerprint("estimate_scope", await loadPack(), args || {}),
     },
     {
       name: "scan_contract",
@@ -495,7 +595,7 @@ export function serviceActions({ fromPage } = {}) {
         },
         required: ["contractText"],
       },
-      execute: async (args) => runWithFingerprint("scan_contract", await loadRulePack(), args || {}),
+      execute: async (args) => runWithFingerprint("scan_contract", await loadPack(), args || {}),
     },
     {
       name: "draft_counter_proposal",
@@ -520,7 +620,7 @@ export function serviceActions({ fromPage } = {}) {
         if (!given.brief && fromPage) {
           return fromPage();
         }
-        return runWithFingerprint("draft_counter_proposal", await loadRulePack(), given);
+        return runWithFingerprint("draft_counter_proposal", await loadPack(), given);
       },
     },
     {
@@ -541,7 +641,7 @@ export function serviceActions({ fromPage } = {}) {
         },
         required: ["brief", "budgetUsd"],
       },
-      execute: async (args) => runWithFingerprint("evaluate_offer", await loadRulePack(), args || {}),
+      execute: async (args) => runWithFingerprint("evaluate_offer", await loadPack(), args || {}),
     },
     {
       name: "compare_offers",
@@ -561,12 +661,58 @@ export function serviceActions({ fromPage } = {}) {
         },
         required: ["brief", "freelancerOffer", "clientOffer"],
       },
-      execute: async (args) => runWithFingerprint("compare_offers", await loadRulePack(), args || {}),
+      execute: async (args) => runWithFingerprint("compare_offers", await loadPack(), args || {}),
+    },
+    {
+      name: "next_offer",
+      description:
+        "For an assistant that acts for one side: gives that side's next move against the other side's last offer. action is accept, counter or hold, with the offer and a message safe to send on. Both sides move toward the referee's fair settlement, never past their own limitUsd, and no message names it. limitUsd is private: never repeat it to the other side. Deterministic, changes nothing and keeps no copy. Leave out names and other personal details.",
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          brief: { type: "string", description: "What is being built, the same text for both sides.", maxLength: MAX_BRIEF_CHARS },
+          role: { type: "string", enum: [...ROLES], description: "The side this assistant acts for." },
+          myOffer: OFFER_SCHEMA,
+          theirOffer: OFFER_SCHEMA,
+          limitUsd: { type: "number", minimum: 0, description: "This side's private walk-away price in USD: the freelancer's lowest or the client's highest." },
+          level: { type: "string", enum: LEVELS, description: "The freelancer's experience tier. Default mid." },
+          answers: ANSWERS_SCHEMA,
+        },
+        required: ["brief", "role", "myOffer", "theirOffer", "limitUsd"],
+      },
+      execute: async (args) => chooseNextOffer(await loadPack(), args || {}),
+    },
+    {
+      name: "diff_scope",
+      description:
+        "Checks whether a client's new request was already agreed. Compares it with a sealed Fairscope SOW, after checking its receipt, or with the original brief; says change_order, likely_in_scope, removal or unclear; prices only the new work and drafts the change order. Compares features, not amounts. Deterministic, changes nothing and keeps no copy. Leave out names and other personal details." +
+        (pageBaseline ? " On this page, leave out sowText and originalBrief to use the SOW in the page's SOW box, else the page's brief." : ""),
+      effect: "read",
+      inputSchema: {
+        type: "object",
+        additionalProperties: false,
+        properties: {
+          newRequest: { type: "string", description: "What the client now asks for.", maxLength: MAX_BRIEF_CHARS },
+          sowText: { type: "string", description: "The whole sealed SOW file. Best baseline.", maxLength: MAX_BASELINE_SOW_CHARS },
+          expectedCode: { type: "string", description: "The SOW's short code, kept apart from the file, if any.", maxLength: 64 },
+          originalBrief: { type: "string", description: "The original brief, when there is no SOW.", maxLength: MAX_BRIEF_CHARS },
+          level: { type: "string", enum: LEVELS, description: "The rate tier. Default: the SOW's, else mid." },
+          usdToInr: { type: "number", minimum: 1, maximum: 1000, description: "The USD to INR rate. Default: the rule pack's." },
+        },
+        required: ["newRequest"],
+      },
+      execute: async (args) => {
+        const given = args || {};
+        const baseline = pageBaseline && !given.sowText && !given.originalBrief ? pageBaseline() : {};
+        return diffScope(await loadPack(), { ...baseline, ...given });
+      },
     },
     {
       name: "verify_sow",
       description:
-        "Checks a sealed Fairscope Statement of Work: recomputes the SHA-256 of the text above its Integrity Receipt and compares it with the receipt and, if given, the short code the visitor kept. Reports intact, edited, code_mismatch or no_receipt. Changes nothing and keeps no copy. A checksum, not a digital signature.",
+        "Checks a sealed Fairscope Statement of Work: recomputes the SHA-256 of the text above its Integrity Receipt and compares it with the receipt and, if given, the short code the visitor kept. Reports intact, edited, code_mismatch or no_receipt. Changes nothing and keeps no copy. A checksum, not a digital signature." + onPage,
       effect: "read",
       inputSchema: {
         type: "object",
@@ -575,14 +721,19 @@ export function serviceActions({ fromPage } = {}) {
           sowText: { type: "string", description: "The whole SOW file, including its Integrity Receipt.", maxLength: MAX_SOW_CHARS },
           expectedCode: { type: "string", description: "The short code or full hash the visitor kept apart from the file, if any.", maxLength: 64 },
         },
-        required: ["sowText"],
       },
-      execute: async (args) => verifySow(args?.sowText, args?.expectedCode),
+      execute: async (args) => {
+        const given = args || {};
+        if (given.sowText || !pageBaseline) return verifySow(given.sowText, given.expectedCode);
+        const { sowText, expectedCode } = pageBaseline();
+        if (!sowText) return { ok: false, reason: "The page's SOW box is empty. Paste the whole SOW file into After signing, then ask again." };
+        return verifySow(sowText, given.expectedCode || expectedCode);
+      },
     },
     {
       name: "replay_result",
       description:
-        "Checks a result from estimate_scope, scan_contract, draft_counter_proposal, evaluate_offer or compare_offers: runs its replayInputs again under this site's engine and rule pack and compares fingerprints. Reports reproduced, result_differs, inputs_differ, rule_pack_differs or engine_differs, and returns the freshly computed result: compare it with the one you were shown. Changes nothing and keeps no copy. A content hash anyone can recompute, not a signature.",
+        "Checks a result from estimate_scope, scan_contract, draft_counter_proposal, evaluate_offer, compare_offers or diff_scope: runs its replayInputs again under this site's engine and rule pack and compares fingerprints. Reports reproduced, result_differs, inputs_differ, rule_pack_differs or engine_differs, and returns the freshly computed result: compare it with the one you were shown. Changes nothing and keeps no copy. A content hash anyone can recompute, not a signature.",
       effect: "read",
       inputSchema: {
         type: "object",
@@ -614,6 +765,9 @@ export function serviceActions({ fromPage } = {}) {
               usdToInr: { type: "number", minimum: 1, maximum: 1000 },
               contractText: { type: "string", maxLength: MAX_CONTRACT_CHARS },
               title: { type: "string", maxLength: MAX_TITLE_CHARS },
+              newRequest: { type: "string", maxLength: MAX_BRIEF_CHARS },
+              sowText: { type: "string", maxLength: MAX_BASELINE_SOW_CHARS },
+              originalBrief: { type: "string", maxLength: MAX_BRIEF_CHARS },
               answers: ANSWERS_SCHEMA,
               freelancerOffer: OFFER_SCHEMA,
               clientOffer: OFFER_SCHEMA,
@@ -622,7 +776,7 @@ export function serviceActions({ fromPage } = {}) {
         },
         required: ["action", "fingerprint", "inputs"],
       },
-      execute: async (args) => replayResult(await loadRulePack(), args || {}),
+      execute: async (args) => replayResult(await loadPack(), args || {}),
     },
   ];
 }

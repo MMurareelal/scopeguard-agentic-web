@@ -18,14 +18,15 @@ import { RESULT_SCHEMA_VERSION } from "./result-codes.js";
  * for the same inputs and rule pack, so old fingerprints report engine_differs, not
  * result_differs.
  */
-export const ENGINE_VERSION = "1.3.1";
+export const ENGINE_VERSION = "1.4.0";
 
 /**
  * Result fields left out of the hash: the fingerprint itself, the inputs (which the input
  * hash covers), and the fields that name where the result was served from, which differ
- * between a local copy and the live site.
+ * between a local copy and the live site. sowCheck is diff_scope's receipt check, which
+ * verify_sow answers on its own: replaying the inputs runs the comparison only.
  */
-export const UNHASHED_FIELDS = Object.freeze(["fingerprint", "replayInputs", "source", "resultSchema"]);
+export const UNHASHED_FIELDS = Object.freeze(["fingerprint", "replayInputs", "source", "resultSchema", "sowCheck"]);
 
 /**
  * JSON with object keys sorted at every level, so equal values always give the same text.

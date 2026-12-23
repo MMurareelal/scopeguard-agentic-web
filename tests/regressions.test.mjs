@@ -1,3 +1,4 @@
+import { copies, SITE_RULES } from "../scripts/sync-sites.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -162,33 +163,24 @@ test("every site copy of the design system matches packages/fairscope-design", (
   }
 });
 
-test("every site copy of the engine and rule pack matches packages/fairscope-rules", () => {
-  const pkg = path.join(root, "packages/fairscope-rules");
-  const pairs = [
-    ["scope-rules.js", "sites/scope-desk/rules/scope-rules.js"],
-    ["clause-rules.js", "sites/scope-desk/rules/clause-rules.js"],
-    ["text-match.js", "sites/scope-desk/rules/text-match.js"],
-    ["counter-proposal.js", "sites/scope-desk/rules/counter-proposal.js"],
-    ["sow-integrity.js", "sites/scope-desk/rules/sow-integrity.js"],
-    ["result-codes.js", "sites/scope-desk/rules/result-codes.js"],
-    ["fingerprint.js", "sites/scope-desk/rules/fingerprint.js"],
-    ["result-v1.schema.json", "sites/scope-desk/rules/result-v1.schema.json"],
-    ["referee.js", "sites/scope-desk/rules/referee.js"],
-    ["result-codes.js", "sites/clause-guard/rules/result-codes.js"],
-    ["privacy-guard.js", "sites/scope-desk/rules/privacy-guard.js"],
-    ["rule-packs/default-web-dev.json", "sites/scope-desk/rules/default-web-dev.json"],
-    ["rule-packs/default-web-dev.json", "sites/rate-benchmarker/rules/default-web-dev.json"],
-    ["scope-rules.js", "sites/rate-benchmarker/rules/scope-rules.js"],
-    ["text-match.js", "sites/rate-benchmarker/rules/text-match.js"],
-    ["rule-packs/default-web-dev.json", "sites/clause-guard/rules/default-web-dev.json"],
-    ["clause-rules.js", "sites/clause-guard/rules/clause-rules.js"],
-    ["text-match.js", "sites/clause-guard/rules/text-match.js"]
-  ];
-  for (const [src, copy] of pairs) {
-    assert.equal(
-      fs.readFileSync(path.join(root, copy), "utf8"),
-      fs.readFileSync(path.join(pkg, src), "utf8"),
-      `${copy} is out of date — copy it from packages/fairscope-rules/${src}`
+test("every site copy of the engine, rule pack and design files matches packages/", () => {
+  for (const [source, copy] of copies()) {
+    assert.ok(
+      fs.readFileSync(path.join(root, source)).equals(fs.readFileSync(path.join(root, copy))),
+      `${copy} is out of date: run "npm run sync"`
     );
+  }
+});
+
+test("a site serves every rules file it imports", () => {
+  // A file a site needs but the sync list leaves out works in Node tests and 404s live.
+  for (const [site, files] of Object.entries(SITE_RULES)) {
+    const served = new Set(files.map((file) => path.basename(file)));
+    for (const file of files.filter((name) => name.endsWith(".js"))) {
+      const source = fs.readFileSync(path.join(root, "packages/fairscope-rules", file), "utf8");
+      for (const [, imported] of source.matchAll(/from "\.\/([\w-]+\.js)"/g)) {
+        assert.ok(served.has(imported), `sites/${site}/rules/${file} imports ${imported}, which the site does not serve`);
+      }
+    }
   }
 });

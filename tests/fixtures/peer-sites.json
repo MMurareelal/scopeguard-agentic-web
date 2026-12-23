@@ -14,10 +14,10 @@
   ],
   "milestoneSplit": [40, 30, 30],
   "clauseCatalog": {
-    "count": 15,
-    "ids": ["unlimited_revisions_clause", "premature_ip_transfer", "slow_payment_terms", "missing_kill_fee", "broad_non_compete", "pay_when_paid", "vague_acceptance", "uncapped_indemnity", "pre_existing_ip_claim", "auto_renewal", "late_delivery_penalty", "rejection_without_payment", "fixed_price_any_change", "portfolio_ban", "unbounded_warranty"],
+    "count": 17,
+    "ids": ["unlimited_revisions_clause", "premature_ip_transfer", "slow_payment_terms", "missing_kill_fee", "broad_non_compete", "pay_when_paid", "vague_acceptance", "uncapped_indemnity", "pre_existing_ip_claim", "auto_renewal", "late_delivery_penalty", "rejection_without_payment", "fixed_price_any_change", "portfolio_ban", "unbounded_warranty", "withhold_payment", "one_sided_legal_costs"],
     "expectedProtections": 3,
-    "severities": { "high": 9, "medium": 5, "low": 1 }
+    "severities": { "high": 10, "medium": 6, "low": 1 }
   },
   "actions": {
     "rate-benchmarker": ["get_rate_tiers"],

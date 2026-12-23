@@ -20,13 +20,16 @@ jobs:
       - name: Unit and regression tests
         run: npm test
 
+      - name: Each site's copies match packages/
+        run: node scripts/sync-sites.mjs --check
+
       # The official tooling, pinned so a change upstream can't break CI without notice.
       # Bump the ref deliberately, together with each site's runtime/ copy.
       - name: Check out cognizant-ai-labs/agentic-web
         uses: actions/checkout@v4
         with:
           repository: cognizant-ai-labs/agentic-web
-          ref: b33d11b22326668f030ab7496083980b0b6fc5db
+          ref: a54a1e499ad0f8166752795cb13210b87b4eb0e9
           path: .agentic-web
 
       - name: Site runtimes match the official runtime
@@ -57,7 +60,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: cognizant-ai-labs/agentic-web
-          ref: b33d11b22326668f030ab7496083980b0b6fc5db
+          ref: a54a1e499ad0f8166752795cb13210b87b4eb0e9
           path: .agentic-web
 
       - name: Partner sites accept calls from Scope Desk (official check_partner.mjs)
@@ -82,9 +85,13 @@ jobs:
           node tests/e2e/demo-live.mjs
 
   conformance:
-    # The official Stage 1 check of Scope Desk's page, served locally, in the runner's Chrome.
+    # The official Stage 1 check of each site's page, served locally, in the runner's Chrome.
     # With no Otari key it skips the one real model request (page.model INFO).
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        site: [scope-desk, rate-benchmarker, clause-guard]
     steps:
       - uses: actions/checkout@v4
 
@@ -96,11 +103,11 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: cognizant-ai-labs/agentic-web
-          ref: b33d11b22326668f030ab7496083980b0b6fc5db
+          ref: a54a1e499ad0f8166752795cb13210b87b4eb0e9
           path: .agentic-web
 
-      - name: check_site.mjs on Scope Desk
+      - name: check_site.mjs on ${{ matrix.site }}
         run: |
-          node .agentic-web/skills/agentify-website/scripts/serve_site.mjs sites/scope-desk --port 8080 &
+          node .agentic-web/skills/agentify-website/scripts/serve_site.mjs sites/${{ matrix.site }} --port 8080 &
           sleep 3
           node .agentic-web/conformance/check_site.mjs http://127.0.0.1:8080/ --local-site

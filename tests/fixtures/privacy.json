@@ -13,7 +13,7 @@
     { "id": "amount-kept", "text": "The fee is $12,000, payable Net 90.", "expect": "The fee is $12,000, payable Net 90.", "removed": 0 },
     { "id": "inr-amount-kept", "text": "₹3,68,940 in three milestones.", "expect": "₹3,68,940 in three milestones.", "removed": 0 },
     { "id": "short-number-kept", "text": "Clause 14.2 applies for 30 days.", "expect": "Clause 14.2 applies for 30 days.", "removed": 0 },
-    { "id": "card-like-number", "text": "Card 4111 1111 1111 1111 on file.", "expect": "Card 4111 1111 1111 1111 on file.", "removed": 0, "note": "16 digits is longer than a phone number, so it stays. The guard covers contact details only; contracts should not hold card numbers." },
+    { "id": "card-like-number", "text": "Card 4111 1111 1111 1111 on file.", "expect": "Card [card] on file.", "removed": 1, "note": "A real card number passes the Luhn check, so it is removed. Contracts should not hold one." },
     { "id": "empty", "text": "", "expect": "", "removed": 0 },
     { "id": "not-text", "text": null, "expect": "", "removed": 0 }
   ],
@@ -51,7 +51,7 @@
   ],
   "panel": [
     { "id": "empty-page", "state": {}, "expect": { "rates": "Nothing from this page.", "clauses": "Nothing from this page.", "contractlens": "There is no contract on the page, so nothing.", "counterparty": "No business name is filled in, so nothing." } },
-    { "id": "contract-with-contacts", "state": { "contractText": "Pay within 14 days. Questions: ops@acme.test or 555-123-4567.", "clientName": "  Acme  Corp " }, "expect": { "contractlensIncludes": "It holds 2 email addresses or phone numbers", "counterparty": "The business name \"Acme Corp\"." } },
+    { "id": "contract-with-contacts", "state": { "contractText": "Pay within 14 days. Questions: ops@acme.test or 555-123-4567.", "clientName": "  Acme  Corp " }, "expect": { "contractlensIncludes": "It holds 2 contact or payment details", "counterparty": "The business name \"Acme Corp\"." } },
     { "id": "long-contract-cut", "state": { "contractText": { "$repeat": ["Invoices are payable Net 90 days. ", 800] } }, "expect": { "contractlensIncludes": "12,000 characters of this contract, cut from 27,199", "clausesIncludes": "20,000 characters of this contract, cut from 27,199" } }
   ],
   "canary": [

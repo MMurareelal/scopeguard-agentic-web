@@ -42,7 +42,7 @@ export class AssistantMount {
       const needsKey = AssistantMount.needsKey(booted.engine);
       if (status) {
         status.textContent = needsKey
-          ? "Assistant ready — add your BYOK or Mozilla Otari key in AI model settings below to chat, or play the scripted no-key demo above."
+          ? "Assistant ready — add your BYOK or Mozilla Otari key in AI model settings below to chat, or play the scripted demo in Check a deal."
           : "Assistant connected to this page.";
       }
       if (!needsKey) {
@@ -52,7 +52,7 @@ export class AssistantMount {
     } catch (error) {
       if (status) {
         status.textContent =
-          "The assistant could not load. You can still use the deterministic Fairscope audit directly above.";
+          "The assistant could not load. You can still use the Fairscope audit in Check a deal.";
       }
       console.error("Assistant startup failed", error);
       return null;

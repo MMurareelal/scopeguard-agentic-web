@@ -97,15 +97,16 @@ export function rateTiers(pack) {
  * The read action both the page and the bridge register. The bridge adds its own
  * availability and callerOrigins.
  *
+ * :param loadPack: How to read the rule pack. Default: fetch the one this site serves.
  * :return: The action definition.
  */
-export function rateTiersAction() {
+export function rateTiersAction({ loadPack = loadRulePack } = {}) {
   return {
     name: "get_rate_tiers",
     description:
       "Reads Fairscope's 2026 freelance web/full-stack benchmarks: junior, mid and senior hourly rate tiers in USD and INR, baseline hours per feature module, effort buffers by scope risk, the 40/30/30 milestone split, and for each kind of number when it was set, how, and its sources (none means an estimate). Changes nothing. Call it before answering about rates, hours, buffers or milestones.",
     effect: "read",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
-    execute: async () => rateTiers(await loadRulePack()),
+    execute: async () => rateTiers(await loadPack()),
   };
 }
