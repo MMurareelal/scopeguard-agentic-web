@@ -8,6 +8,9 @@ import { runNegotiation } from "./rules/negotiation.js";
 import { buildCounterProposal } from "./rules/counter-proposal.js";
 import { sealSow, verifySow } from "./rules/sow-integrity.js";
 import { buildSowMarkdown } from "./sow-document.js";
+import { openSection } from "./views.js";
+import { priceChange, reportLead } from "./report.js";
+import { markUpContract } from "./contract-markup.js";
 import { consentLogEntry, describePartnerSharing } from "./rules/privacy-guard.js";
 
 const RULE_PACK_URL = "./rules/default-web-dev.json";
@@ -32,6 +35,37 @@ const PRESETS = {
       "40% upfront deposit, 30% staging demo, 30% on delivery. Includes two revision rounds per milestone; out-of-scope requests require a written change order. Payment Net 14 with 1.5% monthly late fee. IP transfers strictly upon full receipt of payment."
   }
 };
+
+/**
+ * Which of these texts are still one of the page's examples.
+ *
+ * :return: "brief", "contract", "brief and contract", or "".
+ */
+function exampleParts({ brief, contractText }) {
+  const presets = Object.values(PRESETS);
+  return [
+    presets.some((p) => p.brief === brief.trim()) && "brief",
+    presets.some((p) => p.contractText === contractText.trim()) && "contract"
+  ].filter(Boolean).join(" and ");
+}
+
+/** Say by the form which fields still hold the example, as the visitor edits them. */
+function renderExampleHint() {
+  const parts = exampleParts({ brief: el("project-brief").value, contractText: el("contract-text").value });
+  el("example-hint").hidden = !parts;
+  el("example-hint").textContent = parts ? `The ${parts} below ${parts.includes(" and ") ? "are examples. Replace them" : "is an example. Replace it"} with your own text, then run the audit.` : "";
+}
+
+/** Name the brief the Negotiate view judges, since its field is in another view. */
+function renderNegotiateBrief() {
+  const brief = el("project-brief").value;
+  const title = el("project-title").value.trim() || "Untitled project";
+  const link = document.createElement("a");
+  link.href = "#check";
+  link.textContent = brief.trim() ? "Change the brief" : "Add one in Check a deal";
+  const example = exampleParts({ brief, contractText: "" }) ? ", our example brief" : "";
+  el("negotiate-brief").replaceChildren(brief.trim() ? `For “${title}”${example}. ` : "There is no brief to judge offers against. ", link, ".");
+}
 
 let rulePack = null;
 let lastAudit = null;
@@ -121,12 +155,144 @@ function benchmarkNote(scope) {
   ];
 }
 
-/** Show a stat's main value with its range on a second, smaller line. */
-function setStat(id, value, sub) {
-  const small = document.createElement("span");
-  small.className = "stat__sub";
-  small.textContent = sub;
-  el(id).replaceChildren(value, small);
+/** Bring the new verdict into view when it is off screen, as it is on a phone. */
+function showReport() {
+  const verdict = el("results-heading").getBoundingClientRect();
+  if (verdict.top >= 0 && verdict.bottom <= window.innerHeight) return;
+  el("results-heading").focus({ preventScroll: true });
+  el("results-heading").scrollIntoView({ block: "start" });
+}
+
+/** A row of the change list: its title, with the reasons and wording behind a click. */
+function changeRow(title, body) {
+  const li = node("li", "change");
+  const details = node("details");
+  details.append(node("summary", "", title), ...body);
+  li.append(details);
+  return li;
+}
+
+/** A row that leads to its place in the marked-up contract. */
+function changeLink(title, id, level = "") {
+  const li = node("li", "change");
+  const a = node("a", "change__link", title);
+  a.href = `#${id}`;
+  if (level) a.append(" ", node("span", `change__level ${level}`, level));
+  li.append(a);
+  return li;
+}
+
+/** Why a sentence changes: a note beside it, with the new wording to copy. */
+function clauseNote(findings) {
+  return findings.map((f) => {
+    const note = node("div", "contract__note");
+    note.id = `clause-${f.id}`;
+    note.tabIndex = -1;
+    const head = node("h3", "", f.title);
+    head.append(" ", node("span", `change__level ${f.severity}`, f.severity));
+    note.append(head, node("p", "", f.explanation), copyButton(f.redline, f.title));
+    return note;
+  });
+}
+
+function copyButton(text, title) {
+  const copy = node("button", "btn btn-sm btn-secondary copy-redline-btn", "Copy");
+  copy.type = "button";
+  copy.dataset.copyText = text;
+  copy.setAttribute("aria-label", `Copy the suggested wording for ${title}`);
+  return copy;
+}
+
+/** Struck or added wording, named for a screen reader as well as coloured. */
+function edit(tag, text) {
+  const n = node(tag);
+  n.append(node("span", "visually-hidden", tag === "del" ? "Strike: " : "Use: "), text);
+  return n;
+}
+
+// Unchanged text longer than this folds away, so a long contract still shows its changes.
+const LONG_UNCHANGED_CHARS = 600;
+
+/** One row of the contract: its wording, and the notes on it beside or below. */
+function contractRow(wording, notes = []) {
+  const row = node("div", "contract__row");
+  const text = node("div", "contract__text");
+  text.append(...wording);
+  row.append(text);
+  if (notes.length) {
+    const side = node("div", "contract__notes");
+    side.append(...notes);
+    row.append(side);
+  }
+  return row;
+}
+
+/** Show the visitor's contract with each flagged sentence struck and its replacement. */
+function renderContract({ clauses, contractText }) {
+  const { parts, unplaced, additions } = markUpContract(contractText, clauses);
+  el("contract-section").hidden = !clauses.findings.length && !additions.length;
+  const rows = [];
+  for (const part of parts) {
+    if (part.findings) {
+      rows.push(contractRow([edit("del", part.text), " ", edit("ins", part.replacement)], clauseNote(part.findings)));
+    } else if (part.text.trim()) {
+      const text = part.text.trim();
+      if (text.length <= LONG_UNCHANGED_CHARS) {
+        rows.push(contractRow([text]));
+      } else {
+        const fold = node("details");
+        fold.append(node("summary", "", `Unchanged text, ${text.split(/\s+/).length.toLocaleString("en-US")} words`), node("p", "", text));
+        rows.push(contractRow([fold]));
+      }
+    }
+  }
+  for (const f of unplaced) {
+    const where = node("p", "muted", `This one runs on too long to mark in place. Look for: “${f.evidence}”`);
+    rows.push(contractRow([where, edit("ins", f.redline)], clauseNote([f])));
+  }
+  if (additions.length) {
+    const head = node("h3", "contract__additions", "Add at the end");
+    head.id = "contract-additions";
+    head.tabIndex = -1;
+    rows.push(contractRow([head]), ...additions.map((a) => {
+      const note = node("div", "contract__note");
+      note.append(node("p", "", a.message), copyButton(a.clause, a.id.replaceAll("_", " ")));
+      return contractRow([edit("ins", a.clause)], [note]);
+    }));
+  }
+  el("contract-markup").replaceChildren(...rows);
+}
+
+function changeGroup(title, rows) {
+  if (!rows.length) return [];
+  const list = node("ul", "change-list");
+  list.append(...rows);
+  return [node("h4", "", title), list];
+}
+
+function foundIn(evidence) {
+  return evidence ? [node("p", "muted", `Found in: “${evidence}”`)] : [];
+}
+
+/** One list of everything to change: the price, the contract, then the brief. */
+function renderChanges({ scope, clauses, contractText }) {
+  const priced = !scope.briefFit || scope.briefFit.priced;
+  const price = priced ? priceChange(scope) : null;
+  const contract = contractText.trim() ? clauses.findings.map((f) => changeLink(f.title, `clause-${f.id}`, f.severity)) : [];
+  if (contractText.trim() && clauses.missingProtections.length) {
+    const n = clauses.missingProtections.length;
+    contract.push(changeLink(`Add ${n} missing protection${n === 1 ? "" : "s"}`, "contract-additions"));
+  }
+  const brief = priced ? scope.riskSignals.map((s) => changeRow(s.label, [node("p", "", s.advice), ...foundIn(s.evidence)])) : [];
+  if (priced && scope.detectedModules.some((m) => m.id === "general_mvp")) {
+    brief.unshift(changeRow("Ask for a feature list", [node("p", "", "No known feature was found in the brief, so the estimate is for a generic first version.")]));
+  }
+  const groups = [
+    ...changeGroup("Price", price ? [changeRow(price.title, [node("p", "", price.detail)])] : []),
+    ...changeGroup("Contract", contract),
+    ...changeGroup("Brief", brief),
+  ];
+  el("changes-list").replaceChildren(...(groups.length ? groups : [node("p", "muted", scope.fairFeeUsd.max > 0 || contractText.trim() ? "Nothing to change." : "Add a brief or a contract to see what to change.")]));
 }
 
 const VERDICT_TONES = { accept: "low", negotiate: "medium", decline: "high" };
@@ -134,7 +300,7 @@ const VERDICT_TONES = { accept: "low", negotiate: "medium", decline: "high" };
 /** Show the verdict and reason codes an agent would get for these inputs. */
 function renderVerdict(verdict) {
   const badge = el("verdict-badge");
-  badge.textContent = verdict.recommendation.toUpperCase();
+  badge.textContent = verdict.recommendation;
   badge.className = `status-badge ${VERDICT_TONES[verdict.recommendation]}`;
   el("verdict-summary").textContent = verdict.summary;
   const codes = verdict.reasonCodes.map((code) => {
@@ -200,19 +366,27 @@ function renderQuestions(scope) {
     li.append(strong, ` — ${q.question}`, note);
     items.push(li);
   }
-  el("questions-count").textContent = scope.missingInfo.length || "";
+  const unanswered = scope.missingInfo.length;
+  el("questions").hidden = !items.length;
+  el("questions-count").textContent = unanswered
+    ? `${unanswered} question${unanswered === 1 ? "" : "s"} could narrow this range`
+    : "Your answers";
   el("questions-list").replaceChildren(...items);
-  if (!items.length) {
-    const li = document.createElement("li");
-    li.className = "muted";
-    li.textContent = "Nothing to ask: no open questions for this brief.";
-    el("questions-list").replaceChildren(li);
-  }
 }
 
 function renderAudit(audit) {
+  renderExampleHint();
+  renderNegotiateBrief();
+  const example = exampleParts(audit);
+  el("example-note").hidden = !example;
+  el("example-note").textContent = example ? `This is an example: it uses our sample ${example}, not yours.` : "";
+
+  const { headline, lead } = reportLead(audit);
+  el("results-heading").textContent = headline;
+  el("answer-lead").textContent = lead;
+
   const badge = el("overall-badge");
-  badge.textContent = `${audit.combinedLevel} RISK (${audit.combinedRisk}/100)`;
+  badge.textContent = `${audit.combinedLevel.toLowerCase()} risk, ${audit.combinedRisk}/100`;
   badge.className = `status-badge ${audit.combinedLevel.toLowerCase()}`;
 
   const gauge = el("risk-gauge");
@@ -220,33 +394,18 @@ function renderAudit(audit) {
   gauge.style.setProperty("--value", String(audit.combinedRisk));
 
   el("kpi-hours").textContent = `${audit.scope.estimatedHours.min}–${audit.scope.estimatedHours.max} hrs`;
-  setStat("kpi-fee-usd", fmtUsd(audit.scope.fairFeeUsd.likely), `${fmtUsd(audit.scope.fairFeeUsd.min)}–${fmtUsd(audit.scope.fairFeeUsd.max)}`);
-  setStat("kpi-fee-inr", fmtInr(audit.scope.fairFeeInr.likely), `${fmtInr(audit.scope.fairFeeInr.min)}–${fmtInr(audit.scope.fairFeeInr.max)}`);
+  const { fairFeeUsd: fee, fairFeeInr: inr } = audit.scope;
+  el("kpi-fee-usd").textContent = `${fmtUsd(fee.min)}–${fmtUsd(fee.max)}`;
+  el("kpi-fee-likely").textContent = fmtUsd(fee.likely);
+  el("kpi-fee-inr").textContent = `${fmtInr(inr.min)}–${fmtInr(inr.max)}`;
   const outOf = document.createElement("small");
   outOf.textContent = "/100";
   el("kpi-risk").replaceChildren(String(audit.combinedRisk), outOf);
   el("modules-count").textContent = audit.scope.detectedModules.length || "";
-  el("scope-risks-count").textContent = audit.scope.riskSignals.length || "";
-  el("clause-count").textContent = audit.contractText.trim() ? audit.clauses.findings.length : "";
   el("benchmark-note").replaceChildren(...benchmarkNote(audit.scope));
 
-  const budgetAlert = el("budget-alert");
-  if (audit.scope.budgetUsd !== null) {
-    const fee = audit.scope.fairFeeUsd;
-    const budget = audit.scope.budgetUsd;
-    // Match the colour to the message: no brief to compare with, or a budget far above
-    // the ceiling ("Check this figure"), is a caution, not a healthy margin.
-    const tone =
-      fee.min <= 0 || budget > fee.max * 3 ? "warn"
-        : budget < fee.min * 0.75 ? "danger"
-        : budget < fee.min ? "warn"
-        : "ok";
-    budgetAlert.textContent = audit.scope.budgetAssessment;
-    budgetAlert.className = `callout tone-${tone}`;
-  } else {
-    budgetAlert.classList.add("hidden");
-  }
-
+  renderChanges(audit);
+  renderContract(audit);
   renderVerdict(audit.verdict);
   renderQuestions(audit.scope);
 
@@ -260,48 +419,14 @@ function renderAudit(audit) {
             `</li>`
         )
         .join("")
-    : `<li class="muted">Enter a project brief above to detect feature modules.</li>`;
-
-  const riskList = el("scope-risks-list");
-  riskList.innerHTML = audit.scope.riskSignals.length
-    ? audit.scope.riskSignals
-        .map(
-          (s) =>
-            `<li><strong>${escapeHtml(s.label)}</strong> (+${s.weight} risk) — ${escapeHtml(s.advice)}` +
-            (s.evidence ? `<div class="muted">Found in: “${escapeHtml(s.evidence)}”</div>` : "") +
-            `</li>`
-        )
-        .join("")
-    : `<li class="muted">No scope-creep signals flagged in brief.</li>`;
-
-  const clauseBox = el("clause-findings-list");
-  if (!audit.contractText.trim()) {
-    clauseBox.innerHTML = `<p class="muted">Paste contract text above to check for predatory clauses.</p>`;
-  } else if (audit.clauses.findings.length === 0 && audit.clauses.missingProtections.length === 0) {
-    clauseBox.innerHTML = `<p class="muted">No risky clauses or missing protections flagged.</p>`;
-  } else {
-    const cards = audit.clauses.findings
-      .map(
-        (f) => `
-          <div class="finding-card ${f.severity}">
-            <div class="finding-card__head"><strong>${escapeHtml(f.title)}</strong><span class="status-badge ${f.severity}">${f.severity}</span></div>
-            <div>${escapeHtml(f.explanation)}</div>
-            ${f.evidence ? `<div class="muted">Found in: “${escapeHtml(f.evidence)}”</div>` : ""}
-            <div class="finding-redline">Suggested redline: ${escapeHtml(f.redline)} <button type="button" class="btn btn-secondary copy-redline-btn" data-copy-text="${escapeHtml(f.redline)}" aria-label="Copy the suggested redline for ${escapeHtml(f.title)}">Copy</button></div>
-          </div>`
-      )
-      .join("");
-    const missing = audit.clauses.missingProtections.length
-      ? `<ul class="clean-list">${audit.clauses.missingProtections.map((m) => `<li>${escapeHtml(m)}</li>`).join("")}</ul>`
-      : "";
-    clauseBox.innerHTML = cards + missing;
-  }
+    : `<li class="muted">Enter a project brief to see the features it finds.</li>`;
 
   el("milestones-list").innerHTML = audit.scope.recommendedMilestones
     .map((m) => `<li><strong>${escapeHtml(m.name)}</strong> — ${m.sharePct}% (${fmtUsd(m.amountUsd)} ${milestoneBasisLabel(audit)})</li>`)
     .join("");
 
   renderBriefFit(audit.scope);
+  markStaleReply(audit);
   showRateWarning(audit.scope.exchangeRate.warning || "");
   renderPrivacyPanel();
 }
@@ -356,34 +481,36 @@ function renderBriefFit(scope) {
     box = document.createElement("div");
     box.id = "brief-fit-note";
     box.tabIndex = -1;
-    el("budget-alert").before(box);
+    el("answer-lead").after(box);
   }
   if (!fit || fit.status === "ok") {
+    // An empty brief isn't refused, but there is no fee to show or reply to draft.
+    const empty = scope.fairFeeUsd.max <= 0;
+    el("fee").hidden = empty;
+    el("reply-from-report").hidden = empty;
     box.className = "callout hidden";
     box.replaceChildren();
     return;
   }
-  box.className = `callout ${fit.priced ? "tone-warn" : "tone-danger"}`;
-  const head = document.createElement("strong");
-  head.textContent = fit.priced ? "Part of this brief wasn't read." : "Not priced.";
-  box.replaceChildren(head, ` ${fit.priced ? fit.notes.join(" ") : fit.reason}`);
-  if (fit.priced) return;
-
-  for (const id of ["kpi-hours", "kpi-fee-usd", "kpi-fee-inr"]) {
-    el(id).replaceChildren("Not priced");
+  el("fee").hidden = !fit.priced;
+  el("reply-from-report").hidden = !fit.priced;
+  if (fit.priced) {
+    box.className = "callout tone-warn";
+    box.replaceChildren(node("strong", "", "Part of this brief wasn't read."), ` ${fit.notes.join(" ")}`);
+    return;
   }
-  el("budget-alert").classList.add("hidden");
+  // The verdict itself says why it isn't priced.
+  box.className = "callout hidden";
+  box.replaceChildren();
   el("modules-count").textContent = "";
   el("modules-list").innerHTML = `<li class="muted">${escapeHtml(fit.reason)}</li>`;
   el("milestones-list").innerHTML = `<li class="muted">No milestones: this brief isn't priced.</li>`;
   // Agents get {ok: false, reason} for this brief, with no verdict or questions, so show that.
   const badge = el("verdict-badge");
-  badge.textContent = "NOT PRICED";
+  badge.textContent = "Not priced";
   badge.className = "status-badge neutral";
-  el("verdict-summary").textContent = "An agent gets no estimate for this brief, only the reason above.";
+  el("verdict-summary").textContent = "An agent gets no estimate for this brief, only the reason it can't be priced.";
   el("verdict-codes").replaceChildren();
-  el("questions-count").textContent = "";
-  el("questions-list").innerHTML = `<li class="muted">No questions: this brief isn't priced.</li>`;
 }
 
 /**
@@ -421,10 +548,10 @@ function liveRateWarning() {
 }
 
 const DECISION_LABELS = {
-  phased: "PHASED v1",
-  full_scope: "FULL SCOPE",
-  no_budget: "FULL SCOPE (NO BUDGET GIVEN)",
-  no_cheaper_phase: "FULL SCOPE (CAN'T SPLIT)"
+  phased: "Phased v1",
+  full_scope: "Full scope",
+  no_budget: "Full scope, no budget given",
+  no_cheaper_phase: "Full scope, can't be split"
 };
 
 function counterSummary(p) {
@@ -446,7 +573,7 @@ function counterSummary(p) {
 function renderDiff(diff) {
   const pre = el("counter-diff");
   if (!diff) {
-    pre.textContent = "No clause changes: paste contract text in section 1 to get redlines.";
+    pre.textContent = "No clause changes: paste contract text by the brief to get redlines.";
     return;
   }
   pre.replaceChildren(
@@ -461,7 +588,7 @@ function renderDiff(diff) {
 
 function renderCounterProposal(p) {
   const badge = el("counter-badge");
-  badge.textContent = DECISION_LABELS[p.decision] || "DRAFTED";
+  badge.textContent = DECISION_LABELS[p.decision] || "Drafted";
   badge.className = `status-badge ${p.phase1OverBudget ? "high" : p.decision === "phased" ? "medium" : "low"}`;
   el("counter-summary").textContent = counterSummary(p);
   el("counter-phases").replaceChildren(
@@ -483,6 +610,18 @@ function renderCounterProposal(p) {
   el("counter-status").textContent = "";
 }
 
+/** What a reply was drafted from, to tell when the audit has moved on. */
+const auditKey = ({ title, brief, contractText, scope }) => JSON.stringify([title, brief, contractText, scope.budgetUsd, scope.fairFeeUsd]);
+let draftedFrom = "";
+
+/** Warn beside a drafted reply when the audit no longer matches it. */
+function markStaleReply(audit) {
+  const drafted = !el("counter-output").classList.contains("hidden");
+  el("counter-status").textContent = drafted && auditKey(audit) !== draftedFrom
+    ? "The audit changed after this was drafted. Draft it again before you send it."
+    : "";
+}
+
 export function draftCounterProposal() {
   const audit = runAuditFromInputs();
   lastProposal = buildCounterProposal({ scope: audit.scope, clauses: audit.clauses, title: audit.title });
@@ -490,6 +629,7 @@ export function draftCounterProposal() {
     renderNoProposal(lastProposal.reason);
     return lastProposal;
   }
+  draftedFrom = auditKey(audit);
   renderCounterProposal(lastProposal);
   return lastProposal;
 }
@@ -497,7 +637,7 @@ export function draftCounterProposal() {
 /** Clear the counter-proposal and say why none was drafted. */
 function renderNoProposal(reason) {
   const badge = el("counter-badge");
-  badge.textContent = "NOT DRAFTED";
+  badge.textContent = "Not drafted";
   badge.className = "status-badge neutral";
   el("counter-output").classList.add("hidden");
   el("copy-counter").disabled = true;
@@ -552,6 +692,12 @@ const AGREEMENT = {
   within_reach: { tone: "ok", title: "Within reach", text: "Both prices are inside the fair range. Settle on the price below." },
   apart: { tone: "warn", title: "Apart", text: "At least one price is outside the fair range. The settlement below is the fair middle." },
 };
+// The same comparison under a deal the agents reached: it describes where they started.
+const OPENING = {
+  agreed: "Both were already fair and within one $50 step of each other.",
+  within_reach: "Both prices were inside the fair range.",
+  apart: "At least one price was outside the fair range.",
+};
 const SIDE_NAMES = { freelancer: "Freelancer", client: "Client" };
 const FAVORS = { freelancer: "leans toward the freelancer", client: "leans toward the client", balanced: "balanced" };
 const STATUS_TONES = { fair: "low", needs_changes: "medium", unfair: "high" };
@@ -587,25 +733,29 @@ export function refereeFromPage() {
   return result;
 }
 
-function renderReferee(r) {
+/**
+ * :param r: The compare_offers result.
+ * :param settled: True when it sits under a deal the agents reached.
+ */
+function renderReferee(r, settled = false) {
   const box = el("referee-result");
   if (!r.ok) {
     box.replaceChildren(node("div", "callout tone-warn", r.reason));
     return;
   }
   const verdict = AGREEMENT[r.agreement];
-  const head = node("div", `callout tone-${verdict.tone}`);
-  head.append(node("strong", "", `${verdict.title}. `), verdict.text,
+  const head = node("div", settled ? "callout" : `callout tone-${verdict.tone}`);
+  head.append(node("strong", "", settled ? "How the opening offers compared. " : `${verdict.title}. `), settled ? OPENING[r.agreement] : verdict.text,
     node("div", "muted", `Fair range for this brief: ${fmtUsd(r.fairFeeUsd.min)}–${fmtUsd(r.fairFeeUsd.max)}. Closer to fair: ${r.closerToFair === "tie" ? "neither, a tie" : SIDE_NAMES[r.closerToFair].toLowerCase()}.`));
 
   const stats = node("div", "stat-grid stat-grid--3");
   for (const [label, value] of [
-    ["Settlement price", fmtUsd(r.settlement.priceUsd)],
+    [settled ? "Referee's fair price" : "Settlement price", fmtUsd(r.settlement.priceUsd)],
     ["Freelancer moves", signedUsd(r.settlement.freelancerMovesUsd)],
     ["Client moves", signedUsd(r.settlement.clientMovesUsd)],
   ]) {
     const stat = node("div", "stat");
-    stat.append(node("span", "overline", label), node("strong", "stat__value", value));
+    stat.append(node("span", "label", label), node("strong", "stat__value", value));
     stats.append(stat);
   }
 
@@ -697,6 +847,7 @@ export function negotiateFromPage() {
   });
 
   const deal = result.outcome === "deal";
+  if (deal) renderReferee(comparison, true);
   const head = node("div", `callout tone-${deal ? "ok" : "warn"}`);
   const range = `Fair range: ${fmtUsd(result.fairFeeUsd.min)}–${fmtUsd(result.fairFeeUsd.max)}.`;
   const changes = result.terms.clauseChanges.length + result.terms.addClauses.length;
@@ -705,7 +856,7 @@ export function negotiateFromPage() {
     deal
       ? `Settled in ${result.rounds.length - 1} round${result.rounds.length === 2 ? "" : "s"}${changes ? `, with ${changes} term${changes === 1 ? "" : "s"} changed or added` : ""}. ${range}`
       : result.noDealReason === "limits"
-        ? `The two walk-away prices leave no fair price between them. ${range} Try a smaller first phase in step 05.`
+        ? `The two walk-away prices leave no fair price between them. ${range} Try a smaller first phase: draft the reply in Check a deal.`
         : `The agents stopped before their offers met, but a fair price inside both limits exists. ${range} See the referee's settlement below.`
   );
   const table = node("table", "negotiation-table");
@@ -760,7 +911,7 @@ export async function checkChangeFromPage() {
   }
   const head = node("div", `callout tone-${CHANGE_TONES[result.status]}`);
   head.append(node("strong", "", `${CHANGE_TITLES[result.status]}. `), result.summary,
-    node("div", "muted", `Compared with ${result.baseline.source === "sow" ? `the sealed SOW ${result.baseline.shortCode || ""}` : "the brief in step 01"}.`));
+    node("div", "muted", `Compared with ${result.baseline.source === "sow" ? `the sealed SOW ${result.baseline.shortCode || ""}` : "the brief in Check a deal"}.`));
   const parts = [head];
   if (result.questions.length) {
     const ask = node("div");
@@ -909,7 +1060,16 @@ async function init() {
     window.FairscopeApp.setProjectBrief({ ...PRESETS.clean, answers: [] });
     runAuditFromInputs();
   });
-  el("run-audit").addEventListener("click", runAuditFromInputs);
+  el("run-audit").addEventListener("click", () => {
+    runAuditFromInputs();
+    showReport();
+  });
+  for (const id of ["project-brief", "contract-text"]) {
+    el(id).addEventListener("input", renderExampleHint);
+  }
+  for (const id of ["project-brief", "project-title"]) {
+    el(id).addEventListener("input", renderNegotiateBrief);
+  }
   el("ref-compare").addEventListener("click", () => {
     el("negotiation-result").replaceChildren();
     refereeFromPage();
@@ -939,6 +1099,10 @@ async function init() {
     negotiateFromPage();
   });
   el("draft-counter").addEventListener("click", draftCounterProposal);
+  el("reply-from-report").addEventListener("click", () => {
+    draftCounterProposal();
+    openSection("counter-heading");
+  });
   el("copy-counter").addEventListener("click", async () => {
     try {
       await navigator.clipboard.writeText(el("counter-message").value);
@@ -959,7 +1123,7 @@ async function init() {
     const proposal = buildCounterProposal({ scope: audit.scope, clauses: audit.clauses, title: audit.title });
     if (proposal.ok === false) {
       // Nothing was priced, so there is no scope to seal.
-      el("brief-fit-note")?.focus();
+      openSection("results-heading");
       return;
     }
     const offer = proposal.phases[0];
@@ -976,7 +1140,7 @@ async function init() {
         el("receipt-box").classList.remove("hidden");
         el("receipt-code").textContent = "Not sealed";
         el("receipt-hash").textContent = error.message;
-      });
+      }).finally(() => openSection("receipt-box"));
     }
   });
 

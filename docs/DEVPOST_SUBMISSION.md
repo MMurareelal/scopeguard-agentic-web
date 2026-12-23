@@ -26,13 +26,13 @@ On the **Open Agentic Web**, pricing benchmarks, contract redlines, and project 
 Fairscope's edge is **scope and pricing**: it turns a messy client brief into hours, a fair fee band and a phased offer the freelancer can send. Contract review backs that up. Two sites run by other teams fill the gaps: ContractLens gives a second opinion on the clauses, and Counterparty Check lists the public records filed under the client's business name before the freelancer signs.
 
 - **Fairscope Scope Desk (`fairscope_desk`):** Paste any client brief and optional contract text. With **zero API key**, it detects feature modules from 17 (including mobile apps, uploads, search, maps, multi-language, SEO and migrations), flags vague or unscoped briefs, prices a small fix as a small fix, declines to price work that isn't a web or app build (a logo, a video) or that needs a specialist (patient records, a game, smart contracts) or a brief it can't read (not in English), names likely misspellings, adds a risk buffer, and gives fair USD/INR fee bands, a 40/30/30 milestone schedule and plain-English redlines from 17 clause rules.
-  - **1. Project Brief & Terms** and **2. Audit Results:** the deterministic audit, with the evidence behind every module and risk, plus the verdict and reason codes an agent gets and the questions that would narrow the price.
-  - **3. Referee a Deal:** puts the freelancer's and the client's offers side by side and judges both by the same public rules. **Let two agents settle it** plays the negotiation: each agent knows only its own walk-away price, and both move toward the referee's settlement.
-  - **4. Open Agentic Assistant:** the official BYOK / Mozilla Otari chat widget, run by three agents. `fairscope_assistant` talks to the visitor, `fairscope_referee` judges offers without being told whose side is asking, and `fairscope_sow` is the only one that can lock a scope. Between them they have 13 typed `website_*` actions: `get_workspace_state`, `set_project_brief`, `run_scope_audit`, `lock_approved_scope` (irreversible), `estimate_scope`, `scan_contract`, `draft_counter_proposal`, `evaluate_offer`, `compare_offers`, `next_offer`, `diff_scope`, `verify_sow` and `replay_result`.
-  - **No-key demo:** a visitor with no model key presses **Play the scripted demo** and watches the assistant's steps: it reads the page, runs the audit, then asks Rate Desk, ContractLens and Counterparty Check, each after a consent card that shows exactly what is sent. It is labelled as scripted: no AI model runs and the wording is fixed, but every tool result is real, from this page's own actions and from each partner's own action bridge on its own origin. Contact details are stripped from the contract text first, and the visitor picks which company Counterparty Check reads.
-  - **5. Counter-Proposal:** a ready-to-send reply with a phased v1 that fits the client's budget, a revised quote and the contract redlines as a diff.
+  - **Check a deal** view, the brief and its audit: a plain verdict and fair fee first, then your own contract marked up with the wording to use instead. The evidence behind every module is there to open, plus the verdict and reason codes an agent gets and the questions that would narrow the price.
+  - **Negotiate** view: puts the freelancer's and the client's offers side by side and judges both by the same public rules. **Let two agents settle it** plays the negotiation: each agent knows only its own walk-away price, and both move toward the referee's settlement.
+  - **Assistant**, under every view: the official BYOK / Mozilla Otari chat widget, run by three agents. `fairscope_assistant` talks to the visitor, `fairscope_referee` judges offers without being told whose side is asking, and `fairscope_sow` is the only one that can lock a scope. Between them they have 13 typed `website_*` actions: `get_workspace_state`, `set_project_brief`, `run_scope_audit`, `lock_approved_scope` (irreversible), `estimate_scope`, `scan_contract`, `draft_counter_proposal`, `evaluate_offer`, `compare_offers`, `next_offer`, `diff_scope`, `verify_sow` and `replay_result`.
+  - **No-key demo:** a visitor with no model key presses **Play the demo**, then **Play the scripted demo**, and watches the assistant's steps: it reads the page, runs the audit, then asks Rate Desk, ContractLens and Counterparty Check, each after a consent card that shows exactly what is sent. It is labelled as scripted: no AI model runs and the wording is fixed, but every tool result is real, from this page's own actions and from each partner's own action bridge on its own origin. Contact details are stripped from the contract text first, and the visitor picks which company Counterparty Check reads.
+  - **Counter-proposal**, also in **Check a deal**: a ready-to-send reply with a phased v1 that fits the client's budget, a revised quote and the contract redlines as a diff.
   - **Lock & Export SOW:** an irreversible, confirmation-gated export that seals `fairscope-sow.md` with a SHA-256 integrity receipt and a short code.
-  - **6. SOW & Changes:** paste or upload a sealed SOW and its code to prove it hasn't been edited, then check the client's next request against it: new work is priced and comes with a draft change order.
+  - **After signing** view: paste or upload a sealed SOW and its code to prove it hasn't been edited, then check the client's next request against it: new work is priced and comes with a draft change order.
   - **Scope check as a service:** Scope Desk's bridge shares `estimate_scope`, `scan_contract`, `draft_counter_proposal`, `evaluate_offer`, `compare_offers`, `next_offer`, `diff_scope`, `verify_sow` and `replay_result` with any agentic site, read-only. Results carry stable reason codes, a verdict, questions that would narrow the price, and a fingerprint another agent can replay.
 - **Peer 1 — Rate Benchmarker (`fairscope_rates`):** its own chat agent and a shared `get_rate_tiers` action with 2026 Junior/Mid/Senior tiers in USD and INR, hours per feature, buffers and the milestone split. Hourly tiers cite Upwork and Arc rate pages, and the INR default cites the RBI reference rate.
 - **Peer 2 — Clause Guard (`fairscope_clauses`):** its own chat agent and shared `get_clause_catalog` and `scan_contract` actions for risky clauses and redlines.
@@ -83,17 +83,17 @@ In short, the other tools help a freelancer argue about scope after the deal. Fa
 
 - **0:00–0:15 (The lowball brief):**
   > "Meet Asha, a freelance developer. A client wants a simple app just like the big online stores, with checkout, an AI chatbot and admin, done this week, for $800, paid after launch, with unlimited revisions. Say yes and she loses money. Say no and she loses the client. Here's what Fairscope does instead."
-- **0:15–0:35 (01 and 02: the audit, no key):**
-  > *Open `https://fairscope-scope-desk.vercel.app`, click **Risky brief**, then **Run audit**.*
-  > "With no API key, Fairscope finds every feature in the brief and prices it in hours, dollars and rupees. $800 is far below a fair fee. It flags the rush, the pay-at-the-end terms and five risky clauses, each with a plain-English redline."
-- **0:35–1:02 (03: two agents, one deal):**
-  > *Click **Clean brief**, scroll to step **03 Referee a deal**, click **Try an example**, and point at the rounds.*
+- **0:15–0:35 (Check a deal: the audit, no key):**
+  > *Open `https://fairscope-scope-desk.vercel.app`, click **Risky brief**. Point at the verdict and the fair fee, then click **Unlimited Revisions** under "What to change" to jump to the marked-up contract.*
+  > "With no API key, Fairscope finds every feature in the brief and prices it in hours, dollars and rupees. $800 is far below a fair fee. It flags the rush, the pay-at-the-end terms and five risky clauses, and marks up the contract itself, with the wording to use instead."
+- **0:35–1:02 (Negotiate: two agents, one deal):**
+  > *Click **Clean brief**, open **Negotiate**, click **Try an example**, and point at the rounds.*
   > "Now the client's agent sits across the table. Each agent knows only its own walk-away price. A neutral referee scores both offers by the same public rules, and they move until they meet at a fair price, with the unfair clauses on both sides rewritten. Run it again and you get the same answer, because no AI decides what's fair."
-- **1:02–1:22 (04: a second opinion from another team's site):**
-  > *In step **04 Assistant**, ask for a second opinion on the contract from ContractLens, accept the consent card, and show its answer.*
+- **1:02–1:22 (Assistant: a second opinion from another team's site):**
+  > *Scroll to the **Assistant**, ask for a second opinion on the contract from ContractLens, accept the consent card, and show its answer.*
   > "Before she signs, Asha asks the assistant for a second opinion. It calls a contract auditor built by another team, on another website, but only after she agrees on this card. That's the open agentic web: independent sites working together, with the visitor in charge."
-- **1:22–1:45 (06: the sealed SOW and the next request):**
-  > *Click **Lock & export SOW** and confirm. In step **06**, type "Can you also add an AI chatbot?" and click **Check the request**.*
+- **1:22–1:45 (After signing: the sealed SOW and the next request):**
+  > *Click **Lock & export SOW** in **Check a deal** and confirm. **After signing** opens: type "Can you also add an AI chatbot?" and click **Check the request**.*
   > "She locks the scope, and the SOW is sealed, so any later edit shows. A week on, the client wants one more thing. Fairscope checks it against the sealed SOW, prices only the new work, and writes the change order."
 - **1:45–1:52 (Wrap):**
   > *Show the GitHub repo's `packages/fairscope-rules/` folder.*
@@ -108,11 +108,11 @@ In short, the other tools help a freelancer argue about scope after the deal. Fa
 - [ ] Redeploy all 3 Vercel sites from the latest `main`, then run `check_site.mjs` on each live URL (needs Google Chrome and `CONFORMANCE_OTARI_API_KEY`). Say that all three pass, in the video or on Devpost, only once those three runs pass.
 - [ ] Check that the latest CI run on `main` is green, including the `partners` job (ContractLens and Counterparty Check still accept Scope Desk's calls, and the no-key demo still plays against them).
 - [ ] Capture 4–5 screenshots, with no other company's name or logo in them:
-  1. Risky Brief KPI cards + redline cards
+  1. Risky brief: the verdict, the fair fee and "What to change"; or the marked-up contract
   2. Clean brief + the Lock & export SOW confirmation
-  3. Step 03, two agents settling a price round by round
-  4. Step 04 live BYOK / Mozilla Otari chat widget with a cross-origin consent card
-  5. Step 06 change order priced against the sealed SOW
+  3. **Negotiate**, two agents settling a price round by round
+  4. The live BYOK / Mozilla Otari chat widget with a cross-origin consent card
+  5. **After signing**, a change order priced against the sealed SOW
 - [ ] Upload under-2:00 **Public** self-narrated YouTube demo
 - [ ] *(Optional)* Open a pull request adding Fairscope to `agentic_websites.md` in cognizant-ai-labs/agentic-web, using the entry drafted in `docs/AGENTIC_WEBSITES_ENTRY.md`
 - [ ] Submit at https://cognizant-agenticweb.devpost.com/ (deadline: **Jan 11, 2027, 9:30 PM IST**)

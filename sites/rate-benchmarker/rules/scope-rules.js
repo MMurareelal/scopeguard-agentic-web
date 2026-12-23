@@ -203,7 +203,7 @@ const NOT_TYPOS = new Set(
 );
 
 // Words in feature patterns, rather than keywords, that a misspelling may be aiming at.
-const PATTERN_WORDS = { payment: "payments", payments: "payments", search: "search", store: "ecommerce", maps: "maps_location" };
+const PATTERN_WORDS = { email: "api_integrations", payment: "payments", payments: "payments", search: "search", store: "ecommerce", maps: "maps_location" };
 
 /**
  * True when `word` is `target` with one letter left out, one extra letter inside it, or two

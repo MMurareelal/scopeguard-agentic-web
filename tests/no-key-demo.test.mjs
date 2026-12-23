@@ -337,8 +337,10 @@ test("the demo is labelled as scripted wherever it speaks, and never claims a mo
   assert.doesNotMatch(words, /\b(?:the model|LLM|GPT|Claude|Qwen)\b/i);
 });
 
-test("the demo comes first on the page, outside the live assistant's section", () => {
+test("the demo's button comes first on the page, and its panel stays outside the live assistant's section", () => {
   const demo = html.slice(html.indexOf('id="no-key-demo"'), html.indexOf("</section>", html.indexOf('id="no-key-demo"')));
+  assert.match(html, /<button type="button" id="demo-open"[^>]*aria-expanded="false" aria-controls="no-key-demo">Play the demo<\/button>/);
+  assert.ok(html.indexOf('id="demo-open"') < html.indexOf('id="no-key-demo"'));
   assert.ok(html.indexOf('id="no-key-demo"') < html.indexOf('id="brief-heading"'), "a judge with no key sees it before anything else");
   assert.ok(html.indexOf('id="no-key-demo"') < html.indexOf('id="assistant-section"'));
   for (const id of ["demo-play", "demo-client", "demo-client-example", "demo-log"]) assert.ok(demo.includes(`id="${id}"`), id);

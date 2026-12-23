@@ -196,10 +196,11 @@ export class NoKeyDemo {
       const list = document.createElement("div");
       list.className = "demo-choices";
       for (const choice of choices) {
-        const b = this.buttonEl(String(choice.title || choice.name).slice(0, 80), "btn btn-ghost demo-choice");
+        const b = this.buttonEl(String(choice.title || choice.name).slice(0, 80), "btn btn-secondary demo-choice");
         if (choice.descriptor) b.title = String(choice.descriptor).slice(0, 200);
         const small = document.createElement("small");
-        small.textContent = String(choice.descriptor || "").slice(0, 140);
+        const about = String(choice.descriptor || "");
+        small.textContent = about.length > 140 ? `${about.slice(0, 140).replace(/\s+\S*$/, "")}…` : about;
         b.append(small);
         b.addEventListener("click", () => done(choice));
         buttons.push(b);

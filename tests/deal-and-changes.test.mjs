@@ -279,7 +279,7 @@ test("on the page, the SOW tools read the SOW box, so a phased lock isn't compar
 
   box = { originalBrief: brief, level: "mid" };
   assert.equal((await action("diff_scope", page).execute({ newRequest })).baseline.source, "brief");
-  assert.match((await action("verify_sow", page).execute({})).reason, /step 06/);
+  assert.match((await action("verify_sow", page).execute({})).reason, /After signing/);
   // Another site gets no page data: without a text to check, it is refused.
   assert.equal((await action("diff_scope").execute({ newRequest })).ok, false);
   assert.equal((await action("verify_sow").execute({})).ok, false);

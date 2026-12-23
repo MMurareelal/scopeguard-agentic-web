@@ -556,9 +556,11 @@ const OFFER_SCHEMA = {
  *   as the page holds it: {sowText, expectedCode} from its SOW box, or {originalBrief, level}
  *   when the box is empty. Used when verify_sow or diff_scope gets no text, so a model never
  *   has to copy a SOW, where one changed character would read as tampering.
+ * :param loadPack: How to read the rule pack. Default: fetch the one this site serves. The
+ *   MCP server (packages/fairscope-mcp) reads it from disk.
  * :return: The action definitions.
  */
-export function serviceActions({ fromPage, pageBaseline } = {}) {
+export function serviceActions({ fromPage, pageBaseline, loadPack = loadRulePack } = {}) {
   const onPage = pageBaseline ? " On this page, leave out sowText to use the SOW in the page's SOW box." : "";
   return [
     {
@@ -578,7 +580,7 @@ export function serviceActions({ fromPage, pageBaseline } = {}) {
         },
         required: ["brief"],
       },
-      execute: async (args) => runWithFingerprint("estimate_scope", await loadRulePack(), args || {}),
+      execute: async (args) => runWithFingerprint("estimate_scope", await loadPack(), args || {}),
     },
     {
       name: "scan_contract",
@@ -593,7 +595,7 @@ export function serviceActions({ fromPage, pageBaseline } = {}) {
         },
         required: ["contractText"],
       },
-      execute: async (args) => runWithFingerprint("scan_contract", await loadRulePack(), args || {}),
+      execute: async (args) => runWithFingerprint("scan_contract", await loadPack(), args || {}),
     },
     {
       name: "draft_counter_proposal",
@@ -618,7 +620,7 @@ export function serviceActions({ fromPage, pageBaseline } = {}) {
         if (!given.brief && fromPage) {
           return fromPage();
         }
-        return runWithFingerprint("draft_counter_proposal", await loadRulePack(), given);
+        return runWithFingerprint("draft_counter_proposal", await loadPack(), given);
       },
     },
     {
@@ -639,7 +641,7 @@ export function serviceActions({ fromPage, pageBaseline } = {}) {
         },
         required: ["brief", "budgetUsd"],
       },
-      execute: async (args) => runWithFingerprint("evaluate_offer", await loadRulePack(), args || {}),
+      execute: async (args) => runWithFingerprint("evaluate_offer", await loadPack(), args || {}),
     },
     {
       name: "compare_offers",
@@ -659,7 +661,7 @@ export function serviceActions({ fromPage, pageBaseline } = {}) {
         },
         required: ["brief", "freelancerOffer", "clientOffer"],
       },
-      execute: async (args) => runWithFingerprint("compare_offers", await loadRulePack(), args || {}),
+      execute: async (args) => runWithFingerprint("compare_offers", await loadPack(), args || {}),
     },
     {
       name: "next_offer",
@@ -680,7 +682,7 @@ export function serviceActions({ fromPage, pageBaseline } = {}) {
         },
         required: ["brief", "role", "myOffer", "theirOffer", "limitUsd"],
       },
-      execute: async (args) => chooseNextOffer(await loadRulePack(), args || {}),
+      execute: async (args) => chooseNextOffer(await loadPack(), args || {}),
     },
     {
       name: "diff_scope",
@@ -704,7 +706,7 @@ export function serviceActions({ fromPage, pageBaseline } = {}) {
       execute: async (args) => {
         const given = args || {};
         const baseline = pageBaseline && !given.sowText && !given.originalBrief ? pageBaseline() : {};
-        return diffScope(await loadRulePack(), { ...baseline, ...given });
+        return diffScope(await loadPack(), { ...baseline, ...given });
       },
     },
     {
@@ -724,7 +726,7 @@ export function serviceActions({ fromPage, pageBaseline } = {}) {
         const given = args || {};
         if (given.sowText || !pageBaseline) return verifySow(given.sowText, given.expectedCode);
         const { sowText, expectedCode } = pageBaseline();
-        if (!sowText) return { ok: false, reason: "The page's SOW box is empty. Paste the whole SOW file into step 06, then ask again." };
+        if (!sowText) return { ok: false, reason: "The page's SOW box is empty. Paste the whole SOW file into After signing, then ask again." };
         return verifySow(sowText, given.expectedCode || expectedCode);
       },
     },
@@ -774,7 +776,7 @@ export function serviceActions({ fromPage, pageBaseline } = {}) {
         },
         required: ["action", "fingerprint", "inputs"],
       },
-      execute: async (args) => replayResult(await loadRulePack(), args || {}),
+      execute: async (args) => replayResult(await loadPack(), args || {}),
     },
   ];
 }

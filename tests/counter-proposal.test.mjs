@@ -102,7 +102,8 @@ test("without contract text there are no clause changes, and the message still r
 
 test("the message names nobody and quotes the revised budget", () => {
   const { p } = propose(3000);
-  assert.match(p.message, /^\*\*Subject:\*\* Proposal for Quick Store/);
+  assert.match(p.message, /^Subject: Proposal for Quick Store/);
+  assert.doesNotMatch(p.message, /\*\*|^\|/m, "no raw Markdown marks in an email the client reads");
   assert.ok(p.message.includes(`$${p.revisedBudgetUsd.toLocaleString("en-US")}`));
   assert.doesNotMatch(p.message, /@/);
   assert.match(p.message, /\nHi,\n/);

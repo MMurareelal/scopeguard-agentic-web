@@ -1,0 +1,10 @@
+{
+  "name": "fairscope-mcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Fairscope's read-only freelance scope, contract and negotiation checks as a local MCP server. No AI model, no dependencies, no network calls.",
+  "type": "module",
+  "license": "MIT",
+  "bin": { "fairscope-mcp": "./server.js" },
+  "engines": { "node": ">=22.0.0" }
+}

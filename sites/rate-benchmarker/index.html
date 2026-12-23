@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark" />
   <title>Fairscope Rate Desk — Open Rate &amp; Complexity Benchmarker</title>
   <meta name="description" content="Fairscope Rate Desk: 2026 freelance web development rate tiers in USD and INR, hours per feature, risk buffers and a milestone split, with sources." />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%2338bdf8%27/%3E%3Ctext x=%2732%27 y=%2742%27 font-family=%27Arial,sans-serif%27 font-size=%2728%27 font-weight=%27800%27 text-anchor=%27middle%27 fill=%27%23071022%27%3ESG%3C/text%3E%3C/svg%3E" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2716%27 fill=%27%2317695a%27/%3E%3Cg transform=%27translate(11 11) scale(1.75)%27 fill=%27none%27 stroke=%27%23fff%27 stroke-width=%272%27 stroke-linecap=%27round%27 stroke-linejoin=%27round%27%3E%3Cpath d=%27M4 20V10M10 20V4M16 20v-7M22 20H2%27/%3E%3C/g%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./fairscope.css" />
   <link rel="stylesheet" href="./styles.css" />
   <link rel="stylesheet" href="./assistant.css" />
@@ -27,7 +27,6 @@
         </span>
       </a>
       <nav class="network-nav" aria-label="Fairscope network">
-        <span class="network-nav__label">Network</span>
         <div class="network-switch">
           <a href="https://fairscope-scope-desk.vercel.app/"><span class="dot dot--desk" aria-hidden="true"></span>Scope Desk</a>
           <a href="./" aria-current="page"><span class="dot dot--rates" aria-hidden="true"></span>Rate Desk</a>
@@ -39,17 +38,12 @@
 
   <div class="container">
     <section class="hero" aria-labelledby="hero-title">
-      <p class="hero__eyebrow">Rate Desk &middot; open benchmark reference</p>
       <h1 id="hero-title" class="hero__title">The numbers behind every Fairscope quote.</h1>
       <p class="hero__lede">
         Hourly rate tiers, baseline hours per feature, effort buffers and the milestone split for solo web and
         full-stack freelancers in 2026 — published straight from the open rule pack, with where each number comes from.
       </p>
-      <div class="hero__meta cluster">
-        <span class="chip">Rule pack <code>default-web-dev.json</code></span>
-        <a class="chip chip-link" href="./rules/default-web-dev.json">Raw JSON</a>
-        <span class="chip">Fairscope's own benchmark, not a live market quote</span>
-      </div>
+      <p class="hero__facts">Fairscope's own benchmark, not a live market quote. Raw data: <a href="./rules/default-web-dev.json">default-web-dev.json</a>.</p>
     </section>
   </div>
 
@@ -57,10 +51,9 @@
     <section class="card" aria-labelledby="tiers-heading">
       <div class="section-head">
         <div class="section-head__title">
-          <span class="section-head__step">01</span>
           <h2 id="tiers-heading">Hourly rate tiers</h2>
         </div>
-        <span id="fx-badge" class="status-badge info">USD → INR</span>
+        <span id="fx-badge" class="status-badge"></span>
       </div>
       <div id="tiers-box" class="tier-grid"><p class="skeleton">Loading rule pack…</p></div>
     </section>
@@ -69,7 +62,6 @@
       <section class="card" aria-labelledby="buffers-heading">
         <div class="section-head">
           <div class="section-head__title">
-            <span class="section-head__step">02</span>
             <h2 id="buffers-heading">Effort buffers</h2>
           </div>
           <p class="section-head__desc">Estimated hours are multiplied by the buffer for the brief's scope-risk score.</p>
@@ -80,7 +72,6 @@
       <section class="card" aria-labelledby="milestones-heading">
         <div class="section-head">
           <div class="section-head__title">
-            <span class="section-head__step">03</span>
             <h2 id="milestones-heading">Milestone split</h2>
           </div>
           <p class="section-head__desc">The recommended payment schedule, as shares of the agreed fee.</p>
@@ -92,7 +83,6 @@
     <section class="card page-section" aria-labelledby="modules-heading">
       <div class="section-head">
         <div class="section-head__title">
-          <span class="section-head__step">04</span>
           <h2 id="modules-heading">Baseline hours per feature</h2>
         </div>
         <span id="modules-count" class="count"></span>
@@ -104,7 +94,6 @@
     <section class="card page-section" aria-labelledby="provenance-heading">
       <div class="section-head">
         <div class="section-head__title">
-          <span class="section-head__step">05</span>
           <h2 id="provenance-heading">Where these numbers come from</h2>
         </div>
         <p class="section-head__desc">Each kind of number, when it was set, how, and its sources. A number with no
@@ -116,10 +105,8 @@
     <section class="card page-section assistant" id="assistant" aria-labelledby="assistant-heading">
       <div class="section-head">
         <div class="section-head__title">
-          <span class="section-head__step">06</span>
           <h2 id="assistant-heading">Ask the Rate Desk</h2>
         </div>
-        <span class="status-badge info">BYOK / Mozilla Otari</span>
         <p class="section-head__desc">Ask about hourly rate tiers, baseline hours per feature, effort buffers or the
           milestone split. Scope Desk and other agent sites can ask too, with their visitor's permission.</p>
       </div>
@@ -173,26 +160,29 @@
         fill.style.width = `${((t.usdMax - t.usdMin) / scaleMax) * 100}%`;
         bar.append(fill);
         const meta = make("dl", "tier__meta");
-        meta.append(make("dt", "", "Mid rate"), make("dd", "mono", `${usd(t.usdMid)}/hr`));
+        meta.append(make("dt", "", "Mid rate"), make("dd", "num", `${usd(t.usdMid)}/hr`));
         if (t.inrMin !== null) {
-          meta.append(make("dt", "", "In INR"), make("dd", "mono", `${inr(t.inrMin)}–${inr(t.inrMax)}/hr`));
+          meta.append(make("dt", "", "In INR"), make("dd", "num", `${inr(t.inrMin)}–${inr(t.inrMax)}/hr`));
         }
-        card.append(make("h3", "overline", title(level)), value, bar, meta);
+        card.append(make("h3", "", title(level)), value, bar, meta);
         return card;
       });
       document.getElementById("tiers-box").replaceChildren(...cards);
       document.getElementById("fx-badge").textContent =
-        `USD → INR ${facts.usdToInr}${facts.usdToInrAsOf ? ` · ${facts.usdToInrAsOf}` : ""}`;
+        `₹${facts.usdToInr} per USD${facts.usdToInrAsOf ? `, set ${facts.usdToInrAsOf}` : ""}`;
     }
 
     function renderBuffers(facts) {
       const list = make("ol", "buffer-list");
-      for (const b of [...facts.effortBuffers].reverse()) {
+      // Shown as score ranges, not low/medium/high: those words name the risk bands, which
+      // start at other scores (25 and 50).
+      const rules = [...facts.effortBuffers].reverse();
+      for (const [i, b] of rules.entries()) {
+        const top = i + 1 < rules.length ? rules[i + 1].minRiskScore - 1 : 100;
         const item = make("li", "buffer");
         item.append(
-          make("span", `status-badge ${b.level}`, b.level),
-          make("span", "buffer__rule", `Scope risk ≥ ${b.minRiskScore}`),
-          make("strong", "buffer__mult mono", `×${b.multiplier.toFixed(2)}`)
+          make("span", "buffer__rule", `Scope risk ${b.minRiskScore}–${top}`),
+          make("strong", "buffer__mult num", `×${b.multiplier.toFixed(2)}`)
         );
         list.append(item);
       }
@@ -208,7 +198,7 @@
         seg.style.flexGrow = String(m.sharePct);
         bar.append(seg);
         const item = make("li");
-        item.append(make("span", `split-swatch seg-${i + 1}`), make("span", "", m.name), make("strong", "mono", `${m.sharePct}%`));
+        item.append(make("span", `split-swatch seg-${i + 1}`), make("span", "", m.name), make("strong", "num", `${m.sharePct}%`));
         list.append(item);
       });
       document.getElementById("milestones-box").replaceChildren(bar, list);
@@ -222,14 +212,15 @@
       for (const m of pack.featureModules) {
         const row = make("tr");
         const keywords = make("td");
-        keywords.append(...m.keywords.slice(0, 5).map((k) => make("span", "keyword", k)));
+        keywords.className = "keywords";
+        keywords.textContent = m.keywords.slice(0, 5).join(", ");
         row.append(make("td", "module-name", m.label), make("td", "num", `${m.hoursMin}–${m.hoursMax} hrs`), keywords);
         body.append(row);
       }
       table.append(body);
       wrap.append(table);
       document.getElementById("rates-table-box").replaceChildren(wrap);
-      document.getElementById("modules-count").textContent = pack.featureModules.length;
+      document.getElementById("modules-count").textContent = `${pack.featureModules.length} modules`;
     }
 
     function renderProvenance(prov) {

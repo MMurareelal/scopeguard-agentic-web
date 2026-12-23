@@ -12,30 +12,14 @@
 }
 
 .scan-result {
-  min-height: 100%;
   max-height: 640px;
   overflow-y: auto;
-  padding: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-sunken);
+  padding-inline-end: var(--space-3);
   scrollbar-width: thin;
 }
-.scan-empty {
-  margin: 0;
-  padding: var(--space-8) var(--space-4);
-  text-align: center;
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-}
+.scan-empty { margin: 0; padding-top: var(--space-6); color: var(--color-text-muted); }
 
-.score {
-  padding: var(--space-4);
-  margin-bottom: var(--space-4);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-}
+.score { margin-bottom: var(--space-5); }
 .score__top {
   display: flex;
   justify-content: space-between;
@@ -52,9 +36,9 @@
 }
 .score__number small { font-size: var(--text-md); color: var(--color-text-muted); font-weight: 500; margin-left: 2px; }
 
-.catalog-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
-  gap: var(--space-4);
+/* The catalog: why a clause is risky on the left, the wording to ask for on paper beside it. */
+.catalog-grid .finding-card { display: grid; column-gap: var(--space-8); }
+@media (min-width: 860px) {
+  .catalog-grid .finding-card { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto 1fr; }
+  .catalog-grid .finding-redline { grid-area: 1 / 2 / span 2; margin-top: 0 !important; }
 }
-.catalog-grid .finding-card { margin: 0; }

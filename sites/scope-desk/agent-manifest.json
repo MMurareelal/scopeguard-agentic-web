@@ -52,7 +52,7 @@
     "reason": "This is a static bundle; a public MCP facade requires an application host."
   },
   "theme": {
-    "primary": "#38bdf8"
+    "primary": "#3a46a6"
   },
   "linking": {
     "protocol": "fairscope-link/v1",
